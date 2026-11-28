@@ -4191,7 +4191,7 @@ function tarifa(km, lat, lng) {
   const c = S.conf, base = baseAhora(), minima = Math.min(...tabuladores().map(x => x.base));
   const z = lat ? zonaDe(lat, lng) : null;
   if (z) return Math.ceil((z.tarifa + base - minima) / 5) * 5;
-  return Math.ceil((base + Math.max(0, km - c.kmIncluidos) * c.envioPorKm) / 5) * 5;
+  return Math.ceil(((Number(base) || 30) + Math.max(0, (Number(km) || 0) - (Number(c && c.kmIncluidos) || 0)) * (Number(c && c.envioPorKm) || 0)) / 5) * 5;
 }
 function textoTarifas() {
   return tabuladores().map((x, i, a) => 'desde las ' + horaTxt(x.desde) + ' ' + money(x.base)).join(' · ');
@@ -10953,6 +10953,7 @@ function asisDobleDecidirModal(i, x0, paso) {
   const una = !hayPend ? '' : faltas.length + (cub ? 1 : 0) === 1 ? (cub ? "asisDobleOk('cambio')" : `asisDobleOk('falta_pasada','${faltas[0].fecha}')`) : '';
   modal(cab + `${hayPend ? `<div class="aviso info small" style="margin:0 0 10px">📌 ${n0} ${[faltas.length ? 'tiene ' + faltas.length + ' falta' + (faltas.length > 1 ? 's' : '') + ' sin reponer' : '', cub ? 'cubrió el turno de ' + cub : ''].filter(Boolean).join(' y ')}.</div>` : ''}
     <button class="perOpt" ${hayPend ? '' : 'disabled'} onclick="${una ? `act(this,()=>${una})` : "asisDobleDecidirModal(null,S._dd,'pend')"}"><span class="num">1</span><span class="ic" style="background:#E3EEF8">🔁</span><span class="grow"><b>Cubre un turno pendiente</b><small>${hayPend ? 'Repone una falta o un turno que debía. No se paga extra.' : 'No tiene faltas ni turnos pendientes.'}</small></span></button>
+    <button class="perOpt" onclick="act(this,()=>asisDobleOk('turno'))"><span class="num">🔄</span><span class="ic" style="background:#EEE7F6">🔄</span><span class="grow"><b>Solo cambió de turno</b><small>Ese día trabajó en otro horario (su turno quedó con uno menos). Cuenta su día normal: sin extra y sin deber nada.</small></span></button>
     <button class="perOpt" onclick="act(this,()=>asisDobleOk('dia'))"><span class="num">2</span><span class="ic" style="background:var(--ok-s)">➕</span><span class="grow"><b>Dobla turno</b><small>Trabajó de más. Se le suma 1 día en su pago.</small></span></button>
     <button class="perOpt" onclick="act(this,()=>asisDobleOk('falta_futura'))"><span class="num">3</span><span class="ic" style="background:var(--warn-s)">📅</span><span class="grow"><b>Cubre una falta futura</b><small>Le queda 1 día a favor: su próxima falta se justifica sola.${x.diasFavor ? ' Ya tiene ' + x.diasFavor + '.' : ''}</small></span></button>
     <details class="perMas"><summary>Otras opciones</summary><button class="btn sm pill" style="margin-top:4px" onclick="act(this,()=>asisDobleOk('horas'))">⏱️ Pagar como horas extra${x.salida ? ' · ' + h + ' h' + (x.extraHora ? ' = ' + money(pdvR(h * x.extraHora)) : '') : ''}</button></details>`);
@@ -10960,7 +10961,7 @@ function asisDobleDecidirModal(i, x0, paso) {
 async function asisDobleOk(pago, ff) {
   const x = S._dd;
   const r = await api('asisDobleDecidir', { negocioId: x.negocioId || S.negocio.id, usuarioId: x.usuarioId, fecha: x.fecha, pago, faltaFecha: pago === 'falta_pasada' ? ff || ($('#ddFalta') || {}).value || '' : '' });
-  cerrarModal(); toast(pago === 'cambio' ? 'Cambio de turno registrado ✓' : 'Turno doble decidido ✓');
+  cerrarModal(); toast(pago === 'cambio' || pago === 'turno' ? 'Cambio de turno registrado ✓' : 'Turno doble decidido ✓');
   if (x.alVolver) return x.alVolver(r);
   asisRecargar();
 }
@@ -17247,7 +17248,7 @@ async function vPago() {
   }
   await cargarPrimera(cs.map(c => c.negocioId));
   e.metodos = e.metodos || {};
-  S._pedirVerif = false; S._sinPago = false; S._sinPagoUbic = false;
+  S._pedirVerif = false; S._sinPago = false; S._sinPagoUbic = false; S._sinEnvio = null;
   // 2.82.1: a domicilio, pague como pague, el número debe estar verificado
   S._verifDom = e.tipo === 'domicilio' && !esAdminU() && !!S.user && !S.user.telVerificado;
   if (S._verifDom) S._pedirVerif = true;
@@ -17255,7 +17256,11 @@ async function vPago() {
   S._pagoTot = {};
   const bloques = cs.map(c => {
     const n = negs[c.negocioId] || {}, pg = n.pagos || { efectivo: true };
-    const ds = descCarrito(c), sub = ds.neto, envio = e.tipo === 'domicilio' ? envioNegocio(c.negocioId, kmRuta(c.lat, c.lng, e.lat, e.lng)) : 0;
+    // 3.6.1: si falta la ubicación del negocio o de la entrega, el envío no se puede calcular (antes salía $0 y el total en $0)
+    const nPos = (S._negs || []).find(x => x.id === c.negocioId) || {}, la = Number(c.lat) || Number(nPos.lat), lo = Number(c.lng) || Number(nPos.lng);
+    const envC = e.tipo === 'domicilio' ? (la && lo && Number(e.lat) && Number(e.lng) ? envioNegocio(c.negocioId, kmRuta(la, lo, Number(e.lat), Number(e.lng))) : NaN) : 0;
+    if (!Number.isFinite(envC)) { S._sinEnvio = S._sinEnvio || []; S._sinEnvio.push({ nombre: c.negocio, sinNeg: !(la && lo) }); }
+    const ds = descCarrito(c), sub = ds.neto, envio = Number.isFinite(envC) ? envC : 0;
     // 2.80.1: el envío publicado trae +$X; quien paga en efectivo recibe ese descuento (y el envío va siempre en el pago sin efectivo)
     const dx = envio > 0 ? Math.min(envio, descEfeNeg(c.negocioId)) : 0;
     subT += sub; envT += envio;
@@ -17308,6 +17313,7 @@ async function vPago() {
   const cerrado = !S.modPed && cs.some(c => (negs[c.negocioId] || {}).abierto === false) && !(e.prog && e.prog.on && progSlots(cs, negs, e.prog.dia).includes(e.prog.hora));
   html(`<div class="titBar"><button class="redondo" aria-label="Atrás" onclick="volver('entrega')">${ico('atras')}</button><h2>Método de pago</h2><span class="esp"></span></div>
     ${S._pedirVerif ? tarjetaVerificar(true, S._verifDom) : ''}
+    ${S._sinEnvio ? `<div class="aviso err">⚠️ <b>No pudimos calcular el envío</b> ${S._sinEnvio.some(x => x.sinNeg) ? 'porque ' + esc(S._sinEnvio.filter(x => x.sinNeg).map(x => x.nombre).join(', ')) + ' aún no tiene su ubicación. Avísale al negocio o elige pasar a recoger.' : 'porque falta la ubicación de tu entrega. Vuelve a marcar tu dirección en el mapa.'}<div style="margin-top:6px"><button class="btn sm pri pill" onclick="volver('entrega')">Revisar mi dirección</button></div></div>` : ''}
     ${S._sinPago ? `<div class="aviso warn">${S._sinPagoUbic ? 'Un negocio de tu pedido solo acepta efectivo: activa tu ubicación aquí abajo para pagar así, o quítalo del pedido.' : 'Un negocio de tu pedido solo acepta efectivo y por ahora no puedes pagar así. Verifica tu teléfono o quítalo del pedido.'}</div>` : ''}
     ${S.modPed ? (S.modPed.modo === 'sol' ? '<label class="f">Nota para el negocio (opcional)</label><input class="i" id="modNota" maxlength="200" placeholder="Ej. cámbiame el refresco por uno grande">' : '') : progHTML(cs, negs, e)}
     ${bloques}
@@ -17323,7 +17329,7 @@ async function vPago() {
     ${esAdminU() ? `<label class="opcion" style="border-color:var(--warn)"><input type="checkbox" id="pMuestra" ${cerrado ? 'checked disabled' : S._muestra ? 'checked' : ''} onchange="S._muestra=this.checked;$('#pPractica').style.display=this.checked?'':'none';opcionesPractica()">
       <div class="grow"><b>🧪 Pedido de muestra</b><small>Para enseñar la app: el negocio lo recibe en vivo y tú lo entregas en “Ver como repartidor”. No cuenta en ventas ni ranking y se borra a las 24 h.${cerrado ? ' Un negocio de tu pedido está cerrado: solo puede ser de muestra.' : ''}</small></div></label>
       <div id="pPractica" style="${S._muestra || cerrado ? '' : 'display:none'}"></div>` : ''}
-    <button class="btn pri pill full" ${(cerrado && !esAdminU()) || S._sinPago || S._verifDom ? 'disabled' : ''} onclick="act(this,confirmarPedido)">${S.modPed ? (S.modPed.modo === 'sol' ? '🔁 Enviar solicitud de cambio' : '✏️ Guardar cambios') : 'Confirmar ' + (cs.length > 1 ? cs.length + ' pedidos' : 'pedido')}</button><div style="height:20px"></div>`);
+    <button class="btn pri pill full" ${(cerrado && !esAdminU()) || S._sinPago || S._verifDom || S._sinEnvio ? 'disabled' : ''} onclick="act(this,confirmarPedido)">${S.modPed ? (S.modPed.modo === 'sol' ? '🔁 Enviar solicitud de cambio' : '✏️ Guardar cambios') : 'Confirmar ' + (cs.length > 1 ? cs.length + ' pedidos' : 'pedido')}</button><div style="height:20px"></div>`);
   cs.forEach(c => notaPago(c.negocioId));
   if (esAdminU()) opcionesPractica();
 }
