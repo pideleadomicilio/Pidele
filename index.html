@@ -523,9 +523,11 @@ body.fabFuera .invCapFab{transform:translateX(-80px);opacity:.15;pointer-events:
 .aprFab span{font-size:22px}
 .gTop{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.gTop .chip{font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;border:1.5px solid var(--ln);background:var(--card);color:var(--tx);cursor:pointer}.gTop .chip.on{opacity:.55}
 .pzFila{padding:7px 0;border-bottom:1px solid var(--ln)}.pzFila:last-child{border:0}.pzFila input[type=checkbox]{width:20px;height:20px}
-.usTab{box-shadow:none;border:1.5px solid var(--ln);padding:10px;margin:8px 0}.usFila{gap:8px;align-items:center;margin-top:6px}.usLista{max-height:42vh;overflow:auto;border:1.5px solid var(--ln);border-radius:12px;padding:4px 10px;margin:6px 0}.usCat{display:flex;align-items:center;gap:6px;padding:8px 0 2px;border-bottom:1px solid var(--ln)}.usItem{display:flex;padding:6px 0}
+.usTab{box-shadow:none;border:1.5px solid var(--ln);padding:10px;margin:8px 0}.usFila{gap:8px;align-items:center;margin-top:6px}.usLista{max-height:42vh;overflow:auto;border:1.5px solid var(--ln);border-radius:12px;padding:4px 10px;margin:6px 0}.usCat{display:flex;align-items:center;gap:6px;padding:8px 0 2px;border-bottom:1px solid var(--ln)}.usItem{display:flex;padding:6px 0}.usVars{display:flex;flex-wrap:wrap;gap:6px}.usVars.sub{padding:0 0 8px 28px}.usVar{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--ln);border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer}.usVar.on{border-color:var(--pri);background:rgba(60,100,50,.08);font-weight:700}.usVar input{margin:0}
 .empBox{border:1.5px solid var(--ln);border-radius:14px;padding:10px;margin:8px 0}.empBox.falta{border-color:var(--warn);background:rgba(240,160,40,.08)}.empF{display:flex;align-items:center;gap:8px;margin-top:6px}
 .empBurbuja{display:block;margin:8px auto 0;border:1.5px dashed var(--ln);background:var(--card);color:var(--tx);border-radius:999px;padding:6px 14px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}.empBurbuja.falta{border:2px solid var(--warn);background:rgba(240,160,40,.1)}
+.adelAviso{display:flex;gap:10px;align-items:center;background:#fff3e0;border:2px solid #f08c00;border-radius:14px;padding:10px 12px;margin:0 0 10px;color:#5a3300}.adelHoy{border:2px solid #f08c00}
+#burAdel{position:fixed;right:0;top:14%;z-index:191;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;font-family:inherit}#burAdel>*{pointer-events:auto}.adelBola{background:radial-gradient(circle at 35% 30%,#ffb347,#f08c00 55%,#c25e00)!important}.adelPill{border-color:#f08c00!important}
 .olvPaso{display:flex;gap:10px;align-items:flex-start;padding:8px 0;opacity:.75}.olvPaso.act{opacity:1}.olvPaso>span{flex:0 0 28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:800}.aprFab small{font-size:13px;display:flex;align-items:center;gap:6px}.aprFab b{background:#fff;color:#2E5E8C;border-radius:99px;padding:0 7px;font-size:12px}
 .aprItem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:6px 0;cursor:pointer;font:inherit;color:inherit}
 .aprItem .e{font-size:26px;width:34px;text-align:center}
@@ -1252,7 +1254,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.5.9';
+const APP_VER = '3.6.0';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2240,6 +2242,7 @@ function pintarNav() {
     return `<button class="${raiz === v ? 'on' : ''}" onclick="${v === '_panel' ? 'modoCliente(false)' : v === 'pedidosD' ? 'act(null,irPedidosD)' : v === 'monedero' ? 'irMonedero()' : `ir('${v}')`}">${ico(i)}${t}${badge}</button>`;
   }).join('');
   try { invCapFab(); } catch (e) { console.warn(e); } // 3.5.7
+  try { adelRevisar(); } catch (e) { } // 3.6.0: burbuja de adelantos por pagar (dueño)
   try { aprFab(); if (!S._aprIni && (u.rol !== 'negocio' || S.negocio)) { S._aprIni = 1; if (!aprRegreso()) setTimeout(aprNovedades, 1800); } } catch (e) { console.warn(e); } // 3.4.0
 }
 
@@ -2745,6 +2748,7 @@ function aprPracticaSalir(id) {
 window.addEventListener('pidelePractica', () => { aprPracticaCorrer(); });
 /* ---- novedades: al abrir una versión nueva, lo que cambió en su puesto ---- */
 const NOVEDADES = [
+  { ver: '3.6.0', para: P => P.dueno || P.caja || P.gerente, t: '📅 <b>Adelantos programados:</b> al autorizar un adelanto eliges qué día se entrega y de dónde sale. Si es de la caja, ese día la caja ve el aviso y lo entrega con el código de la persona; si es fuera de caja, al dueño le sale una burbuja naranja hasta que lo marque pagado.', f: null },
   { ver: '3.5.9', para: P => P.dueno || P.gerente || P.equipo, t: '🧾 <b>Un insumo en muchas recetas:</b> al agregar un insumo dices si es ingrediente o desechable y en qué productos va (1 o varios, con su cantidad por variante, extra u opción). En Inventario, toca un insumo → ¿Dónde se usa?', f: null },
   { ver: '3.5.9', para: P => P.caja || P.gerente || P.dueno, t: '📦 <b>¿En qué va?</b> Para llevar y a domicilio eliges charola chica, grande o bolsa (sin costo) y se resta del inventario. En la mesa, la burbuja 📦 agrega lo que se llevan del sobrante.', f: null },
   { ver: '3.5.8', para: P => P.caja || P.gerente || P.dueno, t: '🧾 <b>Compras más rápidas:</b> arriba del desglose salen los insumos que más compras; al tocarlos se llenan con la presentación y el precio de la última vez. Si es caja o paquete, te dice cuánto sale cada pieza.', f: null },
@@ -4614,11 +4618,13 @@ function pintarCaja() {
       <span class="pdvTurno" ${pdvMulti() && (PDV.cajasAbiertas || []).length ? 'style="cursor:pointer" onclick="pdvVerOtraCaja()" title="Cambiar de caja"' : ''}>${c ? esc(pdvCajaNom(c)) + ' · ' + esc(c.abre.nombre.split(' ')[0]) + (pdvMulti() && (PDV.cajasAbiertas || []).length > 1 ? ' ⇄' : '') : (PDV.cajasAbiertas || []).length ? 'Cajas abiertas: ' + PDV.cajasAbiertas.length : 'Caja cerrada'}</span>
       <div class="pdvAcc">${nomina || ventasM ? '' : `${funOn('personal', 'asistencia') && (esDisp() || relojAut(S.negocio.id) || (ls('asisMia') || []).some(x => x.negocioId === S.negocio.id)) ? '<button class="pdvIco" onclick="act(this,asisMenu)" aria-label="Asistencia">🕒<small>Checar</small></button>' : ''}${esDisp() ? '' : `<button class="pdvIco" onclick="modoCliente(true);ir('inicio')" aria-label="Pedir" title="Pedir a cualquier negocio">🛍️<small>Pedir</small></button>`}${(PDV.metas || []).some(m => m.activa !== false) && (metasVisibles() || pdvPuede('dg')) ? '<button class="pdvIco" onclick="act(this,metaMiAvance)" aria-label="Mis metas">🎯<small>Metas</small></button>' : ''}<button class="pdvIco" onclick="pdvFormPin()" aria-label="Mi código">🔑<small>Código</small></button><button class="pdvIco" onclick="pdvAjustes()" aria-label="Ajustes">⚙️<small>Ajustes</small></button>`}${simple && pdvPuede('dcg') ? `<button onclick="PDV.tab='';ir('caja')" aria-label="Caja completa" class="pdvIco">🧾<small>Caja</small></button>` : ''}${!nomina && !ventasM && cocDisponible() ? `<button class="pdvIco" onclick="ir('cocina')" aria-label="Cocina">🍳<small>Cocina</small></button>` : ''}</div><button class="pdvSalir" onclick="${nomina || ventasM ? "ir(esDuenoVarios() ? 'tablero' : 'perfil')" : 'pdvSalirDeCaja()'}">${nomina || ventasM ? '← Inicio' : 'Salir'}</button></div>
     ${sinRed ? '<div class="aviso warn" style="margin:0 0 10px">📴 Sin internet: todo se guarda en este equipo y se sube solo al volver la señal.</div>' : ''}
+    ${nomina || ventasM ? '' : adelCajaAviso()}
     ${esDisp() ? `<div class="aviso info row between" style="margin:0 0 10px;gap:8px"><span>🖥️ <b>${esc(S.user.nombre)}</b> · atiende: <b>${S._oper && Date.now() - S._oper.ts < 4 * 3600e3 ? esc(S._oper.nombre.split(' ')[0]) : 'nadie'}</b></span><button class="btn sm" onclick="act(this,pdvOperElegir)">👤 ${S._oper ? 'Cambiar' : '¿Quién atiende?'}</button></div>`
       : !nomina && !ventasM && !(PDV.personal[S.user.id] && PDV.personal[S.user.id].pin) && pdvPuede('dcg') ? '<div class="aviso info" style="margin:0 0 10px">🔑 Crea tu código de caja (para abrir, cerrar y autorizar). <button class="lnk" onclick="pdvFormPin()">Crear mi código</button></div>' : ''}
     ${nomina ? '' : `<div class="tabs pdvTabs">`}${tabs.map(([k, txt]) => `<button class="${t === k ? 'on' : ''}" onclick="PDV.tab='${k}';PDV.cuentaId='';pintarCaja()">${txt}${k === 'ventas' ? ((n => n ? ' (' + n + ')' : '')(pdvVentasTurno().filter(v => v.estado !== 'cancelada' && (!simple || [v.por, v.mesero].some(x => x && x.uid === S.user.id))).length)) : ''}</button>`).join('')}${nomina ? '' : '</div>'}
     ${PDV.cuentaId ? pdvVistaCuenta() : t === 'facturas' ? facCajaHTML() : t === 'cortes' ? ((PDV.rep = PDV.rep || { per: 'semana', neg: PDV.nid }).vista = 'cortes', pdvVistaReportes()) : t === 'reportes' && ventasM ? ((PDV.rep = PDV.rep || { per: 'semana', neg: PDV.nid }).vista = 'res', pdvVistaReportes()) : t === 'vender' ? pdvVistaVender() : t === 'mesas' ? pdvVistaMesas() : t === 'ventas' ? pdvVistaVentas() : t === 'gastos' ? pdvVistaGastos() : t === 'hoy' ? pdvVistaHoy() : t === 'reportes' ? pdvVistaReportes() : t === 'personal' ? pdvVistaPersonal() : t === 'monedero' ? monVista() : pdvVistaCaja()}
   </div>`);
+  if (!nomina && !ventasM && (!PDV._adelT || Date.now() - PDV._adelT > 120e3)) { PDV._adelT = Date.now(); adelCajaCargar(); } // 3.6.0
   window.scrollTo(0, y);
   pdvBurEntrega(!nomina && !ventasM && c); // 3.3.5
   const br = $('.pdvBar'); if (br) document.documentElement.style.setProperty('--pdvBarH', br.offsetHeight + 'px');
@@ -10185,7 +10191,8 @@ async function invUsosModal(aid, lugar, op) {
     const t = { pid: p.id, ll: de ? de.ll : false, b: '', v: {}, x: {}, o: {}, mismo: true };
     if (de) { t.b = de.b != null ? de.b : ''; Object.keys(de.v || {}).forEach(k => { t.v[k] = de.v[k]; }); }
     else { t.b = u.b != null ? +(u.b / f).toFixed(3) : ''; Object.keys(u.v || {}).forEach(k => { t.v[k] = +(u.v[k] / f).toFixed(3); }); ['x', 'o'].forEach(k => Object.keys(u[k] || {}).forEach(n => { t[k][n] = +(u[k][n] / f).toFixed(3); })); }
-    t.mismo = !Object.keys(t.v).length;
+    const vs = Object.keys(t.v); t.vsel = vs.length ? vs : null; // 3.6.0: variantes en las que va (null = todas)
+    t.mismo = !vs.length || vs.every(k => String(t.v[k]) === String(t.v[vs[0]])); if (vs.length && t.mismo) t.b = t.v[vs[0]];
     return t;
   });
   S._us = { D, aid, lugar, clase: op.clase || D.art.clase, modo: tabs.length > 1 || Object.keys(D.cats).length ? 'varias' : tabs.length ? 'una' : '', via: tabs.length > 1 ? 'lista' : '', n: '', tabs,
@@ -10213,8 +10220,22 @@ function usAbrirN() { usLeer(); const U = S._us, n = Math.max(1, Math.min(40, Ma
 function usToggle(pid, on) { usLeer(); const U = S._us, i = U.tabs.findIndex(t => t.pid === pid);
   if (on && i < 0) U.tabs.push(usTab(pid)); if (!on && i >= 0) U.tabs.splice(i, 1); usPintar(); }
 function usCat(cat, on) { usLeer(); const U = S._us; if (on) U.cats[cat] = U.cats[cat] || { c: 1, ll: false }; else delete U.cats[cat]; usPintar(); }
-function usTabSet(i, k, v) { usLeer(); const t = S._us.tabs[i]; if (!t) return; t[k] = v; if (k === 'pid') { t.v = {}; t.x = {}; t.o = {}; t.mismo = true; } usPintar(); }
+function usTabSet(i, k, v) { usLeer(); const t = S._us.tabs[i]; if (!t) return; t[k] = v; if (k === 'pid') { t.v = {}; t.x = {}; t.o = {}; t.mismo = true; t.vsel = null; } usPintar(); }
+/** Repinta sin regresar arriba: se queda donde estabas eligiendo. */
 function usPintar() {
+  const c = $('#modalCaja'), l = document.querySelector('.usLista'), y = c ? c.scrollTop : 0, yl = l ? l.scrollTop : 0, yw = window.scrollY;
+  usPintarYa();
+  const c2 = $('#modalCaja'), l2 = document.querySelector('.usLista');
+  if (c2) c2.scrollTop = y; if (l2) l2.scrollTop = yl; if (window.scrollY !== yw) window.scrollTo(0, yw);
+}
+/** Variantes elegidas de una pestaña (todas si no se ha elegido). */
+const usVs = (t, p) => t.vsel && p ? p.vars.filter(v => t.vsel.includes(v)) : (p ? p.vars : []);
+function usVarSel(i, v, on) {
+  usLeer(); const t = S._us.tabs[i], p = t && usProd(t.pid); if (!p) return;
+  let l = usVs(t, p).slice(); if (on && !l.includes(v)) l.push(v); if (!on) l = l.filter(x => x !== v);
+  t.vsel = l.length === p.vars.length ? null : p.vars.filter(x => l.includes(x)); usPintar();
+}
+function usPintarYa() {
   const U = S._us, D = U.D, a = D.art, des = U.clase === 'desechable', u = des ? 'pza' : a.u;
   const cats = [...new Set(D.prods.map(p => p.cat))];
   const usados = new Set(U.tabs.map(t => t.pid).filter(Boolean));
@@ -10224,9 +10245,11 @@ function usPintar() {
     const p = usProd(t.pid);
     return `<div class="card usTab"><div class="row between" style="gap:6px"><b>${U.modo === 'varias' ? 'Pestaña ' + (i + 1) + ' · ' : ''}${p ? esc(p.nombre) : ''}</b>${U.modo === 'varias' ? `<button class="btn sm err" onclick="usLeer();S._us.tabs.splice(${i},1);usPintar()">✕</button>` : ''}</div>
       ${U.via === 'lista' && p ? '' : selProd(i, t)}
-      ${p ? `${p.vars.length ? `<div class="pdvTipo" style="margin:8px 0 4px">${[[true, 'Lo mismo en todas las variantes'], [false, 'Distinto por variante']].map(([k, tx]) => `<button class="${t.mismo === k ? 'on' : ''}" onclick="usTabSet(${i},'mismo',${k})">${tx}</button>`).join('')}</div>` : ''}
-        ${!p.vars.length || t.mismo ? `<div class="row usFila"><span class="grow">Cada ${esc(p.nombre)} lleva</span>${num(i, 'b', '', t.b)}<span class="small">${esc(u)}</span></div>`
-          : p.vars.map(v => `<div class="row usFila"><span class="grow">${esc(v)}</span>${num(i, 'v', v, t.v[v], '—')}<span class="small">${esc(u)}</span></div>`).join('') + '<div class="small muted">Deja vacía la variante que no lo lleva.</div>'}
+      ${p ? `${p.vars.length ? `<div class="small" style="margin:8px 0 4px"><b>¿En qué variantes va?</b></div><div class="usVars">${p.vars.map(v => `<label class="usVar ${usVs(t, p).includes(v) ? 'on' : ''}"><input type="checkbox" ${usVs(t, p).includes(v) ? 'checked' : ''} onchange="usVarSel(${i},${esc(JSON.stringify(v))},this.checked)"> ${esc(v)}</label>`).join('')}</div>
+          ${usVs(t, p).length > 1 ? `<div class="pdvTipo" style="margin:8px 0 4px">${[[true, usVs(t, p).length === p.vars.length ? 'Lo mismo en todas' : 'Lo mismo en las elegidas'], [false, 'Distinto por variante']].map(([k, tx]) => `<button class="${t.mismo === k ? 'on' : ''}" onclick="usTabSet(${i},'mismo',${k})">${tx}</button>`).join('')}</div>` : ''}` : ''}
+        ${p.vars.length && !usVs(t, p).length ? '<div class="aviso warn small">Elige al menos una variante.</div>'
+          : !p.vars.length || t.mismo || usVs(t, p).length === 1 ? `<div class="row usFila"><span class="grow">${p.vars.length && usVs(t, p).length < p.vars.length ? 'Cada ' + esc(usVs(t, p).join(' / ')) + ' lleva' : 'Cada ' + esc(p.nombre) + ' lleva'}</span>${num(i, 'b', '', t.b)}<span class="small">${esc(u)}</span></div>`
+          : usVs(t, p).map(v => `<div class="row usFila"><span class="grow">${esc(v)}</span>${num(i, 'v', v, t.v[v], '—')}<span class="small">${esc(u)}</span></div>`).join('')}
         ${des ? `<div class="pdvTipo" style="margin:8px 0 0">${[[false, 'Siempre'], [true, 'Solo para llevar y a domicilio']].map(([k, tx]) => `<button class="${!!t.ll === k ? 'on' : ''}" onclick="usTabSet(${i},'ll',${k})">${tx}</button>`).join('')}</div>`
           : (p.exs.length || p.ops.length ? `<details ${Object.keys(t.x).length + Object.keys(t.o).length ? 'open' : ''} style="margin-top:6px"><summary class="small"><b>Extras y opciones</b> (opcional)</summary>
             ${p.exs.map(n => `<div class="row usFila"><span class="grow small">Extra <b>${esc(n)}</b></span>${num(i, 'x', n, t.x[n], '—')}<span class="small">${esc(u)}</span></div>`).join('')}
@@ -10235,7 +10258,9 @@ function usPintar() {
   const lista = () => `<input class="i" placeholder="🔍 Buscar en el menú" value="${esc(U.q)}" oninput="S._us.q=this.value;clearTimeout(S._us.t);S._us.t=setTimeout(()=>{usLeer();usPintar();const e=$('#usQ');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},350)" id="usQ">
     <div class="usLista">${cats.map(c => { const ps = D.prods.filter(p => p.cat === c && (!U.q || gNorm(p.nombre + ' ' + c).includes(gNorm(U.q)))); if (!ps.length) return '';
       return `<div class="usCat"><b>${esc(c)}</b>${des ? `<label class="pdvChk small" style="margin-left:auto"><input type="checkbox" ${U.cats[c] ? 'checked' : ''} onchange="usCat(${esc(JSON.stringify(c))},this.checked)"> Toda la categoría</label>` : ''}</div>
-        ${U.cats[c] ? `<div class="small muted" style="padding:2px 0 6px">Todos los de ${esc(c)} (también los que agregues después).</div>` : ps.map(p => `<label class="pdvChk usItem"><input type="checkbox" ${usados.has(p.id) ? 'checked' : ''} onchange="usToggle('${p.id}',this.checked)"> ${esc(p.nombre)}${p.vars.length ? ` <span class="small muted">· ${p.vars.length} variantes</span>` : ''}</label>`).join('')}`; }).join('')}</div>`;
+        ${U.cats[c] ? `<div class="small muted" style="padding:2px 0 6px">Todos los de ${esc(c)} (también los que agregues después).</div>` : ps.map(p => { const ti = U.tabs.findIndex(t => t.pid === p.id), t = U.tabs[ti];
+          return `<label class="pdvChk usItem"><input type="checkbox" ${t ? 'checked' : ''} onchange="usToggle('${p.id}',this.checked)"> ${esc(p.nombre)}${p.vars.length ? ` <span class="small muted">· ${p.vars.length} variantes</span>` : ''}</label>
+          ${t && p.vars.length ? `<div class="usVars sub">${p.vars.map(v => `<label class="usVar ${usVs(t, p).includes(v) ? 'on' : ''}"><input type="checkbox" ${usVs(t, p).includes(v) ? 'checked' : ''} onchange="usVarSel(${ti},${esc(JSON.stringify(v))},this.checked)"> ${esc(v)}</label>`).join('')}</div>` : ''}`; }).join('')}`; }).join('')}</div>`;
   const catTabs = Object.keys(U.cats).map(c => `<div class="card usTab"><b>Toda la categoría · ${esc(c)}</b>
     <div class="row usFila"><span class="grow">Cada producto lleva</span><input class="i pdvNum" style="width:90px" inputmode="decimal" data-usc="${esc(c)}" value="${esc(String(U.cats[c].c))}"><span class="small">pza</span></div>
     <div class="pdvTipo" style="margin:8px 0 0">${[[false, 'Siempre'], [true, 'Solo para llevar y a domicilio']].map(([k, tx]) => `<button class="${!!U.cats[c].ll === k ? 'on' : ''}" onclick="usLeer();S._us.cats[${esc(JSON.stringify(c))}].ll=${k};usPintar()">${tx}</button>`).join('')}</div></div>`).join('');
@@ -10258,7 +10283,11 @@ async function usGuardar() {
   for (const t of U.tabs) {
     const p = usProd(t.pid); if (!p) { if (U.tabs.length === 1 && !Object.keys(U.cats).length) throw new Error('Elige el producto'); continue; }
     const o = { pid: t.pid, ll: !!t.ll, b: '', v: {}, x: {}, o: {} };
-    if (!p.vars.length || t.mismo) o.b = Number(t.b) || 0; else p.vars.forEach(v => { if (Number(t.v[v]) > 0) o.v[v] = Number(t.v[v]); });
+    const vs = usVs(t, p);
+    if (p.vars.length && !vs.length) throw new Error('Elige en qué variantes de ' + p.nombre + ' va');
+    if (!p.vars.length || (vs.length === p.vars.length && t.mismo)) o.b = Number(t.b) || 0;
+    else if (t.mismo || vs.length === 1) { const c = Number(t.b) || 0; vs.forEach(v => { if (c > 0) o.v[v] = c; }); }
+    else vs.forEach(v => { if (Number(t.v[v]) > 0) o.v[v] = Number(t.v[v]); });
     if (!des) ['x', 'o'].forEach(k => Object.keys(t[k]).forEach(n => { if (Number(t[k][n]) > 0) o[k][n] = Number(t[k][n]); }));
     if (!(o.b > 0) && !Object.keys(o.v).length && !Object.keys(o.x).length && !Object.keys(o.o).length) throw new Error('¿Cuánto lleva ' + p.nombre + '?');
     usos.push(o);
@@ -12306,6 +12335,7 @@ function adelTarjeta(x) {
   const est = { aprobado: '✅ Aprobado', descontado: '✔️ Descontado', rechazado: '❌ No aprobado' };
   return `<div class="card" style="margin-top:8px"><div class="row between"><b>💵 Adelantos de nómina</b>${a.porDescontar ? `<span class="tag t-warn">${money(a.porDescontar)} por descontar</span>` : ''}</div>
     ${pend.map(y => `<div class="aviso info row between" style="gap:8px;margin:4px 0"><span>⏳ ${money(y.monto)} para el ${asisDiaTxt(y.para)} · en revisión</span><button class="btn sm" onclick="act(this,()=>adelCancelarMio('${y.id}'))">Cancelar</button></div>`).join('')}
+    ${a.lista.filter(y => y.porPagar).map(y => `<div class="aviso ${y.pagar <= pdvHoy() ? 'warn' : 'info'} small" style="margin:4px 0">📅 ${money(y.monto)} · se te entrega ${y.pagar === pdvHoy() ? '<b>hoy</b>' : 'el ' + asisDiaTxt(y.pagar)}${y.origen === 'caja' ? ' en la caja · lleva tu código' : ''}</div>`).join('')}
     ${ult.map(y => `<div class="small row between" style="margin:3px 0;gap:6px"><span>${est[y.estado] || ''} · ${ADEL_TXT[y.tipo] || y.tipo} · <b>${money(y.monto)}</b>${y.fecha ? ' · ' + asisDiaTxt(y.fecha) : ''}${y.folio ? ' · ' + esc(y.folio) : ''}</span>${y.tipo === 'platillo' && y.estado === 'aprobado' ? (y.reportado ? '<span class="tag t-warn">Avisado al dueño</span>' : `<button class="lnk small" style="color:var(--err)" onclick="if(confirm('¿Avisar al dueño que este cargo no fue tuyo?'))act(this,()=>adelReportarMio('${y.id}'))">No fui yo</button>`) : ''}</div>`).join('')}
     <button class="btn pill full" style="margin-top:6px" onclick="adelPedir('${x.negocioId}')">💵 Pedir un adelanto</button></div>`;
 }
@@ -12332,38 +12362,40 @@ function adelVistaPanel(d) {
     ${d.pendientes.length ? `<h3>Por aprobar</h3>${d.pendientes.map(a => `<div class="card"><div class="row between"><b>${esc(a.nombre)}</b><b>${money(a.monto)}</b></div>
       <div class="small muted">Para el ${asisDiaTxt(a.para)}${a.nota ? ' · ' + esc(a.nota) : ''}</div>
       ${d.dueno ? `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm ok" style="flex:1" onclick="adelAprobarModal('${a.id}')">✅ Aprobar</button><button class="btn sm" onclick="act(this,()=>adelDecidirOk('${a.id}',false))">Rechazar</button></div>` : '<div class="small muted" style="margin-top:6px">Lo aprueba el dueño.</div>'}</div>`).join('')}` : '<div class="aviso info small">No hay solicitudes por aprobar.</div>'}
+    ${(() => { const pp = d.recientes.filter(a => a.porPagar).sort((a, b) => a.pagar < b.pagar ? -1 : 1); return pp.length ? `<h3>📅 Por entregar</h3>${pp.map(a => `<div class="card ${a.pagar <= pdvHoy() ? 'adelHoy' : ''}"><div class="row between"><b>${esc(a.nombre)}</b><b>${money(a.monto)}</b></div>
+      <div class="small muted">${a.pagar < pdvHoy() ? '⚠️ Era para el ' + asisDiaTxt(a.pagar) : a.pagar === pdvHoy() ? '📌 Hoy' : 'El ' + asisDiaTxt(a.pagar)} · ${a.origen === 'caja' ? '🗄️ de la caja (con su código)' : '🏦 fuera de caja'}</div>
+      ${d.dueno ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${a.origen !== 'caja' ? `<button class="btn sm ok" onclick="act(this,()=>adelPagadoExt('${a.id}'))">✅ Ya lo pagué</button>` : ''}<button class="btn sm" onclick="adelReprogModal('${a.id}')">📅 Cambiar</button><button class="btn sm err" onclick="if(confirm('¿Cancelar este adelanto? Ya no se entregará ni se descontará.'))act(this,()=>adelBorrarOk('${a.id}'))">Cancelar</button></div>` : ''}</div>`).join('')}` : ''; })()}
     ${d.porDescontar.length ? `<h3>Por descontar en la nómina</h3><div class="card">${d.porDescontar.map(x => `<div class="tot"><span>${esc(x.nombre)}</span><span>${money(x.monto)}</span></div>`).join('')}</div>` : ''}
-    ${d.recientes.length ? `<h3>Últimos movimientos</h3>${d.recientes.map(a => `<div class="card row between" style="gap:8px"><div class="grow"><b>${esc(a.nombre)}</b> · ${ADEL_TXT[a.tipo] || a.tipo}<div class="small muted">${a.fecha ? asisDiaTxt(a.fecha) : ''}${a.folio ? ' · ' + esc(a.folio) : ''}${a.tipo === 'efectivo' && a.origen ? ' · ' + (a.origen === 'caja' ? 'de la caja' : 'fuera de caja') : ''}${a.decidePor ? ' · ' + esc(a.decidePor) : ''}${a.nota ? ' · ' + esc(a.nota) : ''}</div><div class="small">${est[a.estado] || a.estado}</div></div>
+    ${d.recientes.length ? `<h3>Últimos movimientos</h3>${d.recientes.map(a => `<div class="card row between" style="gap:8px"><div class="grow"><b>${esc(a.nombre)}</b> · ${ADEL_TXT[a.tipo] || a.tipo}<div class="small muted">${a.fecha ? asisDiaTxt(a.fecha) : ''}${a.folio ? ' · ' + esc(a.folio) : ''}${a.tipo === 'efectivo' && a.origen ? ' · ' + (a.origen === 'caja' ? 'de la caja' : 'fuera de caja') : ''}${a.decidePor ? ' · ' + esc(a.decidePor) : ''}${a.nota ? ' · ' + esc(a.nota) : ''}</div><div class="small">${est[a.estado] || a.estado}${a.porPagar ? ' · <b>📅 por entregar ' + (a.pagar === pdvHoy() ? 'hoy' : 'el ' + asisDiaTxt(a.pagar)) + '</b>' : a.pagado ? ' · entregó ' + esc(a.pagoPor || '') : ''}</div></div>
       <div style="text-align:right"><b>${money(a.monto)}</b>${d.dueno && a.estado === 'aprobado' ? `<br><button class="lnk small" style="color:var(--err)" onclick="if(confirm('¿Quitar este adelanto? Ya no se descontará.'))act(this,()=>adelBorrarOk('${a.id}'))">Quitar</button>` : ''}</div></div>`).join('')}` : ''}`;
 }
 function adelAprobarModal(id) {
   const a = PDV.per.datos.pendientes.find(x => x.id === id); if (!a) return;
-  const cajas = (PDV.cajasAbiertas || []).filter(c => c.estado === 'abierta');
-  modal(`<div class="row between"><h2 style="margin:0">💵 Aprobar adelanto</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
-    <div class="muted" style="margin:4px 0 8px"><b>${esc(a.nombre)}</b> · para el ${asisDiaTxt(a.para)}${a.nota ? ' · ' + esc(a.nota) : ''}</div>
+  const dia = a.para && a.para >= pdvHoy() ? a.para : pdvHoy();
+  modal(`<div class="row between"><h2 style="margin:0">💵 Autorizar adelanto</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted" style="margin:4px 0 8px"><b>${esc(a.nombre)}</b> · lo pidió para el ${asisDiaTxt(a.para)}${a.nota ? ' · ' + esc(a.nota) : ''}</div>
     <label class="f">Monto</label><input class="i pdvNum" id="aaM" inputmode="decimal" value="${a.monto}">
-    <label class="f">¿De dónde sale el dinero?</label>
-    <label class="opc"><input type="radio" name="aaO" value="caja" ${cajas.length ? 'checked' : 'disabled'}><span><b>🗄️ De la caja</b><br><small class="muted">${cajas.length ? 'Se registra solo como gasto de la caja' : 'No hay ninguna caja abierta'}</small></span></label>
-    ${cajas.length > 1 ? `<select class="i" id="aaC" style="margin:4px 0 6px">${cajas.map(c => `<option value="${c.id}">${esc(pdvNomCaja ? pdvNomCaja(c) : 'Caja')} · abrió ${esc((c.abre || {}).nombre || '')}</option>`).join('')}</select>` : ''}
-    <label class="opc"><input type="radio" name="aaO" value="externo" ${cajas.length ? '' : 'checked'}><span><b>🏦 Fuera de caja</b><br><small class="muted">Recursos del negocio; no afecta la caja</small></span></label>
-    <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>adelDecidirOk('${id}',true))">Aprobar</button></div>`);
+    <label class="f">¿Qué día se le entrega?</label><input class="i" id="aaF" type="date" value="${dia}" min="${pdvHoy()}">
+    ${adelOrigenHTML('caja')}
+    <div class="small muted" style="margin-top:6px">Se descuenta de su nómina desde hoy.</div>
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>adelDecidirOk('${id}',true))">Autorizar</button></div>`);
+}
+/** 3.6.0 · ¿De dónde sale el dinero? (de la caja: ese día la caja lo entrega con el código de la persona) */
+function adelOrigenHTML(sel) {
+  return `<label class="f">¿De dónde sale el dinero?</label>
+    <label class="opc"><input type="radio" name="aaO" value="caja" ${sel === 'caja' ? 'checked' : ''}><span><b>🗄️ De la caja</b><br><small class="muted">Ese día le sale a la caja el aviso; se lo entrega con el código de la persona y queda como gasto de la caja</small></span></label>
+    <label class="opc"><input type="radio" name="aaO" value="externo" ${sel !== 'caja' ? 'checked' : ''}><span><b>🏦 Fuera de caja</b><br><small class="muted">Ese día te aparece a ti una burbuja hasta que lo marques pagado</small></span></label>`;
 }
 async function adelDecidirOk(id, aprobar) {
   const o = { negocioId: S.negocio.id, id, aprobar };
-  let caja = null;
   if (aprobar) {
     o.monto = Number(String(($('#aaM') || {}).value || '').replace(/[^\d.]/g, '')) || undefined;
     o.origen = (document.querySelector('input[name=aaO]:checked') || {}).value || 'externo';
-    if (o.origen === 'caja') {
-      const cajas = (PDV.cajasAbiertas || []).filter(c => c.estado === 'abierta');
-      caja = cajas.find(c => c.id === ($('#aaC') || {}).value) || cajas[0];
-      if (!caja) throw new Error('No hay caja abierta: apruébalo fuera de caja');
-      o.cajaId = caja.id;
-    }
+    o.pagar = ($('#aaF') || {}).value || pdvHoy();
   }
   const r = await api('adelDecidir', o);
-  if (aprobar && o.origen === 'caja' && caja && r.adelanto) adelGastoCaja(caja, r.adelanto);
-  PDV.per.datos = r; cerrarModal(); toast(aprobar ? 'Adelanto aprobado ✅' : 'Solicitud rechazada'); pintarCaja();
+  PDV.per.datos = r; cerrarModal(); toast(aprobar ? '✅ Autorizado · se entrega ' + (o.pagar === pdvHoy() ? 'hoy' : 'el ' + asisDiaTxt(o.pagar)) : 'Solicitud rechazada');
+  adelRevisar(true); pintarCaja();
 }
 /** Al aprobarlo "de la caja" se registra como gasto de esa caja (el corte cuadra). */
 function adelGastoCaja(caja, a) {
@@ -12379,17 +12411,105 @@ function adelManualModal() {
   modal(`<div class="row between"><h2 style="margin:0">✍️ Capturar adelanto</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <label class="f">Persona</label><select class="i" id="amU"><option value="">Elige…</option>${gente.map(p => `<option value="${p.usuarioId}">${esc(p.nombre)}</option>`).join('')}</select>
     <label class="f">Monto</label><input class="i pdvNum" id="amM" inputmode="decimal" placeholder="$500">
-    <label class="f">Fecha</label><input class="i" id="amF" type="date" value="${pdvHoy()}" max="${pdvHoy()}">
+    <label class="f">¿Ya se le entregó?</label>
+    <div class="pdvTipo" style="margin-top:0"><button class="on" onclick="adelManTipo(this,'ya')">✔️ Ya se le dio</button><button onclick="adelManTipo(this,'prog')">📅 Programar entrega</button></div>
+    <div id="amYa"><label class="f">¿Cuándo se le dio?</label><input class="i" id="amF" type="date" value="${pdvHoy()}" max="${pdvHoy()}">
+      <div class="small muted" style="margin-top:6px">No mueve la caja; solo queda para descontarse en la nómina.</div></div>
+    <div id="amProg" style="display:none"><label class="f">¿Qué día se le entrega?</label><input class="i" id="amP" type="date" value="${pdvHoy()}" min="${pdvHoy()}">${adelOrigenHTML('caja')}
+      <div class="small muted" style="margin-top:6px">Se descuenta de su nómina desde hoy.</div></div>
     <label class="f">Nota (opcional)</label><input class="i" id="amN" maxlength="120" placeholder="Ej. Adelanto del día 8">
-    <div class="small muted" style="margin-top:6px">No mueve la caja; solo queda para descontarse en la nómina.</div>
     <div class="btns"><button class="btn pri pill full" onclick="act(this,adelManualOk)">Guardar</button></div>`);
   if (!PDV.per.gente) api('personalLista', { negocioId: S.negocio.id }).then(d => { PDV.per.gente = d.equipo.filter(p => p.alta); const s = $('#amU'); if (s) s.innerHTML = '<option value="">Elige…</option>' + PDV.per.gente.map(p => `<option value="${p.usuarioId}">${esc(p.nombre)}</option>`).join(''); }).catch(() => { });
 }
+function adelManTipo(b, t) { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#amYa').style.display = t === 'ya' ? '' : 'none'; $('#amProg').style.display = t === 'prog' ? '' : 'none'; }
 async function adelManualOk() {
-  const monto = Number(String($('#amM').value || '').replace(/[^\d.]/g, ''));
-  PDV.per.datos = await api('adelManual', { negocioId: S.negocio.id, usuarioId: $('#amU').value, monto, fecha: $('#amF').value, nota: $('#amN').value.trim() });
-  cerrarModal(); toast('Adelanto guardado'); pintarCaja();
+  const monto = Number(String($('#amM').value || '').replace(/[^\d.]/g, '')), prog = $('#amProg').style.display !== 'none';
+  const o = { negocioId: S.negocio.id, usuarioId: $('#amU').value, monto, fecha: prog ? pdvHoy() : $('#amF').value, nota: $('#amN').value.trim() };
+  if (prog) { o.pagar = $('#amP').value || pdvHoy(); o.origen = (document.querySelector('input[name=aaO]:checked') || {}).value || 'externo'; }
+  PDV.per.datos = await api('adelManual', o);
+  cerrarModal(); toast(prog ? '📅 Adelanto programado' : 'Adelanto guardado'); adelRevisar(true); pintarCaja();
 }
+/* ===== 3.6.0 · Adelantos programados ===== */
+function adelReprogModal(id) {
+  const a = PDV.per.datos.recientes.find(x => x.id === id); if (!a) return;
+  modal(`<div class="row between"><h2 style="margin:0">📅 Cambiar entrega</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted" style="margin:4px 0 8px"><b>${esc(a.nombre)}</b> · ${money(a.monto)}</div>
+    <label class="f">¿Qué día se le entrega?</label><input class="i" id="aaF" type="date" value="${a.pagar >= pdvHoy() ? a.pagar : pdvHoy()}" min="${pdvHoy()}">
+    ${adelOrigenHTML(a.origen)}
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>adelReprogOk('${id}'))">Guardar</button></div>`);
+}
+async function adelReprogOk(id, nid) {
+  const r = await api('adelReprogramar', { negocioId: nid || S.negocio.id, id, pagar: $('#aaF').value, origen: (document.querySelector('input[name=aaO]:checked') || {}).value });
+  if (!nid) PDV.per.datos = r; cerrarModal(); toast('📅 Listo'); adelRevisar(true); if (!nid) pintarCaja();
+}
+async function adelPagadoExt(id) { await api('adelPagar', { id }); toast('✅ Marcado como pagado'); await adelRevisar(true); if (PDV.per && PDV.per.datos) { PDV.per.datos = await api('adelPanel', { negocioId: S.negocio.id }); pintarCaja(); } }
+/** Caja: aviso fijo arriba con los adelantos que le toca entregar hoy (o atrasados). */
+function adelCajaAviso() {
+  const l = (PDV.adelPP || []); if (!l.length) return '';
+  return l.map(a => `<div class="adelAviso"><div class="grow"><b>💵 ${a.pagar < pdvHoy() ? 'Adelanto atrasado' : 'Hoy toca pagar adelanto'}</b><div><b>${esc(a.nombre)}</b> · <b>${money(a.monto)}</b> · autorizó ${esc(a.decidePor || 'el dueño')}${a.pagar < pdvHoy() ? ' · era para el ' + asisDiaTxt(a.pagar) : ''}</div></div>
+    <button class="btn sm pri" onclick="adelCajaPagar('${a.id}')">Ya se lo di</button></div>`).join('');
+}
+async function adelCajaCargar() {
+  if (!S.negocio || !pdvTieneAcceso()) return;
+  try { const r = await api('adelPorPagar', { negocioId: S.negocio.id }); const f = JSON.stringify(r.caja.map(a => a.id)); const cambio = f !== JSON.stringify((PDV.adelPP || []).map(a => a.id)); PDV.adelPP = r.caja; if (cambio && S.vista === 'caja' && !$('#modal')) pintarCaja(); } catch (e) { }
+}
+function adelCajaPagar(id) {
+  const a = (PDV.adelPP || []).find(x => x.id === id); if (!a) return;
+  if (!PDV.caja) { toast('Abre la caja para entregarlo'); return; }
+  modal(`<div class="row between"><h2 style="margin:0">💵 Entregar adelanto</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div style="text-align:center;margin:8px 0"><div style="font-size:30px;font-weight:900">${money(a.monto)}</div><div>para <b>${esc(a.nombre)}</b></div></div>
+    <label class="f">Código de ${esc(a.nombre.split(' ')[0])}</label><input class="i pdvNum" id="adPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Lo escribe la persona">
+    <div class="small muted" style="margin-top:6px">Con su código confirma que lo recibió. Sale como gasto de esta caja.</div>
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>adelCajaPagarOk('${id}'))">Entregar ${money(a.monto)}</button></div>`);
+  setTimeout(() => { const e = $('#adPin'); if (e) e.focus(); }, 100);
+}
+async function adelCajaPagarOk(id) {
+  const pin = ($('#adPin').value || '').trim(); if (!pin) throw new Error('Que la persona escriba su código');
+  const r = await api('adelPagar', { id, pin, cajaId: PDV.caja.id });
+  adelGastoCaja(PDV.caja, r.adelanto);
+  PDV.adelPP = (PDV.adelPP || []).filter(x => x.id !== id);
+  cerrarModal(); toast('💵 Entregado · quedó como gasto de la caja'); pintarCaja();
+}
+/** Dueño: burbuja naranja grande (como la de pedido nuevo) con los adelantos de fuera de caja que ya le toca pagar. */
+async function adelRevisar(forzar) {
+  if (!S.user || S.user.rol !== 'negocio' || S.modoCliente) return;
+  if (!(S.negocios || []).some(n => n.dueno) && !(S.negocio && S.negocio.dueno)) { S._adelD = []; adelBurbuja(); return; }
+  if (!forzar && S._adelT && Date.now() - S._adelT < 4 * 60e3) return adelBurbuja();
+  S._adelT = Date.now();
+  try { const r = await api('adelPorPagar', {}); S._adelD = r.dueno || []; } catch (e) { }
+  adelBurbuja();
+}
+function adelBurbuja() {
+  let d = $('#burAdel'); const l = S._adelD || [];
+  if (!l.length || ['entrar'].includes(S.vista)) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'burAdel'; document.body.appendChild(d); }
+  const a = l[0], firma = JSON.stringify([l.map(x => x.id), S._adelMini]);
+  if (d._firma === firma) return; d._firma = firma;
+  if (!S._adelBeep || Date.now() - S._adelBeep > 30 * 60e3) { S._adelBeep = Date.now(); if (!document.hidden) beep(); }
+  d.innerHTML = S._adelMini
+    ? `<button class="burBola chica adelBola" onclick="S._adelMini=false;adelBurbuja()" aria-label="Adelantos por pagar">💵<span class="burN">${l.length}</span></button>`
+    : `<div class="burGr"><div class="burPill adelPill"><div class="t1">💵 Pagar adelanto${l.length > 1 ? ` <span style="font-size:14px;font-weight:700">· ${l.length} pendientes</span>` : ''}</div>
+      <div class="t2"><b>${esc(a.nombre)}</b> · <b>${money(a.monto)}</b> · ${esc(a.negocio || '')} · fuera de caja${a.pagar < pdvHoy() ? ' · <b>era para el ' + asisDiaTxt(a.pagar) + '</b>' : ''}</div>
+      <div class="bs"><button class="go" onclick="adelBurAbrir('${a.id}')">Resolver</button><button class="x" onclick="S._adelMini=true;adelBurbuja()">Luego</button></div></div>
+      <button class="burBola adelBola" onclick="adelBurAbrir('${a.id}')" aria-label="Pagar adelanto">💵<span class="burN">${l.length}</span></button></div>`;
+}
+function adelBurAbrir(id) {
+  const a = (S._adelD || []).find(x => x.id === id); if (!a) return;
+  modal(`<div class="row between"><h2 style="margin:0">💵 Adelanto por pagar</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div style="text-align:center;margin:8px 0"><div style="font-size:30px;font-weight:900">${money(a.monto)}</div><div>para <b>${esc(a.nombre)}</b> · ${esc(a.negocio || '')}</div>
+    <div class="small muted">${a.pagar < pdvHoy() ? 'Era para el ' + asisDiaTxt(a.pagar) : 'Para hoy'} · fuera de caja · ya se descuenta de su nómina</div></div>
+    <div class="btns"><button class="btn ok pill full" onclick="act(this,async()=>{await api('adelPagar',{id:'${id}'});cerrarModal();toast('✅ Marcado como pagado');adelRevisar(true)})">✅ Ya lo pagué</button>
+    <button class="btn pill full" onclick="adelBurCambiar('${id}')">📅 Cambiar fecha</button></div>`);
+}
+function adelBurCambiar(id) {
+  const a = (S._adelD || []).find(x => x.id === id); if (!a) return;
+  modal(`<div class="row between"><h2 style="margin:0">📅 Cambiar entrega</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted" style="margin:4px 0 8px"><b>${esc(a.nombre)}</b> · ${money(a.monto)}</div>
+    <label class="f">¿Qué día se le entrega?</label><input class="i" id="aaF" type="date" value="${pdvHoy()}" min="${pdvHoy()}">
+    ${adelOrigenHTML(a.origen)}
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>adelReprogOk('${id}','${a.negocioId}'))">Guardar</button></div>`);
+}
+setInterval(() => { try { if (S.token) { adelRevisar(); if (S.vista === 'caja') adelCajaCargar(); } } catch (e) { } }, 60000);
 async function adelBorrarOk(id) { PDV.per.datos = await api('adelBorrar', { negocioId: S.negocio.id, id }); toast('Adelanto quitado'); pintarCaja(); }
 function consumoCampos() {
   const l = (PDV.consumo || []).filter(x => x.saldo > 0);
