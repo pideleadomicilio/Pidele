@@ -10908,10 +10908,32 @@ function asisDecidirHoja(uid) {
     ${hoy && p.horario && ahora < fin && !p.entrada ? op('⏰', 'var(--warn-s)', 'Llegará tarde', 'Avisó. No se marca falta; cuando llegue cuenta su retardo. Si no llega, vuelve a preguntarte.', dec('aviso_tarde')) : ''}
     ${op('✅', 'var(--ok-s)', 'Falta con goce', 'Permiso pagado. No se descuenta.', dec('permiso_goce'))}
     ${funOn('personal', 'vacaciones') ? (vr > 0 ? op('🏖️', '#E3EEF8', 'Vacaciones', `Usa 1 de sus ${vr} días. Le quedarían ${vr - 1}.`, dec('vacaciones')) : du ? op('🏖️', '#E3EEF8', 'Vacaciones adelantadas', `No tiene días disponibles: quedará en ${vr - 1} y se descuentan cuando los gane.`, dec('vacaciones_adel')) : '') : ''}
-    ${op('🔄', '#EEE7F6', 'Cambió de turno', 'Eliges quién lo cubre o con quién cambió el turno.', `cerrarModal();asisCubrirForm('${d.fecha}','${uid}')`)}
+    ${op('🔄', '#EEE7F6', 'Cambió de turno', 'Solo ese día viene en otro horario. Sin extra y sin falta.', `asisCambioSolo('${uid}')`)}
+    ${op('🤝', '#EEE7F6', 'Alguien lo cubrió', 'Eliges quién lo cubre o con quién intercambió el turno.', `cerrarModal();asisCubrirForm('${d.fecha}','${uid}')`)}
     <details class="perMas"><summary>Otras opciones</summary><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
       ${mini('Permiso sin goce', 'permiso_sin')}${mini('😴 Descansó', 'descanso')}${p.diasFavor > 0 && du ? mini('🔁 Usar día a favor (' + p.diasFavor + ')', 'compensado') : ''}
       ${hoy && !p.entrada ? `<button class="btn sm pill" onclick="cerrarModal();asisEncargado('${uid}','entrada',${esc(JSON.stringify(p.nombre))})">✍️ Sí vino: registrar su entrada</button>` : ''}</div></details></div>`);
+}
+/** 3.6.1 · Cambió de turno solo ese día: se elige su nuevo horario (los de sus compañeros ese día, o escrito). */
+function asisCambioSolo(uid) {
+  const d = PDV.per.datos || {}, p = (d.personas || []).find(x => x.usuarioId === uid); if (!p) return;
+  const ya = new Set(), ops = [];
+  (d.personas || []).forEach(x => { const h = x.horario; if (!h || x.usuarioId === uid) return; const k = h.e + '-' + h.s; if (ya.has(k) || (p.horario && p.horario.e === h.e && p.horario.s === h.s)) return; ya.add(k); ops.push(h); });
+  ops.sort((a, b) => a.e < b.e ? -1 : 1);
+  modal(`<div class="row between"><h2 style="margin:0">🔄 ${esc(p.nombre.split(' ')[0])} cambió de turno</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted" style="margin:4px 0 10px">${d.fecha === pdvHoy() ? 'Hoy' : asisDiaTxt(d.fecha)}${p.horario ? ' · su turno era ' + horaTxt(p.horario.e) + ' – ' + horaTxt(p.horario.s) : ''}. Solo cambia ese día: cuenta su día normal, sin extra y sin falta.</div>
+    ${ops.length ? `<b>¿A qué turno se cambió?</b><div style="margin:6px 0 4px">${ops.map(h => `<button class="perOpt" onclick="$('#csE').value='${h.e}';$('#csS').value='${h.s}';act(this,()=>asisCambioSoloOk('${uid}'))"><span class="ic" style="background:#EEE7F6">🕐</span><span class="grow"><b>${horaTxt(h.e)} – ${horaTxt(h.s)}</b><small>${esc((d.personas || []).filter(x => x.horario && x.horario.e === h.e && x.horario.s === h.s).map(x => x.nombre.split(' ')[0]).join(', '))}</small></span></button>`).join('')}</div>
+      <div class="small muted" style="margin:8px 0 2px">U otro horario:</div>` : '<b>¿En qué horario viene?</b>'}
+    <div class="row" style="gap:8px"><div class="grow"><label class="f">Entra</label><input class="i" type="time" id="csE" value="${p.horario ? p.horario.e : ''}"></div><div class="grow"><label class="f">Sale</label><input class="i" type="time" id="csS" value="${p.horario ? p.horario.s : ''}"></div></div>
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>asisCambioSoloOk('${uid}'))">Guardar cambio</button></div>`);
+}
+async function asisCambioSoloOk(uid) {
+  const d = PDV.per.datos || {}, e = $('#csE').value, s = $('#csS').value;
+  if (!e || !s) throw new Error('Escribe a qué hora entra y sale');
+  const p = (d.personas || []).find(x => x.usuarioId === uid);
+  if (p && p.horario && p.horario.e === e && p.horario.s === s) throw new Error('Ese es el mismo turno que ya tenía');
+  PDV.per.datos = await api('turnoGuardar', { negocioId: S.negocio.id, usuarioId: uid, fecha: d.fecha, tipo: 'horario', e, s, cambio: 1, vuelta: 'dia' });
+  cerrarModal(); toast('🔄 Cambio de turno guardado · solo ese día'); pintarCaja();
 }
 async function asisDecidirHojaOk(uid, fecha, k) {
   const adel = k === 'vacaciones_adel';
