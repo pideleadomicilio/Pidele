@@ -1256,7 +1256,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.6.3';
+const APP_VER = '3.7.0';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -10898,6 +10898,7 @@ function fichaPintar() {
       <button onclick='cerrarModal();asisFormPersona(${JSON.stringify(p).replace(/'/g, "&#39;")})'>🗓️ Horario por día y más</button>
       ${p.telRegistrado ? `<button onclick="act(this,async()=>{await asisReloj({accion:'liberar',usuarioId:'${p.usuarioId}'});cerrarModal()})">📱 Liberar su teléfono</button>` : `<button disabled>📱 ${(d.config || {}).telFijo ? 'Aún no checa con su teléfono' : 'Checa desde cualquier teléfono'}</button>`}
       <button disabled>🔑 ${pin ? 'Ya tiene código de caja' : 'Sin código de caja'}</button>
+      ${du && funOn('personal', 'nomina') && p.alta ? `<button onclick="act(this,()=>finAbrir('${p.usuarioId}'))">🧾 Finiquito</button>` : ''}
       ${du ? `<button class="mal" onclick="act(this,()=>fichaBaja('${p.equipoId}'))">Dar de baja</button>` : ''}
     </div>
     <div class="small muted" style="margin-top:6px">Si olvida su código de caja, lo cambia él mismo desde 🔑 en la caja.</div></div>`);
@@ -10961,6 +10962,157 @@ async function fichaBaja(equipoId) {
   if (!confirm('¿Dar de baja a ' + (p ? p.nombre : 'esta persona') + ' de ' + S.negocio.nombre + '? Ya no podrá entrar ni checar aquí.')) return;
   await api('estadoColaborador', { equipoId, estado: 'quitado' });
   S._ficha = null; S._fichaD = null; cerrarModal(); PDV.per.datos = null; toast('Dado de baja'); pintarCaja();
+}
+/* ---------- 3.7.0 · Aguinaldo (aparte de la nómina) ---------- */
+const fechaDMA = f => f ? new Date(f + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const NOM_FORMAS = [['efectivo', '💵 Efectivo'], ['transferencia', '🏦 Transferencia'], ['otro', 'Otro']];
+const nomFormasHTML = (k, v) => `<div class="pdvMets">${NOM_FORMAS.map(([f, t]) => `<button class="${v === f ? 'on' : ''}" onclick="${k}='${f}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${t}</button>`).join('')}</div>`;
+async function aguiAbrir(anio) {
+  S._agui = await api('aguiCalcular', { negocioId: S.negocio.id, anio: anio || S._aguiAnio || new Date().getFullYear() });
+  S._aguiAnio = S._agui.anio; S._aguiForma = S._aguiForma || 'efectivo'; aguiPintar();
+}
+function aguiPintar() {
+  const r = S._agui, hoyA = new Date().getFullYear(), pend = r.personas.filter(p => !p.pagado && !p.baja), pag = r.personas.filter(p => p.pagado);
+  const fila = p => p.pagado ? `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--ln)"><div><b>${esc(p.nombre)}</b>${p.baja ? ' <small class="muted">(ya no está)</small>' : ''}<div class="small muted">✓ Pagado ${new Date(p.pagado.fecha).toLocaleDateString('es-MX')} · ${esc(p.pagado.forma)}${p.pagado.por ? ' · ' + esc(p.pagado.por) : ''}</div></div>
+      <div style="text-align:right"><b>${money(p.pagado.monto)}</b><div><button class="lnk small" onclick="act(this,()=>aguiDeshacer('${p.pagado.id}'))">Quitar pago</button></div></div></div>`
+    : `<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><label class="pdvChk" style="margin:0"><input type="checkbox" class="agSel" value="${p.usuarioId}" ${p.calc > 0 ? 'checked' : ''} onchange="aguiTotal()"> <b>${esc(p.nombre)}</b></label>
+      <div class="row between" style="gap:8px;align-items:center"><div class="small muted" style="flex:1">${p.sinIngreso ? '<span style="color:var(--warn)">Sin fecha de ingreso: escribe el monto o captúrala en su ficha</span>'
+        : `Ingresó ${fechaDMA(p.ingreso)} · ${p.meses === 12 ? '100%' : p.meses + ' de 12 meses (' + p.pct + '%)'} · ${money(p.diario)} al día × ${p.dias} días`}</div>
+      <input class="i pdvNum agM" data-uid="${p.usuarioId}" data-calc="${p.calc}" inputmode="decimal" style="width:110px;text-align:right" value="${p.calc || ''}" placeholder="$0" oninput="if(pdvR(this.value)>0)this.closest('div').parentNode.querySelector('.agSel').checked=true;aguiTotal()"></div></div>`;
+  modal(`<div class="row between"><h2 style="margin:0">🎄 Aguinaldo</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="row" style="gap:8px;align-items:flex-end;margin-top:6px"><div style="flex:1"><label class="f" style="margin-top:0">Año</label><select class="i" onchange="act(null,()=>aguiAbrir(+this.value))">${[hoyA + 1, hoyA, hoyA - 1].map(a => `<option ${a === r.anio ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
+      <div style="flex:1"><label class="f" style="margin-top:0">Días que paga tu negocio</label><input class="i pdvNum" id="agDias" inputmode="decimal" value="${r.dias}"></div>
+      <button class="btn pill" onclick="act(this,async()=>{S._agui=await api('aguiCalcular',{negocioId:S.negocio.id,anio:S._aguiAnio,dias:$('#agDias').value});aguiPintar();toast('Días guardados ✓')})">Calcular</button></div>
+    <div class="small muted" style="margin:6px 0">100% a quien entró el 1 de enero o antes. A los demás, los meses completos que lleva al 31 de diciembre ÷ 12. Las faltas no cuentan. Se paga aparte de la nómina. Puedes cambiar cualquier monto antes de pagar.</div>
+    ${pend.length ? `<div class="card" style="padding:4px 12px">${pend.map(fila).join('')}</div>
+      <label class="f">¿Cómo lo pagas?</label>${nomFormasHTML('S._aguiForma', S._aguiForma)}
+      <div class="btns"><button class="btn pri pill full" id="agBtn" onclick="act(this,aguiPagar)">Pagar aguinaldo</button></div>` : '<div class="aviso ok small">Ya se pagó el aguinaldo de este año a todos.</div>'}
+    ${pag.length ? `<h3 style="margin:14px 0 4px">Pagados</h3><div class="card" style="padding:4px 12px">${pag.map(fila).join('')}</div>
+      <div class="btns"><button class="btn pill" onclick="aguiImprimir()">🖨️ Imprimir recibos</button></div>` : ''}
+    ${(r.finiquitos || []).length ? `<h3 style="margin:14px 0 4px">🧾 Finiquitos pagados</h3><div class="card" style="padding:4px 12px">${r.finiquitos.map(f => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--ln)"><div><b>${esc(f.nombre)}</b><div class="small muted">Salida ${fechaDMA(f.salida)}</div></div><div class="row" style="gap:8px"><b>${money(f.monto)}</b><button class="lnk small" onclick="act(this,async()=>finImprimir(await api('finiquitoVer',{negocioId:S.negocio.id,id:'${f.id}'})))">🖨️</button></div></div>`).join('')}</div>` : ''}`);
+  aguiTotal();
+}
+function aguiSel() { return [...document.querySelectorAll('.agSel')].filter(c => c.checked).map(c => c.value); }
+function aguiTotal() {
+  const ids = aguiSel(), b = $('#agBtn'); if (!b) return;
+  const tot = [...document.querySelectorAll('.agM')].filter(i => ids.includes(i.dataset.uid)).reduce((s, i) => s + (pdvR(i.value) || 0), 0);
+  b.textContent = ids.length ? `Pagar aguinaldo a ${ids.length} · ${money(pdvR(tot))}` : 'Elige a quién le pagas';
+}
+async function aguiPagar() {
+  const ids = aguiSel(); if (!ids.length) throw new Error('Elige a quién le pagas');
+  const montos = {};
+  document.querySelectorAll('.agM').forEach(i => { if (ids.includes(i.dataset.uid) && pdvR(i.value) !== pdvR(i.dataset.calc)) montos[i.dataset.uid] = i.value; });
+  const tot = [...document.querySelectorAll('.agM')].filter(i => ids.includes(i.dataset.uid)).reduce((s, i) => s + (pdvR(i.value) || 0), 0);
+  if (!confirm(`¿Marcar como pagado el aguinaldo de ${ids.length} persona(s) por ${money(pdvR(tot))}?`)) return;
+  S._agui = await api('aguiPagar', { negocioId: S.negocio.id, anio: S._aguiAnio, usuarioIds: ids, montos, forma: S._aguiForma });
+  toast('Aguinaldo pagado ✓'); aguiPintar();
+}
+async function aguiDeshacer(id) {
+  if (!confirm('¿Regresar este aguinaldo a "por pagar"?')) return;
+  S._agui = await api('aguiDeshacer', { negocioId: S.negocio.id, id }); aguiPintar();
+}
+const docEstilo = `<style>body{font-family:Arial,sans-serif;color:#111;margin:24px;font-size:13px}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 6px}table{width:100%;border-collapse:collapse}td{padding:5px 4px;border-bottom:1px solid #ddd;vertical-align:top}td.m{text-align:right;white-space:nowrap}tr.t td{font-weight:bold;border-top:2px solid #111;border-bottom:0}.s{color:#555;font-size:11px}.firma{margin-top:56px;display:flex;justify-content:space-around;text-align:center}.firma div{border-top:1px solid #111;width:40%;padding-top:4px}.pag{page-break-after:always}</style>`;
+function aguiImprimir() {
+  const r = S._agui, n = S.negocio || {}, pag = r.personas.filter(p => p.pagado);
+  imprimirNavegador(`<!doctype html><html><head><meta charset="utf-8"><title>Aguinaldo ${r.anio}</title>${docEstilo}</head><body>${pag.map((p, i) => `<div class="${i < pag.length - 1 ? 'pag' : ''}">
+    <h1>${esc(n.nombre || r.negocio || '')}</h1><div class="s">Recibo de aguinaldo ${r.anio}</div>
+    <h2>${esc(p.nombre)}</h2><table>
+    ${p.ingreso ? `<tr><td>Fecha de ingreso</td><td class="m">${fechaDMA(p.ingreso)}</td></tr>` : ''}
+    ${p.meses != null ? `<tr><td>Proporción</td><td class="m">${p.meses === 12 ? '100%' : p.meses + ' de 12 meses (' + p.pct + '%)'}</td></tr>` : ''}
+    ${p.diario ? `<tr><td>Salario diario × días</td><td class="m">${money(p.diario)} × ${p.dias}</td></tr>` : ''}
+    <tr class="t"><td>Aguinaldo pagado</td><td class="m">${money(p.pagado.monto)}</td></tr></table>
+    <div class="s" style="margin-top:8px">Pagado el ${new Date(p.pagado.fecha).toLocaleDateString('es-MX')} · ${esc(p.pagado.forma)}</div>
+    <p>Recibí la cantidad de <b>${money(p.pagado.monto)}</b> por concepto de aguinaldo del año ${r.anio}.</p>
+    <div class="firma"><div>${esc(p.nombre)}</div><div>${esc(n.nombre || '')}</div></div></div>`).join('')}</body></html>`);
+}
+/* ---------- 3.7.0 · Finiquito ---------- */
+async function finElegir() {
+  const d = await api('personalLista', { negocioId: S.negocio.id }), l = (d.equipo || []).filter(p => p.alta);
+  modal(`<div class="row between"><h2 style="margin:0">🧾 Finiquito</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted small" style="margin:6px 0">¿A quién le calculas su finiquito?</div>
+    <div class="btns" style="flex-direction:column">${l.map(p => `<button class="btn pill full" onclick="act(this,()=>finAbrir('${p.usuarioId}'))">${esc(p.nombre)}</button>`).join('') || '<div class="muted">No hay personal dado de alta.</div>'}</div>`);
+}
+async function finAbrir(uid) { S._fin = { uid, salida: pdvHoy(), aj: {}, forma: 'efectivo' }; await finCalc(); }
+async function finCalc() { const f = S._fin; f.r = await api('finiquitoCalcular', { negocioId: S.negocio.id, usuarioId: f.uid, salida: f.salida, aj: f.aj }); finPintar(); }
+/** Lee lo que cambió el dueño y recalcula. */
+function finAj(k, v) {
+  const f = S._fin;
+  if (k === 'salida') f.salida = v;
+  else if (k === 'otros') f.aj.otros = v;
+  else if (v === '' || v == null) delete f.aj[k]; else f.aj[k] = v;
+  act(null, finCalc);
+}
+function finOtroAgregar() {
+  const c = $('#foC').value.trim(), m = pdvR($('#foM').value), signo = $('#foS').value === '-' ? -1 : 1;
+  if (!m) { toast('Escribe el monto', 'err'); return; }
+  finAj('otros', (S._fin.aj.otros || []).concat([{ c: c || (signo < 0 ? 'Descuento' : 'Pago extra'), m: signo * Math.abs(m) }]));
+}
+function finPintar() {
+  const f = S._fin, r = f.r, P = r.pendiente, A = r.aguinaldo, V = r.vac, G = V.gener || {}, Pr = r.prima;
+  const lin = (t, v, sub, neg) => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--ln);gap:8px"><div style="flex:1">${t}${sub ? `<div class="small muted">${sub}</div>` : ''}</div><b style="white-space:nowrap;${neg ? 'color:var(--err)' : ''}">${neg && v ? '−' : ''}${money(v)}</b></div>`;
+  const inp = (k, v, calc, w) => `<input class="i pdvNum" inputmode="decimal" style="width:${w || 80}px;text-align:right;display:inline-block;padding:4px 6px;min-height:0" value="${v}" onchange="finAj('${k}',this.value===''||pdvR(this.value)===${calc}?'':this.value)">`;
+  const pendSub = P.dias ? `Del ${asisDiaTxt(P.desde)} al ${asisDiaTxt(P.hasta)}${P.ultimoPagado ? ' (su última nómina pagada llegó al ' + fechaDMA(P.ultimoPagado) + ')' : ''}: ${P.porDia ? P.diasPagados + ' día(s) trabajados × ' + money(P.diario) : P.dias + ' día(s) × ' + money(P.diario) + ' = ' + money(P.sueldo)}`
+    + (P.descuento ? ` · −${money(P.descuento)} por ${P.diasDescontados} día(s) descontado(s)${P.faltas ? ' (' + P.faltas + ' falta(s)' + (P.faltasPorRetardo ? ', ' + P.faltasPorRetardo + ' por retardos' : '') + (P.mediosDias ? ', ' + P.mediosDias + ' medio(s) día(s)' : '') + ')' : ''}` : '')
+    + (P.bonos ? ` · +${money(P.bonos)} bonos` : '') + (P.feriado ? ` · +${money(P.feriado)} feriados` : '') + (P.prima ? ` · +${money(P.prima)} prima del periodo` : '') : 'No hay días pendientes: ya se le pagó hasta su salida.';
+  const genSub = G.sinIngreso ? 'Sin fecha de ingreso' : `Desde ${G.anios ? 'su aniversario' : 'su ingreso'} (${fechaDMA(G.desde)}): ${G.ley} días de ley × ${G.diasEquivalentes} de 365 días`
+    + ` = ${V.genCalc} días. Cuenta solo lo que trabajó en cada ${r.periodo === 'semanal' || (r.periodo === 'diario' && r.pagoCon === 'semanal') ? 'semana' : 'quincena'} (jornada completa = 6 días por semana)${G.sinDatos ? `; ${G.sinDatos} día(s) antes de que hubiera registros de asistencia se cuentan completos` : ''}.`;
+  const per = (G.periodos || []).map(x => `<div class="row between small" style="padding:2px 0"><span>${asisDiaTxt(x.desde)} – ${asisDiaTxt(x.hasta)}</span><span>${x.trabajados} de ${x.dias} días · ${Math.round(x.factor * 100)}%</span></div>`).join('');
+  modal(`<div class="row between"><h2 style="margin:0">🧾 Finiquito · ${esc(r.nombre.split(' ')[0])}</h2><button class="redondo" onclick="S._fin=null;cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="small muted">${esc(r.nombre)}${r.ingreso ? ' · ingresó ' + fechaDMA(r.ingreso) : ''} · ${money(r.sueldo)} ${esc(perTxt(r))} · salario diario ${money(r.diario)}</div>
+    <label class="f">Último día que trabaja</label><input class="i" type="date" value="${f.salida}" onchange="finAj('salida',this.value)">
+    ${r.avisos.map(a => `<div class="aviso warn small" style="margin-top:6px">${esc(a)}</div>`).join('')}
+    <h3 style="margin:12px 0 2px">Lo que se le paga</h3><div class="card" style="padding:4px 12px">
+      ${lin(`Días pendientes de pago desde <input class="i" type="date" style="width:auto;display:inline-block;padding:2px 6px;min-height:0;font-size:13px" value="${P.desde}" max="${f.salida}" onchange="finAj('desde',this.value===S._fin.r.pendiente.desdeCalc?'':this.value)">`, P.monto, pendSub)}
+      ${lin(`Aguinaldo proporcional ${inp('aguinaldo', A.monto, A.calc, 100)}`, A.monto, A.ya ? 'Ya se le pagó su aguinaldo de este año (' + money(A.ya) + ').' : A.sinIngreso ? 'Sin fecha de ingreso: escribe el monto.' : `${A.meses} de 12 meses × ${A.dias} días × ${money(A.diario)}${A.ajustado ? ' · <b>ajustado</b> (calculado ' + money(A.calc) + ')' : ''}`)}
+      ${lin(`Vacaciones que se le deben ${inp('vacDeben', V.deben, V.debenCalc)} días`, pdvR(V.deben * r.diario), `Ganadas en años anteriores: ${V.total} · tomadas o programadas hasta su salida: ${V.usadas}${V.deben !== V.debenCalc ? ' · <b>ajustado</b> (calculado ' + V.debenCalc + ')' : ''}${V.deben < 0 ? ' · tomó días de más: se descuentan' : ''}`, V.deben < 0)}
+      ${lin(`Vacaciones generadas este año ${inp('vacGen', V.gen, V.genCalc)} días`, pdvR(V.gen * r.diario), genSub + (V.gen !== V.genCalc ? ' <b>Ajustado</b> (calculado ' + V.genCalc + ').' : '') + (per ? `<details style="margin-top:4px"><summary>Ver cada periodo</summary>${per}</details>` : ''))}
+      ${lin(`Prima vacacional ${Pr.pct}%`, Pr.monto, `Sobre ${Pr.dias} día(s) × ${money(r.diario)}. <select class="i" style="display:inline-block;width:auto;padding:2px 6px;min-height:0;font-size:12px" onchange="finAj('primaSobre',this.value)"><option value="todo" ${Pr.sobre === 'todo' ? 'selected' : ''}>Sobre todas sus vacaciones</option><option value="gen" ${Pr.sobre === 'gen' ? 'selected' : ''}>Solo sobre las de este año</option></select>${Pr.sobreDef === 'gen' ? '<br>Tu prima ya se paga en cada aniversario, por eso va solo sobre las de este año.' : ''}`)}
+      ${r.otros.filter(o => o.m > 0).map((o, i) => lin(esc(o.c) + ` <button class="lnk small" onclick="finAj('otros',S._fin.aj.otros.filter(x=>!(x.c===${esc(JSON.stringify(o.c))}&&x.m===${o.m})))">Quitar</button>`, o.m)).join('')}
+    </div>
+    <h3 style="margin:12px 0 2px">Lo que se le descuenta</h3><div class="card" style="padding:4px 12px">
+      ${r.adelDet.length ? r.adelDet.map(a => lin(esc(a.tipo === 'platillo' ? 'Consumo a cuenta' : a.tipo === 'saldo' ? 'Saldo de nómina anterior' : 'Adelanto') + ' · ' + asisDiaTxt(a.fecha), a.monto, esc(a.nota), true)).join('') : '<div class="small muted" style="padding:6px 0">Sin adelantos pendientes.</div>'}
+      ${r.otros.filter(o => o.m < 0).map(o => lin(esc(o.c) + ` <button class="lnk small" onclick="finAj('otros',S._fin.aj.otros.filter(x=>!(x.c===${esc(JSON.stringify(o.c))}&&x.m===${o.m})))">Quitar</button>`, -o.m, '', true)).join('')}
+    </div>
+    <details style="margin-top:8px"><summary class="small">➕ Agregar otro concepto</summary><div class="row" style="gap:6px;margin-top:6px"><select class="i" id="foS" style="width:auto"><option value="+">Se le paga</option><option value="-">Se le descuenta</option></select><input class="i" id="foC" placeholder="Concepto" maxlength="60" style="flex:2"><input class="i pdvNum" id="foM" inputmode="decimal" placeholder="$" style="flex:1"></div><button class="btn pill" style="margin-top:6px" onclick="finOtroAgregar()">Agregar</button></details>
+    <div class="card" style="margin-top:10px;padding:10px 12px"><div class="row between"><span>Percepciones</span><b>${money(r.percepciones)}</b></div><div class="row between"><span>Descuentos</span><b style="color:var(--err)">${r.deducciones ? '−' : ''}${money(r.deducciones)}</b></div>
+      <div class="row between" style="font-size:18px;margin-top:4px;border-top:1px solid var(--ln);padding-top:6px"><b>${r.total < 0 ? 'Él te debe' : 'Total a pagar'}</b><b>${money(Math.abs(r.total))}</b></div></div>
+    <label class="f">¿Cómo se lo pagas?</label>${nomFormasHTML('S._fin.forma', f.forma)}
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,finConfirmar)">Pagar finiquito y dar de baja</button>
+      <button class="btn pill" onclick="finImprimir(Object.assign({},S._fin.r,{borrador:true}))">🖨️ Vista previa del recibo</button></div>
+    <div class="small muted" style="margin-top:6px">Al pagar se guarda el recibo (lo vuelves a imprimir desde 🎄 Aguinaldo → Finiquitos pagados), se descuentan sus adelantos y ya no podrá entrar ni checar.</div>`);
+}
+async function finConfirmar() {
+  const f = S._fin, r = f.r;
+  if (!confirm(`¿Pagar el finiquito de ${r.nombre} por ${money(Math.max(0, r.total))} y darle de baja? Esto no se puede deshacer.`)) return;
+  const x = await api('finiquitoConfirmar', { negocioId: S.negocio.id, usuarioId: f.uid, salida: f.salida, aj: f.aj, forma: f.forma });
+  S._fin = null; S._ficha = null; S._fichaD = null; if (PDV.per) PDV.per.datos = null;
+  modal(`<div style="text-align:center"><div style="font-size:42px">✅</div><h2 style="margin:4px 0">Finiquito pagado</h2><div class="muted">${esc(x.recibo.nombre)} quedó dado de baja. Imprime el recibo para que lo firme.</div>
+    <div class="btns"><button class="btn pri pill full" onclick="finImprimir(S._finRec)">🖨️ Imprimir recibo</button><button class="btn pill full" onclick="cerrarModal();pintarCaja()">Listo</button></div></div>`);
+  S._finRec = Object.assign(x.recibo, { id: x.id });
+}
+function finImprimir(r) {
+  const n = S.negocio || {}, P = r.pendiente, A = r.aguinaldo, V = r.vac, Pr = r.prima;
+  const tr = (t, v, s) => v ? `<tr><td>${t}${s ? `<div class="s">${s}</div>` : ''}</td><td class="m">${money(v)}</td></tr>` : '';
+  imprimirNavegador(`<!doctype html><html><head><meta charset="utf-8"><title>Finiquito ${esc(r.nombre)}</title>${docEstilo}</head><body>
+    ${r.borrador ? '<div style="border:2px dashed #b00;color:#b00;padding:6px;text-align:center;font-weight:bold;margin-bottom:10px">VISTA PREVIA · AÚN NO PAGADO</div>' : ''}
+    <h1>${esc(n.nombre || r.negocio || '')}</h1><div class="s">Recibo de finiquito</div>
+    <h2>${esc(r.nombre)}</h2><table>
+      ${r.ingreso ? `<tr><td>Fecha de ingreso</td><td class="m">${fechaDMA(r.ingreso)}</td></tr>` : ''}<tr><td>Fecha de salida</td><td class="m">${fechaDMA(r.salida)}</td></tr>
+      <tr><td>Sueldo · salario diario</td><td class="m">${money(r.sueldo)} ${esc(perTxt(r))} · ${money(r.diario)}</td></tr></table>
+    <h2>Percepciones</h2><table>
+      ${tr('Días pendientes de pago', P.monto, P.dias ? `Del ${fechaDMA(P.desde)} al ${fechaDMA(P.hasta)}${P.descuento ? ' · descontados ' + P.diasDescontados + ' día(s): −' + money(P.descuento) : ''}` : '')}
+      ${tr('Aguinaldo proporcional', A.monto, A.meses != null && !A.ajustado ? A.meses + ' de 12 meses × ' + A.dias + ' días' : '')}
+      ${tr('Vacaciones pendientes', Math.max(0, pdvR(V.deben * r.diario)), V.deben > 0 ? V.deben + ' día(s)' : '')}
+      ${tr('Vacaciones proporcionales del año', pdvR(V.gen * r.diario), V.gen + ' día(s)')}
+      ${tr('Prima vacacional ' + Pr.pct + '%', Pr.monto, Pr.dias + ' día(s)')}
+      ${r.otros.filter(o => o.m > 0).map(o => tr(esc(o.c), o.m)).join('')}
+      <tr class="t"><td>Total percepciones</td><td class="m">${money(r.percepciones)}</td></tr></table>
+    ${r.deducciones ? `<h2>Descuentos</h2><table>${r.adelDet.map(a => tr('Adelanto del ' + fechaDMA(a.fecha), a.monto, esc(a.nota))).join('')}${V.deben < 0 ? tr('Vacaciones tomadas de más', pdvR(-V.deben * r.diario), -V.deben + ' día(s)') : ''}${r.otros.filter(o => o.m < 0).map(o => tr(esc(o.c), -o.m)).join('')}
+      <tr class="t"><td>Total descuentos</td><td class="m">${money(r.deducciones)}</td></tr></table>` : ''}
+    <table style="margin-top:14px"><tr class="t"><td style="font-size:16px">${r.total < 0 ? 'Saldo a cargo del trabajador' : 'Neto a pagar'}</td><td class="m" style="font-size:16px">${money(Math.abs(r.total))}</td></tr></table>
+    ${r.fecha ? `<div class="s" style="margin-top:6px">Pagado el ${new Date(r.fecha).toLocaleDateString('es-MX')} · ${esc(r.forma || '')}${r.pagadoPor ? ' · ' + esc(r.pagadoPor) : ''}</div>` : ''}
+    <p style="margin-top:16px">Recibí de ${esc(n.nombre || r.negocio || '')} la cantidad de <b>${money(Math.max(0, r.total))}</b> por concepto de finiquito, que comprende los conceptos detallados en este recibo.</p>
+    <div class="firma"><div>${esc(r.nombre)}</div><div>${esc(n.nombre || r.negocio || '')}</div></div></body></html>`);
 }
 /* ---------- turnos del negocio (2.40): se configuran aquí y se usan al dar horarios ---------- */
 const TURNOS_DEF = [{ nombre: 'Matutino', e: '08:00', s: '16:00' }, { nombre: 'Vespertino', e: '16:00', s: '23:00' }];
@@ -11606,6 +11758,7 @@ function asisVistaNomina(d) {
     ${per === 'rango' ? `<div class="card" style="margin:0 0 8px"><div class="row" style="gap:6px"><label class="small grow">Desde<input class="i" type="date" id="nrDe" value="${esc(rg.desde || pr.desde)}"></label><label class="small grow">Hasta<input class="i" type="date" id="nrA" value="${esc(rg.hasta || pr.hasta)}"></label></div>
       <label class="f">¿Cómo se paga?</label><select class="i" id="nrTipo">${[['quincenal', 'Quincenales · sueldo completo, incidencias de esas fechas'], ['semanal', 'Semanales · sueldo completo, incidencias de esas fechas'], ['dias', 'Todos · pagar solo esos días (sueldo proporcional)']].map(([k, t]) => `<option value="${k}" ${(rg.tipo || 'quincenal') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <button class="btn pri pill full" style="margin-top:8px" onclick="nomRangoCalcular()">Calcular</button></div>` : `<div class="small muted" style="margin:-4px 0 8px">Del ${asisDiaTxt(pr.desde)} al ${asisDiaTxt(pr.hasta)}${nomCorte().q1 !== 15 || nomCorte().q2 || nomCorte().sem ? ' · con tu día de corte (⚙️ Reglas)' : ''}</div>`}
+    <div class="row" style="gap:6px;margin:0 0 8px"><button class="btn pill" style="flex:1" onclick="act(this,()=>aguiAbrir())">🎄 Aguinaldo</button><button class="btn pill" style="flex:1" onclick="act(this,finElegir)">🧾 Finiquito</button></div>
     ${d.modo === 'dias' ? `<div class="aviso info small">Solo ${d.dias} día(s), para todos: sueldo diario de su periodo normal (quincena ÷ 15, semana ÷ 7) × ${d.dias}.</div>` : ''}
     ${(d.personas || []).some(p => p.yaPagado && p.yaPagado.length) ? `<div class="aviso warn small">⚠️ Ya se pagaron días de estas fechas a: ${d.personas.filter(p => p.yaPagado && p.yaPagado.length).map(p => esc(p.nombre.split(' ')[0]) + ' (' + p.yaPagado.map(y => asisDiaTxt(y.desde) + ' al ' + asisDiaTxt(y.hasta)).join(', ') + ')').join(' · ')}. No se les puede volver a pagar.</div>` : ''}`;
   const l = d.personas, tot = pdvR(l.reduce((s, p) => s + p.total, 0)), pend = l.filter(p => !p.pagado);
