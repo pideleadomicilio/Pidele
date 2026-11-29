@@ -837,6 +837,7 @@ input.i,select.i,textarea.i{min-width:0;max-width:100%}
 .burBola.chica .burN{min-width:28px;height:28px;font-size:14px;top:-8px;right:4px}
 .burPill{position:relative;margin-right:-62px;background:#fff;border:3px solid #ff7a00;border-radius:60px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 78px 12px 24px;max-width:min(520px,calc(100vw - 150px));color:#222;z-index:2}
 .burPill .t1{font-weight:900;font-size:18px;color:#e0410a}
+.burPill.pagado{border-color:#1b9a4a;background:#effaf2}.burPill.pagado .t1{color:#1b7a3a}
 .burPill .t2{font-size:14.5px;margin-top:2px;line-height:1.35}
 .burPill .bs{display:flex;align-items:center;gap:10px;margin-top:8px}
 .burPill .go{background:#ff6a00;color:#fff;border:0;border-radius:30px;padding:8px 18px;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
@@ -1256,7 +1257,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.3';
+const APP_VER = '3.7.4';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -1765,7 +1766,8 @@ function beep() {
 /* ============ 2.91 · BURBUJA DE PEDIDOS DE LA APP (caja y cocina) ============ */
 /** Pedidos de la app por aceptar y comprobantes por revisar de la pantalla actual (caja o cocina). */
 function burPendientes() {
-  const l = S.vista === 'caja' ? (typeof PDV !== 'undefined' && PDV.app && PDV.app.pedidos) || [] : S.vista === 'cocina' && !esBarra() ? (S._coc && S._coc.pedidos) || [] : null;
+  const l = S.vista === 'caja' ? (typeof PDV !== 'undefined' && PDV.app && PDV.app.pedidos) || [] : S.vista === 'cocina' && !esBarra() ? (S._coc && S._coc.pedidos) || []
+    : avisoAppVivo() ? (PDV.app && PDV.app.pedidos) || [] : null; // 3.7.4: en cualquier otra pantalla, con el aviso de Firebase
   if (!l || !S.user) return null;
   return { nuevos: l.filter(x => x.estado === 'NUEVO' && !x.servicio).sort((a, b) => (a.creado || 0) - (b.creado || 0)), pagos: l.filter(x => x.estado === 'PAGO_ENVIADO'), cambios: l.filter(x => x.cambioSol && x.puedeCambiarNeg) };
 }
@@ -1779,25 +1781,58 @@ function burbujaApp() {
   const llego = ids.concat(P.cambios.map(x => 'c' + x.id)).some(id => !antes.includes(id));
   if (llego) { S._burMini = false; if (S.vista === 'caja' && !document.hidden) { beep(); S._burBeep = Date.now(); } }
   S._burVistos = ids.concat(P.cambios.map(x => 'c' + x.id));
-  const p = P.nuevos[0], n = P.nuevos.length, min = p ? Math.max(0, Math.round((Date.now() - (p.creado || Date.now())) / 60000)) : 0;
-  const pago = { efectivo: '💵 Efectivo', transferencia: '🏦 Transferencia', codi: '📲 CoDi', mp: '💳 Tarjeta', monedero: '👛 Monedero' }[p && p.metodoPago] || '';
+  const p = P.nuevos[0], n = P.nuevos.length, min = p ? Math.max(0, Math.round((Date.now() - ((p.metodoPago === 'mp' && p.pagoConfirmado) || p.creado || Date.now())) / 60000)) : 0;
+  const yaPag = !!(p && p.metodoPago === 'mp' && p.pagoConfirmado); // 3.7.4: pagado con tarjeta, falta aceptarlo
+  const pago = yaPag ? '' : { efectivo: '💵 Efectivo', transferencia: '🏦 Transferencia', codi: '📲 CoDi', mp: '💳 Tarjeta', monedero: '👛 Monedero' }[p && p.metodoPago] || '';
   const firma = JSON.stringify([ids, P.pagos.map(x => x.id), P.cambios.map(x => x.id), S._burMini, min]);
   if (d._firma === firma) return; // sin cambios: no se repinta (no reinicia la animación)
   const nuevaGr = !d.querySelector('.burGr') || llego;
   d._firma = firma;
   d.innerHTML = (p ? (S._burMini
     ? `<button class="burBola chica" onclick="S._burMini=false;burbujaApp()" aria-label="Pedidos de la app por aceptar">🛵<span class="burN">${n}</span></button>`
-    : `<div class="burGr" style="${nuevaGr ? '' : 'animation:none'}"><div class="burPill"><div class="t1">🛵 ¡Pedido de la app!${n > 1 ? ` <span style="color:#555;font-weight:700;font-size:14px">· ${n} por aceptar</span>` : ''}</div>
+    : `<div class="burGr" style="${nuevaGr ? '' : 'animation:none'}"><div class="burPill${yaPag ? ' pagado' : ''}"><div class="t1">${yaPag ? '💳 ¡Pedido YA PAGADO!' : '🛵 ¡Pedido de la app!'}${n > 1 ? ` <span style="color:#555;font-weight:700;font-size:14px">· ${n} por aceptar</span>` : ''}</div>
         <div class="t2"><b>${esc(appNombre(p))}</b> · <b>${money(p.total != null ? p.total : p.subtotal)}</b> · ${p.tipoEntrega === 'recoger' ? '🏪 Pasa a recoger' : '🏠 A domicilio'}${pago ? ' · ' + pago : ''} · <span style="color:#777">${min ? 'hace ' + min + ' min' : 'ahora'}</span></div>
+        ${yaPag ? '<div class="t2" style="color:#1b7a3a;font-weight:800">El cliente ya pagó con tarjeta: acéptalo para que se prepare</div>' : ''}
         <div class="bs"><button class="go" onclick="burAbrir('${p.id}')">Ver y aceptar</button><button class="x" onclick="S._burMini=true;burbujaApp()">Luego</button></div></div>
         <button class="burBola" onclick="burAbrir('${p.id}')" aria-label="Ver pedido">🛵<span class="burN">${n}</span></button></div>`) : '')
     + (P.cambios.length ? `<button class="burBola chica" style="background:radial-gradient(circle at 35% 30%,#ffd166,#f4a300 55%,#c77800)" onclick="burCambio('${P.cambios[0].id}')" aria-label="Cambios que piden los clientes">🔁<span class="burN">${P.cambios.length}</span></button>` : '')
     + (P.pagos.length ? `<button class="burBola chica azul" onclick="act(this,()=>pagoRevisar('${P.pagos[0].id}'))" aria-label="Comprobantes por revisar">💳<span class="burN">${P.pagos.length}</span></button>` : '');
 }
+/* ---------- 3.7.4 · Aviso de pedidos por aceptar en cualquier pantalla ----------
+ * El servidor escribe negocios/{id}/avisos/app cuando cambian los pedidos que esperan respuesta. Este equipo lo escucha
+ * (no cuesta llamadas al servidor) y solo cuando cambia pide el detalle; así la burbuja sale aunque esté en Inicio o Tareas,
+ * y al prender la tableta o abrir la app sale de inmediato si hay pedidos esperando. */
+const avisoAppVivo = () => typeof PDV !== 'undefined' && !!PDV._avOff && PDV._avNid === (S.negocio || {}).id;
+async function avisoAppIniciar() {
+  let mio = false;
+  try {
+    const n = S.negocio;
+    if (!S.user || !n || rolActual() !== 'negocio' || S.modoCliente || n.estado !== 'activo' || !puedo('pedidos')) { avisoAppParar(); return; }
+    if (avisoAppVivo() || PDV._avIni || Date.now() - (PDV._avFallo || 0) < 30 * 60e3 || !navigator.onLine) return;
+    PDV._avIni = n.id; mio = true;
+    await pdvConectar();
+    if (!S.negocio || S.negocio.id !== n.id) return;
+    avisoAppParar();
+    PDV._avNid = n.id; PDV._avFirma = null;
+    PDV._avOff = PDV.db.collection('negocios').doc(n.id).collection('avisos').doc('app').onSnapshot(s => {
+      let d = {}; try { d = s.exists ? JSON.parse(s.data().j || '{}') : {}; } catch (e) { }
+      const f = JSON.stringify([d.nuevos || [], d.pagos || []]); if (f === PDV._avFirma) return;
+      const primera = PDV._avFirma === null; PDV._avFirma = f;
+      if (primera && !(d.nuevos || []).length && !(d.pagos || []).length) return; // al abrir y sin pendientes: no pregunta nada
+      if (S.vista !== 'caja') pdvCargarApp(); // en la caja ya se actualiza solo
+    }, e => console.warn('aviso app', e));
+  } catch (e) { console.warn(e); if (mio) PDV._avFallo = Date.now(); } finally { if (mio) PDV._avIni = null; }
+}
+function avisoAppParar() { if (PDV._avOff) { try { PDV._avOff(); } catch (e) { } } PDV._avOff = null; PDV._avNid = null; }
 /** Abre el pedido para aceptarlo: en la caja, su ficha; en la cocina, lleva a su tarjeta. */
 function burAbrir(id) {
   S._burMini = true; S._burAbrio = id; burbujaApp();
   if (S.vista === 'caja') { pdvAppAbrir(id); return; }
+  if (S.vista !== 'cocina') { // 3.7.4: desde otra pantalla, lleva a donde se acepta
+    if (pdvTieneAcceso()) { PDV.tab = 'hoy'; PDV.cuentaId = ''; ir('caja'); const t0 = Date.now(), k = setInterval(() => { if (S.vista === 'caja' && $('.pdvTabs')) { clearInterval(k); pdvAppAbrir(id); } else if (Date.now() - t0 > 15000) clearInterval(k); }, 300); }
+    else ir(funOn('caja', 'cocina') && planTiene('caja') ? 'cocina' : 'negPedidos');
+    return;
+  }
   const t = $('#ct_' + id);
   if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.classList.remove('burFlash'); void t.offsetWidth; t.classList.add('burFlash'); }
 }
@@ -1806,7 +1841,7 @@ setInterval(() => {
   try {
     burbujaApp();
     const P = burPendientes();
-    if (P && (P.nuevos.length || P.cambios.length) && S.vista === 'caja' && !document.hidden && Date.now() - (S._burBeep || 0) >= 30000) { beep(); S._burBeep = Date.now(); }
+    if (P && (P.nuevos.length || P.cambios.length) && (S.vista === 'caja' || (S.vista !== 'cocina' && avisoAppVivo())) && !document.hidden && Date.now() - (S._burBeep || 0) >= 30000) { beep(); S._burBeep = Date.now(); }
   } catch (e) { }
 }, 5000);
 
@@ -2124,6 +2159,7 @@ function fijarSesionNeg(d) {
   if ('invitaciones' in d) { S.invEquipo = d.invitaciones || []; ls('invEquipo', S.invEquipo); }
   if ('negocio' in d) { S.negocio = d.negocio; ls('negocio', S.negocio); S.negActivo = d.negocio ? d.negocio.id : ''; ls('negActivo', S.negActivo || null); }
   try { invCapFab(); } catch (e) { } // 3.5.7: la burbuja 📦+ sigue a lo que diga el servidor
+  if ('negocio' in d) setTimeout(() => { try { if (PDV._avNid && PDV._avNid !== (S.negocio || {}).id) { avisoAppParar(); PDV.app = null; } avisoAppIniciar(); } catch (e) { } }, 1500); // 3.7.4
 }
 /** Respuestas que traen el negocio (guardar datos, abrir/cerrar): conserva dueño y permisos. */
 function fijarNeg(n) {
@@ -12843,7 +12879,8 @@ function adelBurCambiar(id) {
     ${adelOrigenHTML(a.origen)}
     <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>adelReprogOk('${id}','${a.negocioId}'))">Guardar</button></div>`);
 }
-setInterval(() => { try { if (S.token) { adelRevisar(); if (S.vista === 'caja') adelCajaCargar(); } } catch (e) { } }, 60000);
+setInterval(() => { try { if (S.token) { adelRevisar(); if (S.vista === 'caja') adelCajaCargar(); avisoAppIniciar(); } } catch (e) { } }, 60000);
+setTimeout(() => { try { if (S.token) avisoAppIniciar(); } catch (e) { } }, 4000); // 3.7.4: al abrir la app
 async function adelBorrarOk(id) { PDV.per.datos = await api('adelBorrar', { negocioId: S.negocio.id, id }); toast('Adelanto quitado'); pintarCaja(); }
 function consumoCampos() {
   const l = (PDV.consumo || []).filter(x => x.saldo > 0);
