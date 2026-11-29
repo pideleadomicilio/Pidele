@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pídele</title>
 <meta name="description" content="Tu comida favorita, a un click · La Cruz de Elota">
 <meta property="og:type" content="website">
@@ -51,7 +51,9 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 body.sinNav{padding-bottom:0}
 /* pantalla fija como app: sin acercar con doble toque, sin rebote al llegar arriba/abajo y sin desplazarse de lado */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none;overflow-x:hidden;max-width:100%}
-body{overscroll-behavior:none;overflow-x:clip}
+body{overscroll-behavior:none;overflow-x:hidden;overflow-x:clip;max-width:100vw;position:relative}
+/* 3.6.1 · iPhone: al escribir en un campo con letra menor a 16 px Safari acerca la pantalla; se queda en 16 px (o más, con el tamaño de letra del perfil) */
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)!important}}
 /* listas con desplazamiento propio: al llegar a su fin no arrastran la pantalla */
 #modal .caja,.msgs,.secs{overscroll-behavior:contain}
 /* filas que se deslizan de lado: solo frenan el rebote horizontal; deslizar hacia arriba o abajo mueve la página (2.24.3) */
@@ -1424,6 +1426,19 @@ function toastIr(titulo, cuerpo, url) {
   t.onclick = () => { t.className = ''; t.onclick = null; abrirDesdeUrl(url); };
   clearTimeout(t._t); t._t = setTimeout(() => { t.className = ''; t.onclick = null; }, 7000);
 }
+/* 3.6.1 · Tamaño fijo en iPhone: sin zoom con dos dedos ni doble toque; el tamaño se cambia solo en Perfil → Tamaño de letra */
+(function () {
+  const no = e => { e.preventDefault(); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, no, { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // el doble toque ya no acerca: touch-action:manipulation (así los toques rápidos en + y − siguen funcionando)
+  // si Safari ya quedó acercado (por ejemplo, después de escribir), se regresa al tamaño normal
+  const vp = () => document.querySelector('meta[name=viewport]');
+  const reajustar = () => { const m = vp(); if (!m || !window.visualViewport || Math.abs(visualViewport.scale - 1) < 0.01) return; const c = m.content; m.content = c + ',x=1'; setTimeout(() => { m.content = c; }, 30); };
+  document.addEventListener('focusout', () => setTimeout(reajustar, 60));
+  window.addEventListener('orientationchange', () => setTimeout(reajustar, 300));
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) reajustar(); });
+})();
 function modal(h) { $('#modalCaja').innerHTML = imgLigeras(h); $('#modal').classList.add('on'); limpiarIOS($('#modalCaja')); }
 /** 2.94 · En la app de iPhone se quitan los botones para contratar o pagar planes, módulos, banners y mensualidades. */
 function limpiarIOS(r) {
@@ -5022,9 +5037,9 @@ function pdvDomTicket(id) {
     <div class="r"><b>${esc(c.folio)}</b><span>${new Date().toLocaleDateString('es-MX')} ${hora(Date.now())}</span></div>${pdvDomTicketDatos(c.dom)}<hr>
     ${pdvItemsVivos(c).map(i => `<div class="r"><span>${i.cant} x ${esc(i.nombre)}</span><span>${money(i.cant * i.precio)}</span></div>${pdvTxtDet(i) ? `<div class="d">${esc(pdvTxtDet(i))}</div>` : ''}`).join('')}<hr>
     ${c.promo && c.promo.total && !c.sinPromo ? c.promo.det.map(d => `<div class="r"><span>🏷️ ${esc(d.titulo)}</span><span>-${money(d.monto)}</span></div>`).join('') : ''}
-    ${pdvEnvioDe(c) ? `<div class="r"><span>Envío a domicilio</span><span>${money(pdvEnvioDe(c))}</span></div>` : ''}
-    <div class="r t"><span>TOTAL</span><span>${money(pdvTotalCuenta(c))}</span></div>
-    <div class="c t">${saldo > 0 ? 'COBRAR ' + money(saldo) : 'PAGADO'}</div><hr><div class="c">¡Gracias por tu compra!</div>`, 'Entrega ' + c.folio));
+    ${pdvEnvioCli(c) ? `<div class="r"><span>Envío a domicilio</span><span>${money(pdvEnvioCli(c))}</span></div>` : ''}
+    <div class="r t"><span>TOTAL</span><span>${money(pdvTotalCuenta(c) + (pdvEnvioRep(c) ? pdvEnvioCli(c) : 0))}</span></div>
+    <div class="c t">${pdvCobrarCli(c) > 0 ? 'COBRAR ' + money(pdvCobrarCli(c)) : 'PAGADO'}</div><hr><div class="c">¡Gracias por tu compra!</div>`, 'Entrega ' + c.folio));
 }
 /* directorio de repartidores del negocio (propios o externos), guardado en la caja */
 async function pdvRepsCargar() {
@@ -5100,7 +5115,7 @@ function pdvDomFicha(c, min) {
   const mapa = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.dir + (typeof PUEBLO !== 'undefined' && PUEBLO.nombre ? ', ' + PUEBLO.nombre : ''));
   return `🛵 *Pedido ${c.folio}* · ${n.nombre || ''}\n\n👤 ${d.nombre}\n📞 ${d.tel}\n📍 ${d.dir}${d.ref ? '\n🏠 ' + d.ref : ''}\n🗺️ ${mapa}\n\n` +
     pdvItemsVivos(c).map(i => `${i.cant} x ${i.nombre}`).join('\n') +
-    `\n\n${saldo > 0 ? '💵 *Cobrar: ' + money(saldo) + '*' + (pdvEnvioDe(c) ? ' (incluye envío ' + money(pdvEnvioDe(c)) + ')' : '') : '✅ *Ya está pagado*'}\n⏱️ Entregar aprox. a las ${hora(eta)} (${min} min)`;
+    `\n\n${pdvCobrarCli(c) > 0 ? '💵 *Cobrar al cliente: ' + money(pdvCobrarCli(c)) + '*' + (pdvEnvioCli(c) ? ' (incluye envío ' + money(pdvEnvioCli(c)) + ')' : '') + (pdvEnvioRep(c) && saldo > 0 ? '\n🏪 Al recoger pagas la comida: ' + money(saldo) + ' · el envío es tuyo' : '') : pdvEnvioRep(c) ? '✅ *Comida pagada* · cobra tu envío ' + money(pdvEnvioCli(c)) : '✅ *Ya está pagado*'}\n⏱️ Entregar aprox. a las ${hora(eta)} (${min} min)`;
 }
 /** Arma el link de WhatsApp al elegir (se abre con el mismo toque, sin bloqueos del navegador). */
 function pdvDomRepLink() {
@@ -5119,11 +5134,13 @@ function pdvDomEnviar(a) {
     else rep = (PDV.reps || []).find(r => r.id === k.sel);
     if (!rep) throw new Error('Elige quién lo lleva');
   } catch (e) { toast(e.message, 'err'); return false; }
+  if (!c.dom.envioRepSel && !c.pagado) c.dom = Object.assign({}, c.dom, { envioRep: (rep.tipo || 'propio') === 'externo' }); // la ficha ya sale con lo correcto
   a.href = waLink(rep.tel, pdvDomFicha(c, k.min));
   lsG('pdvEta', k.min);
   pdvGuardar(pdvCol('repartidores').doc(rep.id).set({ usado: Date.now() }, { merge: true })); rep.usado = Date.now();
-  const ts = Date.now(), dom = Object.assign({}, c.dom, { estado: 'camino', rep: { nombre: rep.nombre, tel: rep.tel, tipo: rep.tipo || 'propio' }, sale: ts, eta: ts + k.min * 60000 });
-  pdvActualizarCuenta(c, { dom });
+  const ts = Date.now(), dom = Object.assign({}, c.dom, { estado: 'camino', rep: { nombre: rep.nombre, tel: rep.tel, tipo: rep.tipo || 'propio' }, sale: ts, eta: ts + k.min * 60000 },
+    c.dom.envioRepSel || c.pagado ? {} : { envioRep: (rep.tipo || 'propio') === 'externo' }); // 3.6.1: con repartidor externo el envío es suyo
+  c.dom = dom; pdvActualizarCuenta(c, { dom });
   S._dr = null;
   setTimeout(() => { cerrarModal(); toast('🛵 En camino con ' + rep.nombre.split(' ')[0]); pintarCaja(); }, 300);
   return true;
@@ -7200,7 +7217,31 @@ const PDV_2H = 2 * 3600e3;
 const pdvItemsVivos = c => (c.items || []).filter(i => !i.cancelado);
 const pdvTotalCuenta = c => pdvR(pdvItemsVivos(c).reduce((s, i) => s + i.cant * i.precio, 0) - (c.promo && !c.sinPromo ? c.promo.total || 0 : 0) + pdvEnvioDe(c));
 /** 2.87 · Costo del envío de un pedido a domicilio de la caja. */
-const pdvEnvioDe = c => c && c.dom ? pdvR(Number(c.dom.envio) || 0) : 0;
+/* 3.6.1 · Si el envío se lo queda el repartidor (externo, o así se eligió), no entra a la caja: al repartidor solo se le cobra la comida */
+const pdvEnvioCli = c => c && c.dom ? pdvR(Number(c.dom.envio) || 0) : 0; // lo que paga el cliente por el envío
+const pdvEnvioRep = c => !!(c && c.dom && c.dom.envioRep && pdvEnvioCli(c));
+const pdvEnvioDe = c => pdvEnvioRep(c) ? 0 : pdvEnvioCli(c); // lo que le toca al negocio
+const pdvCobrarCli = c => pdvR(pdvSaldo(c) + (pdvEnvioRep(c) ? pdvEnvioCli(c) : 0)); // lo que el repartidor le cobra al cliente
+/** 3.6.1 · Antes de cobrar un domicilio con envío: ¿el envío entra a la caja o se lo queda el repartidor? */
+function pdvEnvioPreg(id) {
+  const c = pdvCuenta(id); if (!c) return;
+  const env = pdvEnvioCli(c), com = pdvR(pdvTotalCuenta(c) - pdvEnvioDe(c));
+  modal(`<div class="row between"><h2 style="margin:0">🛵 ¿De quién es el envío?</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted" style="margin:4px 0 10px">${esc(c.folio)} · comida ${money(com)} + envío ${money(env)}</div>
+    <button class="perOpt" onclick="pdvEnvioPregOk('${id}',true)"><span class="ic" style="background:#FFF1D6">🛵</span><span class="grow"><b>Se lo queda el repartidor</b><small>Al recoger te paga solo la comida: <b>${money(com)}</b>. Él le cobra ${money(com + env)} al cliente.</small></span></button>
+    <button class="perOpt" onclick="pdvEnvioPregOk('${id}',false)"><span class="ic" style="background:#E4F2E6">🏪</span><span class="grow"><b>Entra a la caja</b><small>Se cobra todo: <b>${money(com + env)}</b> (repartidor propio del negocio).</small></span></button>`);
+}
+function pdvEnvioPregOk(id, v) {
+  const c = pdvCuenta(id); if (!c) return;
+  c.dom = Object.assign({}, c.dom, { envioRep: !!v, envioRepSel: 1 }); pdvActualizarCuenta(c, { dom: c.dom });
+  cerrarModal(); pdvCobrarCuenta(id);
+}
+function pdvEnvioRepSet(id, v) {
+  const c = pdvCuenta(id); if (!c || !c.dom) return;
+  if (c.pagado) { toast('Ya tiene pagos registrados: ya no se puede cambiar', 'err'); return; }
+  c.dom = Object.assign({}, c.dom, { envioRep: !!v, envioRepSel: 1 }); pdvActualizarCuenta(c, { dom: c.dom });
+  toast(v ? '🛵 El envío se lo queda el repartidor' : '🏪 El envío entra a la caja'); pintarCaja();
+}
 /** Recalcula la promoción de una cuenta abierta (al agregar, corregir o quitar productos). */
 function pdvPromoCuenta(c) { c.promo = c.sinPromo ? null : (pr => pr.total ? pr : null)(pdvPromoCalc(pdvItemsVivos(c))); return c.promo; }
 const pdvSaldo = c => pdvR(pdvTotalCuenta(c) - (c.pagado || 0));
@@ -7489,8 +7530,9 @@ function pdvPanelCuenta(c) {
       <button class="btn pri pill full" style="margin:8px 0;font-size:17px" onclick="act(this,()=>pdvEnviarRonda('${c.id}'))">👩‍🍳 Enviar a cocina (${nuevos.reduce((s, i) => s + i.cant, 0)})</button>` : ''}
     ${!its.length ? '<div class="pdvVacio">Toca productos del menú para agregarlos a la cuenta</div>' : ''}
     ${c.promo && !c.sinPromo ? pdvPromoLineas(c.promo) : ''}
-    ${pdvEnvioDe(c) ? `<div class="tot"><span>🛵 Envío a domicilio</span><span>${money(pdvEnvioDe(c))}</span></div>` : ''}
-    <div class="tot" style="margin-top:8px"><span>Total</span><span>${money(total)}</span></div>
+    ${pdvEnvioCli(c) ? (pdvEnvioRep(c) ? `<div class="tot" style="opacity:.75"><span>🛵 Envío ${money(pdvEnvioCli(c))} · <b>se lo queda el repartidor</b></span><span>$0</span></div>`
+      : `<div class="tot"><span>🛵 Envío a domicilio</span><span>${money(pdvEnvioDe(c))}</span></div>`) + (c.pagado ? '' : `<div style="text-align:right;margin-top:-2px"><button class="lnk small" onclick="pdvEnvioRepSet('${c.id}',${!pdvEnvioRep(c)})">${pdvEnvioRep(c) ? '¿El envío es del negocio?' : '¿El envío se lo queda el repartidor?'}</button></div>`) : ''}
+    <div class="tot" style="margin-top:8px"><span>Total${pdvEnvioRep(c) ? ' a cobrar al repartidor' : ''}</span><span>${money(total)}</span></div>
     ${c.pagado ? `<div class="tot"><span>Pagado</span><span>${money(c.pagado)}</span></div>` : ''}
     <div class="tot g" style="font-size:22px"><span>${c.pagado ? 'Falta' : 'Total'}</span><span>${money(saldo)}</span></div>
     ${empBurbuja(c)}
@@ -7943,6 +7985,7 @@ async function pdvUnirCuentas(id) {
 /* ---------- cobrar una cuenta: por monto o por productos, en partes ---------- */
 function pdvCobrarCuenta(id) {
   { const c0 = pdvCuenta(id); if (empCuentaReq(c0) && !empElegido(c0.emp)) { empCuentaModal(id, () => pdvCobrarCuenta(id)); return; } } // 3.5.9: para llevar: ¿en qué va?
+  { const c0 = pdvCuenta(id); if (c0 && c0.dom && pdvEnvioCli(c0) && !c0.pagado && !c0.dom.envioRepSel && !c0.dom.rep) { pdvEnvioPreg(id); return; } } // 3.6.1
   if (pdvPideCaja(() => pdvCobrarCuenta(id))) return;
   const c = pdvCuenta(id); if (!c) return;
   if (!PDV.caja) { toast('La caja está cerrada', 'err'); return; }
