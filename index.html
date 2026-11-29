@@ -7227,7 +7227,7 @@ function pdvEnvioPreg(id) {
   const c = pdvCuenta(id); if (!c) return;
   const env = pdvEnvioCli(c), com = pdvR(pdvTotalCuenta(c) - pdvEnvioDe(c));
   modal(`<div class="row between"><h2 style="margin:0">🛵 ¿De quién es el envío?</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
-    <div class="muted" style="margin:4px 0 10px">${esc(c.folio)} · comida ${money(com)} + envío ${money(env)}</div>
+    <div class="muted" style="margin:4px 0 10px">${esc(c.folio)} · comida ${money(com)} + envío ${money(env)}${c.dom.rep ? ' · lo lleva ' + esc(String(c.dom.rep.nombre).split(' ')[0]) + ' (' + (c.dom.rep.tipo === 'externo' ? 'externo' : 'propio') + ')' : ''}</div>
     <button class="perOpt" onclick="pdvEnvioPregOk('${id}',true)"><span class="ic" style="background:#FFF1D6">🛵</span><span class="grow"><b>Se lo queda el repartidor</b><small>Al recoger te paga solo la comida: <b>${money(com)}</b>. Él le cobra ${money(com + env)} al cliente.</small></span></button>
     <button class="perOpt" onclick="pdvEnvioPregOk('${id}',false)"><span class="ic" style="background:#E4F2E6">🏪</span><span class="grow"><b>Entra a la caja</b><small>Se cobra todo: <b>${money(com + env)}</b> (repartidor propio del negocio).</small></span></button>`);
 }
@@ -7985,7 +7985,7 @@ async function pdvUnirCuentas(id) {
 /* ---------- cobrar una cuenta: por monto o por productos, en partes ---------- */
 function pdvCobrarCuenta(id) {
   { const c0 = pdvCuenta(id); if (empCuentaReq(c0) && !empElegido(c0.emp)) { empCuentaModal(id, () => pdvCobrarCuenta(id)); return; } } // 3.5.9: para llevar: ¿en qué va?
-  { const c0 = pdvCuenta(id); if (c0 && c0.dom && pdvEnvioCli(c0) && !c0.pagado && !c0.dom.envioRepSel && !c0.dom.rep) { pdvEnvioPreg(id); return; } } // 3.6.1
+  { const c0 = pdvCuenta(id); if (c0 && c0.dom && pdvEnvioCli(c0) && !c0.pagado && !c0.dom.envioRepSel) { pdvEnvioPreg(id); return; } } // 3.6.1: siempre se confirma (también en cuentas abiertas antes del cambio)
   if (pdvPideCaja(() => pdvCobrarCuenta(id))) return;
   const c = pdvCuenta(id); if (!c) return;
   if (!PDV.caja) { toast('La caja está cerrada', 'err'); return; }
