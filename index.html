@@ -1257,7 +1257,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.4';
+const APP_VER = '3.7.5';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -9805,8 +9805,8 @@ function invModal(tipo, id) {
   if (tipo === 'art') {
     const otraU = !PED_U.includes(x.u);
     campos = `<div class="row" style="gap:6px"><div style="flex:2"><label class="f">Categoría</label><input class="i" id="ivCat" list="ivCats" value="${esc(x.categoria || '')}"><datalist id="ivCats">${[...new Set(C.articulos.map(a => a.categoria).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
-        <div class="grow"><label class="f">Se pide en</label><select class="i" id="ivU" onchange="$('#ivFx').style.display=PED_U_FIJA.includes(this.value)?'none':''">${PED_U.map(u => `<option ${u === x.u ? 'selected' : ''}>${u}</option>`).join('')}${otraU ? `<option selected>${esc(x.u)}</option>` : ''}</select></div></div>
-      <div id="ivFx" ${PED_U_FIJA.includes(x.u) ? 'style="display:none"' : ''}><label class="f">¿Cuántas piezas trae cada ${esc(x.u || 'unidad')}?</label><input class="i" id="ivF" inputmode="decimal" value="${x.factor || 1}"></div>
+        <div class="grow"><label class="f">Se pide en</label><select class="i" id="ivU" onchange="$('#ivFx').style.display=PED_U_FIJA.includes(this.value)?'none':'';$('#ivFx').innerHTML=envaseHTML('ivF',this.value,(envaseLeer('ivF')||{}).factor,(envaseLeer('ivF')||{}).base)">${PED_U.map(u => `<option ${u === x.u ? 'selected' : ''}>${u}</option>`).join('')}${otraU ? `<option selected>${esc(x.u)}</option>` : ''}</select></div></div>
+      <div id="ivFx" ${PED_U_FIJA.includes(x.u) ? 'style="display:none"' : ''}>${envaseHTML('ivF', x.u, PED_U_FIJA.includes(x.u) ? '' : x.factor || 1, x.base)}</div>
       ${invArtExtraHTML(x)}
       <div id="ivSBox" ${x.tipo === 'prep' ? 'style="display:none"' : ''}><label class="f">Se le pide a</label><select class="i" id="ivS"><option value="" ${!x.surte ? 'selected' : ''}>— Aún no definido —</option>${C.bodegas.map(b => `<option value="b:${b.id}" ${x.surte === 'b:' + b.id ? 'selected' : ''}>🏬 ${esc(b.nombre)} (pedido interno)</option>`).join('')}${C.proveedores.map(p => `<option value="p:${p.id}" ${x.surte === 'p:' + p.id ? 'selected' : ''}>🚚 ${esc(p.nombre)}</option>`).join('')}</select>
       <label class="pdvChk"><input type="checkbox" id="ivI" ${x.inv ? 'checked' : ''}> Se lleva en inventario (existencias, conteos y recetas)</label></div>${invNegsHTML(x.negs || [])}`;
@@ -9821,7 +9821,9 @@ async function invGuardarM(tipo, id, borrar) {
   const v = k => ($('#' + k) || {}).value || '';
   const negs = [...document.querySelectorAll('.ivNg:checked')].map(e => e.value);
   const item = { id, nombre: v('ivN') };
-  if (tipo === 'art') Object.assign(item, { categoria: v('ivCat'), u: v('ivU'), factor: v('ivF'), surte: v('ivS'), inv: $('#ivI').checked, negs: document.querySelector('.ivNg') ? negs : [],
+  const env = envaseLeer('ivF'); // 3.7.5
+  if (tipo === 'art' && !PED_U_FIJA.includes(v('ivU')) && !(env.factor > 0)) throw new Error('¿Qué trae cada ' + v('ivU') + '?');
+  if (tipo === 'art') Object.assign(item, { categoria: v('ivCat'), u: v('ivU'), factor: env.factor, base: PED_U_FIJA.includes(v('ivU')) ? '' : env.base, surte: v('ivS'), inv: $('#ivI').checked, negs: document.querySelector('.ivNg') ? negs : [],
     tipo: S._ivTipo || 'compra', area: v('ivA'), costo: v('ivCo'), minimo: v('ivMi'), prod: S._ivTipo === 'prep' ? invProdLeer() : null });
   else {
     Object.assign(item, { desde: v('ivD'), hasta: v('ivH'), hastaDom: v('ivHD'), cerrado: v('ivC'), margen: v('ivM'), wa: v('ivW'), contacto: v('ivK') });
@@ -9835,6 +9837,16 @@ async function invGuardarM(tipo, id, borrar) {
 /* ---------- 2.65 · INVENTARIO, RECETAS Y PRODUCCIÓN ---------- */
 const invOpOn = () => !!(S.negocio && modOn('inventario') && funOn('inventario', 'recetas') && modDisp('inventario'));
 /** Cantidad en su unidad de compra (ej. 2.5 kg) */
+/* 3.7.5 · Envases (galón, caja, bolsa…): qué trae cada uno, en piezas, ml, l, g o kg. Por dentro: base (pza | ml | g) y factor. */
+const ENV_M = { pza: ['pza', 1], ml: ['ml', 1], l: ['ml', 1000], g: ['g', 1], kg: ['g', 1000] };
+function envaseHTML(id, u, factor, base) {
+  const b = ['ml', 'g'].includes(base) ? base : 'pza', f = Number(factor) || '';
+  const [q, m] = !f ? ['', b === 'ml' ? 'l' : b === 'g' ? 'kg' : 'pza'] : b === 'ml' && f >= 1000 ? [f / 1000, 'l'] : b === 'g' && f >= 1000 ? [f / 1000, 'kg'] : [f, b];
+  return `<label class="f">¿Qué trae cada ${esc(u || 'unidad')}?</label><div class="row" style="gap:6px"><input class="i pdvNum" id="${id}" style="flex:1" inputmode="decimal" value="${q === '' ? '' : pedCant(q)}" placeholder="Ej. 3.6">
+    <select class="i" id="${id}M" style="flex:1">${[['pza', 'piezas'], ['l', 'litros'], ['ml', 'mililitros'], ['kg', 'kilos'], ['g', 'gramos']].map(([k, t]) => `<option value="${k}" ${k === m ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="small muted" style="margin-top:2px">Ej. un galón de salsa trae 3.6 litros; una caja de vasos, 50 piezas. Las recetas descuentan en ml o g.</div>`;
+}
+function envaseLeer(id) { const q = Number(($('#' + id) || {}).value), m = ENV_M[($('#' + id + 'M') || {}).value || 'pza'] || ENV_M.pza; return q > 0 ? { factor: Math.round(q * m[1] * 1000) / 1000, base: m[0] } : { factor: '', base: m[0] }; }
 const invTxt = (a, e) => pedCant((e || 0) / (a.factor || 1)) + ' ' + (a.u || 'pza');
 const invBaseU = a => a.tipo === 'prep' && (a.factor || 1) === 1 ? a.u : a.base || 'pza';
 /* --- campos del insumo: tipo, área, costo, mínimo y receta de producción --- */
@@ -9859,14 +9871,14 @@ function invProdHTML() {
   const opt = sel => `<option value="">Elige…</option>${arts.map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.nombre)} (${esc(a.u)})</option>`).join('')}`;
   return `<div class="card" style="box-shadow:none;border:1.5px solid var(--ln);padding:10px;margin:8px 0"><b>🏭 ¿Cómo se produce?</b>
     <div class="pdvTipo" style="margin:6px 0"><button class="${P.modo === 'porcionar' ? 'on' : ''}" onclick="S._ivProd.modo='porcionar';$('#ivProdBox').innerHTML=invProdHTML()">✂️ Porcionar</button><button class="${P.modo === 'preparar' ? 'on' : ''}" onclick="S._ivProd.modo='preparar';$('#ivProdBox').innerHTML=invProdHTML()">🥣 Preparar (receta)</button></div>
-    <div class="small muted">${P.modo === 'porcionar' ? 'Ej. 1 bolsa de papas rinde 8 porciones.' : 'Ej. 2 kg de tomate + 200 g de chile rinden 3 litros de salsa.'} Pon lo que lleva <b>una vez</b> y cuánto rinde.</div>
+    <div class="small muted">${P.modo === 'porcionar' ? 'Ej. 1 bolsa de papas rinde 8 porciones.' : 'Ej. 2 kg de tomate + 200 g de chile rinden 3 litros de salsa.'} Pon lo que lleva <b>una vez</b> y cuánto rinde.${P.modo === 'porcionar' ? ' Al porcionar se escribe cuánto se usó y cuánto salió.' : ''}</div>
     ${P.usa.map((x, i) => { const a = arts.find(z => z.id === x.a); return `<div class="row" style="gap:6px;margin-top:6px"><select class="i" style="flex:2" onchange="S._ivProd.usa[${i}].a=this.value;$('#ivProdBox').innerHTML=invProdHTML()">${opt(x.a)}</select>
       <input class="i pdvNum" style="flex:1" inputmode="decimal" value="${a ? pedCant(x.c / (a.factor || 1)) : x.c || ''}" onchange="S._ivProd.usa[${i}].c=Number(this.value)*((S._inv.C.articulos.find(z=>z.id===S._ivProd.usa[${i}].a)||{}).factor||1)"><span class="small" style="align-self:center;min-width:44px">${a ? esc(a.u) : ''}</span>
       <button class="btn sm err" onclick="S._ivProd.usa.splice(${i},1);$('#ivProdBox').innerHTML=invProdHTML()">✕</button></div>`; }).join('')}
     <button class="btn sm" style="margin-top:6px" onclick="S._ivProd.usa.push({a:'',c:0});$('#ivProdBox').innerHTML=invProdHTML()">➕ Ingrediente</button>
-    <label class="f">Rinde (en la unidad de este preparado)</label><input class="i pdvNum" id="ivRi" inputmode="decimal" value="${P.rinde || ''}" placeholder="Ej. 8" onchange="S._ivProd.rinde=Number(this.value)"></div>`;
+    <label class="f">Rinde (en la unidad de este preparado)${P.modo === 'porcionar' ? ' <span class="small muted">· opcional</span>' : ''}</label><input class="i pdvNum" id="ivRi" inputmode="decimal" value="${P.rinde || ''}" placeholder="${P.modo === 'porcionar' ? (P.ult ? 'La última vez: ' + pedCant(P.ult) : 'Si lo dejas vacío, se aprende al porcionar') : 'Ej. 8'}" onchange="S._ivProd.rinde=Number(this.value)"></div>`;
 }
-function invProdLeer() { const P = S._ivProd; P.rinde = Number(($('#ivRi') || {}).value) || P.rinde; return { modo: P.modo, rinde: P.rinde, usa: P.usa.filter(x => x.a && x.c > 0) }; }
+function invProdLeer() { const P = S._ivProd, ri = ($('#ivRi') || {}).value; P.rinde = ri === '' ? (P.modo === 'porcionar' ? 0 : P.rinde) : Number(ri) || P.rinde; return { modo: P.modo, rinde: P.rinde, ult: P.ult || '', usa: P.usa.filter(x => x.a && x.c > 0) }; }
 /* --- receta del producto --- */
 async function recetaCargar(p) {
   S._rec = { activo: false, arts: [], r: JSON.parse(JSON.stringify(p.receta && !Array.isArray(p.receta) ? p.receta : { b: [], v: {}, x: {}, o: {} })), pid: p.id || '' };
@@ -10234,23 +10246,35 @@ function invAjusteModal(id) {
 }
 function invProdModal(id) {
   const D = S._iv.D, a = D.arts.find(x => x.id === id); if (!a) return;
-  const x0 = a.prod.usa[0], a0 = D.arts.find(z => z.id === x0.a) || { u: 'unidad', factor: 1, nombre: '' }, por = x0.c / (a0.factor || 1); // de la principal, por cada vez
-  const porc = a.prod.modo === 'porcionar';
-  S._ivP = { id, por, rinde: a.prod.rinde };
-  const calc = () => { const q = Number(($('#ivpQ') || {}).value) || 0, k = porc ? q / (S._ivP.por || 1) : q, esp = Math.round(k * S._ivP.rinde * 100) / 100; $('#ivpEsp').textContent = esp ? 'Debe salir ' + pedCant(esp) + ' ' + a.u : ''; if (!S._ivP.realTocado) $('#ivpR').value = esp || ''; S._ivP.k = k; };
+  const x0 = a.prod.usa[0], a0 = D.arts.find(z => z.id === x0.a) || { u: 'unidad', factor: 1, nombre: '', base: 'pza' };
+  const porc = a.prod.modo === 'porcionar', rinde = a.prod.rinde || a.prod.ult || 0;
+  // 3.7.5 · porcionar: cuánto se usó (en la medida que sea) y cuántas salieron
+  const us = [[a0.u, a0.factor || 1]].concat(a0.base === 'ml' ? [['l', 1000], ['ml', 1]] : a0.base === 'g' ? [['kg', 1000], ['g', 1]] : []).filter((x, i, l) => l.findIndex(y => y[0] === x[0]) === i);
+  S._ivP = { id, porc, por: x0.c || 1, rinde, us, real: false };
+  const calc = () => {
+    const P = S._ivP, q = Number(($('#ivpQ') || {}).value) || 0, m = P.porc ? (P.us.find(x => x[0] === ($('#ivpU') || {}).value) || P.us[0])[1] : 0;
+    P.usado = P.porc ? q * m : null; P.k = P.porc ? P.usado / P.por : q;
+    const esp = P.rinde ? Math.round(P.k * P.rinde * 100) / 100 : 0;
+    $('#ivpEsp').textContent = esp ? (P.porc ? (a.prod.rinde ? 'Deben salir ' : 'Como salió la última vez, unas ') : 'Debe salir ') + pedCant(esp) + ' ' + a.u : P.porc ? 'Es la primera vez: escribe cuántas salieron y la app lo aprende.' : '';
+    if (!P.real && esp) $('#ivpR').value = esp;
+  };
   S._ivP.calc = calc;
   modal(`<div class="row between"><h2 style="margin:0">${porc ? '✂️ Porcionar' : '🥣 Preparar'} ${esc(a.nombre)}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
-    <div class="small muted">${a.prod.usa.map(x => { const z = D.arts.find(y => y.id === x.a); return z ? invTxt(z, x.c) + ' ' + esc(z.nombre) : ''; }).filter(Boolean).join(' + ')} → ${pedCant(a.prod.rinde)} ${esc(a.u)}</div>
-    <label class="f">${porc ? '¿Cuántas ' + esc(a0.u) + ' de ' + esc(a0.nombre) + ' vas a porcionar?' : '¿Cuántas tandas vas a preparar? (1 tanda = ' + pedCant(a.prod.rinde) + ' ' + esc(a.u) + ')'}</label>
-    <input class="i pdvNum" id="ivpQ" inputmode="decimal" value="1" oninput="S._ivP.calc()"><div class="small" id="ivpEsp" style="margin-top:4px"></div>
-    <label class="f">¿Cuánto salió realmente? (${esc(a.u)})</label><input class="i pdvNum" id="ivpR" inputmode="decimal" oninput="S._ivP.realTocado=true">
-    <div class="small muted">Si salió menos, la diferencia queda como merma de producción.</div>
-    <div class="btns"><button class="btn pri pill full" onclick="act(this,invProdGuardar)">✅ Registrar producción</button></div>`);
-  calc();
+    <div class="small muted">${porc ? `Se descuenta de <b>${esc(a0.nombre)}</b> lo que uses y suben las ${esc(a.u)} que salgan.` : `${a.prod.usa.map(x => { const z = D.arts.find(y => y.id === x.a); return z ? invTxt(z, x.c) + ' ' + esc(z.nombre) : ''; }).filter(Boolean).join(' + ')} → ${pedCant(a.prod.rinde)} ${esc(a.u)}`}</div>
+    ${porc ? `<label class="f">¿Cuánto ${esc(a0.nombre)} usaste?</label><div class="row" style="gap:6px"><input class="i pdvNum" id="ivpQ" style="flex:1" inputmode="decimal" placeholder="0" oninput="S._ivP.calc()">
+      <select class="i" id="ivpU" style="flex:1" onchange="S._ivP.calc()">${us.map(([u]) => `<option>${esc(u)}</option>`).join('')}</select></div>
+      <div class="small muted" style="margin-top:2px">Hay ${invTxt(a0, a0.e || 0)}${a0.base === 'ml' || a0.base === 'g' ? ' (' + pedCant(a0.e || 0) + ' ' + a0.base + ')' : ''}</div>`
+    : `<label class="f">¿Cuántas tandas vas a preparar? (1 tanda = ${pedCant(a.prod.rinde)} ${esc(a.u)})</label><input class="i pdvNum" id="ivpQ" inputmode="decimal" value="1" oninput="S._ivP.calc()">`}
+    <div class="small" id="ivpEsp" style="margin-top:4px"></div>
+    <label class="f">¿Cuántas ${esc(a.u)} salieron?</label><input class="i pdvNum" id="ivpR" inputmode="decimal" oninput="S._ivP.real=true">
+    <div class="small muted">${rinde ? 'Si salió menos de lo normal, la diferencia queda como merma de producción.' : ''}</div>
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,invProdGuardar)">✅ Registrar ${porc ? 'porciones' : 'producción'}</button></div>`);
+  calc(); setTimeout(() => { const e = $('#ivpQ'); if (e && porc) e.focus(); }, 80);
 }
 async function invProdGuardar() {
-  const P = S._ivP; if (!(P.k > 0)) throw new Error('¿Cuánto vas a producir?');
-  const r = await api('invProducir', { lugar: S._iv.lugar, art: P.id, veces: P.k, real: Number($('#ivpR').value) });
+  const P = S._ivP; if (!(P.k > 0)) throw new Error(P.porc ? '¿Cuánto usaste?' : '¿Cuánto vas a producir?');
+  const real = $('#ivpR').value; if (real === '' && (P.porc || !P.rinde)) throw new Error('¿Cuántas salieron?');
+  const r = await api('invProducir', Object.assign({ lugar: S._iv.lugar, art: P.id, real: real === '' ? '' : Number(real) }, P.porc ? { usado: P.usado } : { veces: P.k }));
   S._iv.D = r; cerrarModal();
   toast('🏭 ' + r.produjo.nombre + ': +' + pedCant(r.produjo.real) + ' ' + r.produjo.u + (r.produjo.dif < 0 ? ' · merma ' + pedCant(-r.produjo.dif) : ''));
   invVista();
@@ -10304,8 +10328,8 @@ function invCapPintar() {
     const u = f.u || 'pza', base = ['kg', 'g', 'oz'].includes(u) ? 'g' : ['l', 'ml', 'oz fl'].includes(u) ? 'ml' : 'pza';
     form = `<div class="gLin"><b>🆕 ${esc(f.nombre)}</b> <span class="small muted">· no está en el inventario, agrégalo</span>
       <div class="row" style="gap:6px;margin-top:6px"><div class="grow"><label class="f">Se mide en</label><select class="i" id="cpU" onchange="S._cap.f.u=this.value;invCapPintar()">${CAP_U.map(k => `<option ${k === u ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
-        ${['caja', 'paquete', 'bolsa', 'galón'].includes(u) ? `<div class="grow"><label class="f">Piezas por ${esc(u)}</label><input class="i pdvNum" id="cpPz" inputmode="decimal"></div>` : ''}
         <div class="grow"><label class="f">Dónde se guarda</label><input class="i" id="cpA" maxlength="30" placeholder="Ej. Barra"></div></div>
+      ${['caja', 'paquete', 'bolsa', 'galón'].includes(u) ? envaseHTML('cpPz', u, '', ['galón'].includes(u) ? 'ml' : 'pza') : ''}
       ${invCapCantHTML(base, u, 50, lib && !c)}
       <div class="row small muted" style="gap:6px;align-items:center;margin-top:6px"><span>⏳ Caduca</span><input class="i" type="date" id="cpV" style="flex:1;padding:5px 8px"><span>opcional</span></div>
       <label class="f">¿Qué es?</label><div class="pdvTipo" style="margin-top:0">${[['ingrediente', '🥕 Ingrediente'], ['desechable', '🥤 Desechable'], ['', 'Ninguno']].map(([k, t]) => `<button class="${(S._cap.clase || '') === k ? 'on' : ''}" onclick="S._cap.clase='${k}';$('#cpClTxt').textContent=${esc(JSON.stringify({ ingrediente: 'Después te preguntamos en qué recetas va y cuánto lleva.', desechable: 'Después te preguntamos en qué productos se usa (vasos, charolas, cajas…).', '': 'Se vende tal cual o no se usa en el menú.' }))}['${k}'];this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">${t}</button>`).join('')}</div>
@@ -10347,7 +10371,7 @@ async function invCapGuardar(tipo) {
   if (D.pesar && $('#cpPeso')) { if (!v('cpPeso')) { if (!opc) throw new Error('Escribe el peso'); } else { d.peso = Number(v('cpPeso')); d.tara = v('cpTara') === '' ? 50 : Number(v('cpTara')); } }
   else { if (v('cpC') === '' || v('cpC') == null) { if (!opc) throw new Error('¿Cuánto hay?'); } else d.cantidad = Number(v('cpC')); }
   if (tipo === 'existe') d.a = f.a;
-  else Object.assign(d, { nombre: f.nombre, u: v('cpU') || 'pza', piezas: v('cpPz') || '', area: v('cpA') || '' });
+  else { const env = $('#cpPz') ? envaseLeer('cpPz') : { factor: '', base: '' }; if ($('#cpPz') && !(env.factor > 0)) throw new Error('¿Qué trae cada ' + v('cpU') + '?'); Object.assign(d, { nombre: f.nombre, u: v('cpU') || 'pza', piezas: env.factor, base: env.base, area: v('cpA') || '' }); }
   const clase = tipo === 'nuevo' ? D.clase || '' : ''; D.clase = '';
   const r = await api('invCapturar', d);
   if (r.mia) ls('asisMia', r.mia);
