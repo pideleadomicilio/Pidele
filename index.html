@@ -1257,7 +1257,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.5';
+const APP_VER = '3.7.6';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -9876,9 +9876,12 @@ function invProdHTML() {
       <input class="i pdvNum" style="flex:1" inputmode="decimal" value="${a ? pedCant(x.c / (a.factor || 1)) : x.c || ''}" onchange="S._ivProd.usa[${i}].c=Number(this.value)*((S._inv.C.articulos.find(z=>z.id===S._ivProd.usa[${i}].a)||{}).factor||1)"><span class="small" style="align-self:center;min-width:44px">${a ? esc(a.u) : ''}</span>
       <button class="btn sm err" onclick="S._ivProd.usa.splice(${i},1);$('#ivProdBox').innerHTML=invProdHTML()">✕</button></div>`; }).join('')}
     <button class="btn sm" style="margin-top:6px" onclick="S._ivProd.usa.push({a:'',c:0});$('#ivProdBox').innerHTML=invProdHTML()">➕ Ingrediente</button>
+    <label class="f">${P.modo === 'porcionar' ? 'Debe haber al iniciar cada turno' : 'Mínimo: al quedar esto se pide preparar otra receta'} <span class="small muted">· opcional</span></label>
+    <input class="i pdvNum" id="ivNiv" inputmode="decimal" value="${P.nivel || ''}" placeholder="${P.modo === 'porcionar' ? 'Ej. 40 (en la unidad de este preparado)' : 'Ej. 2 (litros, si se mide en l)'}" onchange="S._ivProd.nivel=Number(this.value)||0">
+    ${(S._inv.C.gente || []).length ? `<label class="f">¿Quién la prepara? <span class="small muted">· si no eliges, la gente de su área</span></label><div class="row wrap" style="gap:6px">${S._inv.C.gente.map(g => `<label class="chip ${(P.asig || []).includes(g.id) ? 'on' : ''}" style="cursor:pointer"><input type="checkbox" style="display:none" ${(P.asig || []).includes(g.id) ? 'checked' : ''} onchange="S._ivProd.asig=(S._ivProd.asig||[]).filter(x=>x!=='${g.id}').concat(this.checked?['${g.id}']:[]);this.parentNode.classList.toggle('on',this.checked)">${esc(g.nombre.split(' ')[0])}</label>`).join('')}</div>` : ''}
     <label class="f">Rinde (en la unidad de este preparado)${P.modo === 'porcionar' ? ' <span class="small muted">· opcional</span>' : ''}</label><input class="i pdvNum" id="ivRi" inputmode="decimal" value="${P.rinde || ''}" placeholder="${P.modo === 'porcionar' ? (P.ult ? 'La última vez: ' + pedCant(P.ult) : 'Si lo dejas vacío, se aprende al porcionar') : 'Ej. 8'}" onchange="S._ivProd.rinde=Number(this.value)"></div>`;
 }
-function invProdLeer() { const P = S._ivProd, ri = ($('#ivRi') || {}).value; P.rinde = ri === '' ? (P.modo === 'porcionar' ? 0 : P.rinde) : Number(ri) || P.rinde; return { modo: P.modo, rinde: P.rinde, ult: P.ult || '', usa: P.usa.filter(x => x.a && x.c > 0) }; }
+function invProdLeer() { const P = S._ivProd, ri = ($('#ivRi') || {}).value; P.rinde = ri === '' ? (P.modo === 'porcionar' ? 0 : P.rinde) : Number(ri) || P.rinde; const nv = ($('#ivNiv') || {}).value; if (nv !== undefined) P.nivel = Number(nv) || 0; return { modo: P.modo, rinde: P.rinde, ult: P.ult || '', nivel: P.nivel || 0, asig: P.asig || [], usa: P.usa.filter(x => x.a && x.c > 0) }; }
 /* --- receta del producto --- */
 async function recetaCargar(p) {
   S._rec = { activo: false, arts: [], r: JSON.parse(JSON.stringify(p.receta && !Array.isArray(p.receta) ? p.receta : { b: [], v: {}, x: {}, o: {} })), pid: p.id || '' };
@@ -10065,10 +10068,15 @@ function invVista() {
         <span>${a.tipo === 'prep' ? '🏭 ' : ''}${esc(a.nombre)}${a.area ? ` <span class="tag" style="font-size:10px">${esc(a.area)}</span>` : ''}${a.minimo ? `<br><span class="small muted">mínimo ${pedCant(a.minimo)} ${esc(a.u)}</span>` : ''}${invCadTag(a)}</span>
         <span style="text-align:right">${a.agot ? `<span class="tag ${a.agot === 'agotado' ? 't-err' : 't-warn'}" style="font-size:10px">${a.agot === 'agotado' ? '🚫 Agotado' : '⚠️ ¿Se acabó?'}</span><br>` : ''}<b style="${a.bajo || a.e < 0 ? 'color:var(--err)' : ''}">${a.bajo ? '⚠️ ' : ''}${invTxt(a, a.e)}</b><br><span class="small muted">${money(a.valor)}${a.contado ? ' · contado ' + fechaCorta(a.contado).split(' ').slice(0, 2).join(' ') : ''}</span></span></div>`).join('')}</div>`).join('') || '<div class="vacio"><span class="big">📦</span>Sin insumos. Da de alta tus insumos en ⚙️ Almacén, proveedores e insumos y marca "Se lleva en inventario".</div>'}`;
   } else if (I.tab === 'prod') {
-    const l = D.arts.filter(a => a.tipo === 'prep' && a.prod);
+    const urg = a => { const pr = (D.preps || {})[a.id]; return pr && pr.tarea ? 0 : a.prod.nivel ? 1 : 2; };
+    const l = D.arts.filter(a => a.tipo === 'prep' && a.prod).sort((x, y) => urg(x) - urg(y) || x.nombre.localeCompare(y.nombre));
     body = (D.bodega ? '' : `<button class="btn pill full" style="margin:8px 0" onclick="invSeAcaboModal()">🚫 Se acabó un insumo</button>`) + (l.length ? l.map(a => { const u0 = D.arts.find(z => z.id === a.prod.usa[0].a) || {};
+      const pr = (D.preps || {})[a.id], niv = a.prod.nivel || 0, hay = a.e / (a.factor || 1), porc = a.prod.modo === 'porcionar';
+      const est = !niv ? '' : pr && pr.tarea ? `<span class="tag t-warn">🟡 ${porc ? 'faltan ' + pedCant(pr.tarea.cant) : 'toca preparar'}</span>` : hay <= 0 ? '<span class="tag t-err">🔴 no hay</span>' : (porc ? hay >= niv : hay > niv) ? '<span class="tag t-ok">✅ completo</span>' : `<span class="tag t-warn">🟡 ${porc ? 'abajo del nivel' : 'en su mínimo'}</span>`;
       return `<div class="card"><div class="row between" style="gap:8px"><b>${esc(a.nombre)}</b><span class="small">Hay <b>${invTxt(a, a.e)}</b></span></div>
-        <div class="small muted">${a.prod.usa.map(x => { const z = D.arts.find(y => y.id === x.a); return z ? invTxt(z, x.c) + ' ' + esc(z.nombre) : ''; }).filter(Boolean).join(' + ')} → rinde ${pedCant(a.prod.rinde)} ${esc(a.u)}</div>
+        ${niv ? `<div class="row between small" style="margin:4px 0;gap:6px"><span>${porc ? 'Debe haber al iniciar el turno: <b>' + pedCant(niv) + ' ' + esc(a.u) + '</b>' : 'Mínimo: <b>' + pedCant(niv) + ' ' + esc(a.u) + '</b> (al llegar, se pide otra receta)'}</span>${est}</div>
+          ${pr && pr.quien.length ? `<div class="small muted">👤 La hace: ${pr.quien.map(esc).join(', ')}</div>` : ''}` : '<div class="small muted">Sin nivel: no se pide sola. Ponle uno en ⚙️ Almacén, proveedores e insumos.</div>'}
+        <div class="small muted">${a.prod.usa.map(x => { const z = D.arts.find(y => y.id === x.a); return z ? invTxt(z, x.c) + ' ' + esc(z.nombre) : ''; }).filter(Boolean).join(' + ')} → rinde ${a.prod.rinde ? pedCant(a.prod.rinde) : a.prod.ult ? '~' + pedCant(a.prod.ult) : '¿?'} ${esc(a.u)}</div>
         <button class="btn pri pill full" style="margin-top:8px" onclick="invProdModal('${a.id}')">${a.prod.modo === 'porcionar' ? '✂️ Porcionar' : '🥣 Preparar'}</button></div>`; }).join('')
       : `<div class="vacio"><span class="big">🏭</span>Aún no hay preparados.<br><span class="small">En ⚙️ Almacén, proveedores e insumos agrega un insumo y elige "🏭 Preparado" (ej. Papas en porción, Salsa de la casa).</span></div>`);
   } else if (I.tab === 'costos') {
@@ -10244,13 +10252,13 @@ function invAjusteModal(id) {
       ${D.bodega || a.agot === 'agotado' ? '' : `<button class="btn err pill full" onclick="act(this,()=>invSeAcabo('${a.id}','${a.agot === 'confirmar' ? 'confirmar' : 'reportar'}'))">🚫 ${a.agot === 'confirmar' ? 'Confirmar que se acabó' : 'Se acabó'}</button>`}</div>
     ${a.agot ? `<div class="small muted" style="margin-top:6px">${a.agot === 'agotado' ? '🚫 Está agotado: sus productos se reactivan solos cuando registres una entrada o lo ajustes a más de 0.' : '⚠️ El sistema calcula que se acabó y se le preguntó al equipo en turno.'}</div>` : ''}`);
 }
-function invProdModal(id) {
-  const D = S._iv.D, a = D.arts.find(x => x.id === id); if (!a) return;
+function invProdModal(id, D0, lugar) {
+  const D = D0 || S._iv.D, a = D.arts.find(x => x.id === id); if (!a) return;
   const x0 = a.prod.usa[0], a0 = D.arts.find(z => z.id === x0.a) || { u: 'unidad', factor: 1, nombre: '', base: 'pza' };
   const porc = a.prod.modo === 'porcionar', rinde = a.prod.rinde || a.prod.ult || 0;
   // 3.7.5 · porcionar: cuánto se usó (en la medida que sea) y cuántas salieron
   const us = [[a0.u, a0.factor || 1]].concat(a0.base === 'ml' ? [['l', 1000], ['ml', 1]] : a0.base === 'g' ? [['kg', 1000], ['g', 1]] : []).filter((x, i, l) => l.findIndex(y => y[0] === x[0]) === i);
-  S._ivP = { id, porc, por: x0.c || 1, rinde, us, real: false };
+  S._ivP = { id, porc, por: x0.c || 1, rinde, us, real: false, lugar: lugar || S._iv.lugar, tarea: D0 && D0.tarea };
   const calc = () => {
     const P = S._ivP, q = Number(($('#ivpQ') || {}).value) || 0, m = P.porc ? (P.us.find(x => x[0] === ($('#ivpU') || {}).value) || P.us[0])[1] : 0;
     P.usado = P.porc ? q * m : null; P.k = P.porc ? P.usado / P.por : q;
@@ -10265,6 +10273,7 @@ function invProdModal(id) {
       <select class="i" id="ivpU" style="flex:1" onchange="S._ivP.calc()">${us.map(([u]) => `<option>${esc(u)}</option>`).join('')}</select></div>
       <div class="small muted" style="margin-top:2px">Hay ${invTxt(a0, a0.e || 0)}${a0.base === 'ml' || a0.base === 'g' ? ' (' + pedCant(a0.e || 0) + ' ' + a0.base + ')' : ''}</div>`
     : `<label class="f">¿Cuántas tandas vas a preparar? (1 tanda = ${pedCant(a.prod.rinde)} ${esc(a.u)})</label><input class="i pdvNum" id="ivpQ" inputmode="decimal" value="1" oninput="S._ivP.calc()">`}
+    ${S._ivP.tarea ? `<div class="aviso info small" style="margin-top:6px">🏭 Te toca: ${porc ? 'hacer <b>' + pedCant(S._ivP.tarea.cant) + ' ' + esc(a.u) + '</b>' : 'preparar <b>una receta</b>'}</div>` : ''}
     <div class="small" id="ivpEsp" style="margin-top:4px"></div>
     <label class="f">¿Cuántas ${esc(a.u)} salieron?</label><input class="i pdvNum" id="ivpR" inputmode="decimal" oninput="S._ivP.real=true">
     <div class="small muted">${rinde ? 'Si salió menos de lo normal, la diferencia queda como merma de producción.' : ''}</div>
@@ -10274,16 +10283,21 @@ function invProdModal(id) {
 async function invProdGuardar() {
   const P = S._ivP; if (!(P.k > 0)) throw new Error(P.porc ? '¿Cuánto usaste?' : '¿Cuánto vas a producir?');
   const real = $('#ivpR').value; if (real === '' && (P.porc || !P.rinde)) throw new Error('¿Cuántas salieron?');
-  const r = await api('invProducir', Object.assign({ lugar: S._iv.lugar, art: P.id, real: real === '' ? '' : Number(real) }, P.porc ? { usado: P.usado } : { veces: P.k }));
-  S._iv.D = r; cerrarModal();
-  toast('🏭 ' + r.produjo.nombre + ': +' + pedCant(r.produjo.real) + ' ' + r.produjo.u + (r.produjo.dif < 0 ? ' · merma ' + pedCant(-r.produjo.dif) : ''));
-  invVista();
+  const r = await api('invProducir', Object.assign({ lugar: P.lugar, art: P.id, real: real === '' ? '' : Number(real) }, P.porc ? { usado: P.usado } : { veces: P.k }));
+  cerrarModal();
+  toast('🏭 ' + r.produjo.nombre + ': +' + pedCant(r.produjo.real) + ' ' + r.produjo.u + (r.produjo.dif < 0 ? ' · merma ' + pedCant(-r.produjo.dif) : '') + (r.produjo.falta > 0 ? ' · aún faltan ' + pedCant(r.produjo.falta) : ''));
+  if (r.mia) { ls('asisMia', r.mia); asisRepintarBarra(); } // 3.7.6: lo hizo desde su tarea
+  if (r.arts && S._iv && S._iv.lugar === P.lugar) { S._iv.D = r; if (S.vista === 'inventario') invVista(); }
+  else if (!r.mia) { try { S._miaT = 0; asisRefrescarMia(); } catch (e) { } }
 }
 
 /* ---------- 2.66 · CONTEOS, SE TERMINÓ Y COSTOS ---------- */
 /** En la barra del colaborador: su conteo de hoy y los "¿ya no hay…?" del turno. */
+/** 3.7.6 · Abrir una preparación que le toca (desde su tarjeta). */
+async function prepAbrir(nid, art) { const D = await api('prepDatos', { lugar: nid, art }); invProdModal(art, D, nid); }
 function invBarraEquipo(x) {
   let h = '';
+  (x.preps || []).forEach(t => { h += `<div class="checar inv" role="button" onclick="act(this,()=>prepAbrir('${x.negocioId}','${t.art}'))"><span style="font-size:26px">${t.modo === 'porcionar' ? '✂️' : '🥣'}</span><span class="grow"><b>${t.modo === 'porcionar' ? 'Haz ' + pedCant(t.cant) + ' ' + esc(t.u === 'porción' && t.cant !== 1 ? 'porciones' : t.u) + ' de ' + esc(t.nombre.replace(/^porci[oó]n(es)? de /i, '')) : 'Prepara ' + esc(t.nombre)}</b><small>Te toca · al registrarlo se marca hecho</small></span><span style="font-size:15px;font-weight:800;color:var(--pri)">Hacer ›</span></div>`; });
   const cp = x.captura; // 3.5.3
   if (cp && cp.estado === 'pendiente') h += `<div class="checar inv" role="button" onclick="invCapModal('${x.negocioId}')"><span style="font-size:26px">🧱</span><span class="grow"><b>Inventario de hoy: ${cp.hechos} de ${cp.total}</b><small>${cp.metaN} nuevos y ${cp.metaE} existentes · llevas ${cp.pct}% · cuenta en tus actividades del día</small></span><span class="lnk">Registrar ›</span></div>`;
   else if (cp && cp.estado === 'hecho') h += `<div class="checar inv" style="opacity:.8"><span style="font-size:26px">✅</span><span class="grow"><b>Inventario de hoy: listo</b><small>${cp.hechos} de ${cp.total} · ¡gracias!</small></span></div>`;
