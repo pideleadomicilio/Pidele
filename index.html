@@ -1256,7 +1256,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.6.2';
+const APP_VER = '3.6.3';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2763,6 +2763,7 @@ function aprPracticaSalir(id) {
 window.addEventListener('pidelePractica', () => { aprPracticaCorrer(); });
 /* ---- novedades: al abrir una versión nueva, lo que cambió en su puesto ---- */
 const NOVEDADES = [
+  { ver: '3.6.3', para: P => P.caja || P.gerente || P.dueno, t: '💸 <b>Gastos en partes:</b> un gasto se puede pagar con dos o más formas (caja, fuera de caja y crédito). A crédito se elige el proveedor y queda la deuda; solo el dueño la paga o abona, y cada proveedor tiene su plazo de pago.', f: null },
   { ver: '3.6.1', para: P => P.dueno || P.caja, t: '🕐 <b>Adelantos por turno:</b> al autorizar un adelanto de la caja puedes elegir qué turno lo entrega. Si ese turno cierra sin entregarlo, lo entrega el siguiente.', f: null },
   { ver: '3.6.0', para: P => P.dueno || P.caja || P.gerente, t: '📅 <b>Adelantos programados:</b> al autorizar un adelanto eliges qué día se entrega y de dónde sale. Si es de la caja, ese día la caja ve el aviso y lo entrega con el código de la persona; si es fuera de caja, al dueño le sale una burbuja naranja hasta que lo marque pagado.', f: null },
   { ver: '3.5.9', para: P => P.dueno || P.gerente || P.equipo, t: '🧾 <b>Un insumo en muchas recetas:</b> al agregar un insumo dices si es ingrediente o desechable y en qué productos va (1 o varios, con su cantidad por variante, extra u opción). En Inventario, toca un insumo → ¿Dónde se usa?', f: null },
@@ -6459,13 +6460,13 @@ async function pdvCancelarVenta(id) {
 /* ---------- gastos y proveedores ---------- */
 function pdvVistaGastos() {
   const l = PDV.gastos, deuda = pdvR(PDV.provs.reduce((s, p) => s + (p.saldo || 0), 0));
-  const enCaja = pdvR(l.filter(g => g.pago === 'caja').reduce((s, g) => s + g.monto, 0));
+  const enCaja = pdvR(l.reduce((s, g) => s + gParte(g, 'caja'), 0));
   // 3.4.2: los gastos del día que no son de este turno (otro turno, otra caja o sin caja) también se ven aquí
   const otros = (PDV.gastosDia || []).filter(g => !l.some(x => x.id === g.id)).sort((a, b) => b.ts - a.ts);
   const deTurno = pdvR(l.reduce((s, g) => s + (g.monto || 0), 0)), delDia = pdvGastosHoy();
   const origen = g => { const c = (PDV.cajasHoy || []).find(x => x.id === g.cajaId); return c ? esc(pdvCajaNom(c)) + ' · ' + esc((c.abre.nombre || '').split(' ')[0]) : g.cajaId ? 'Otro turno' : 'Sin caja'; };
   const tarj = (g, otro) => `<div class="card" ${otro ? '' : `onclick="pdvVerGasto('${g.id}')" style="cursor:pointer"`}${otro ? ' style="opacity:.85"' : ''}><div class="row between"><div><b>${esc(g.concepto)}</b> <span class="tag">${esc(g.categoria)}</span></div><b>${money(g.monto)}</b></div>
-      <div class="small muted">${otro ? '🗂️ ' + origen(g) + ' · ' : ''}${hora(g.ts)} · ${g.pago === 'caja' ? '🗄️ Salió de caja' : g.pago === 'credito' ? '📒 A crédito · ' + esc(g.proveedor || '') + (g.saldo > 0 ? ' · debe ' + money(g.saldo) : ' · pagado') : '🏦 Pagado fuera de caja'}
+      <div class="small muted">${otro ? '🗂️ ' + origen(g) + ' · ' : ''}${hora(g.ts)} · ${gPagoTxt(g)}
         · ${(g.comprobante || {}).tipo === 'sin' ? '⚠️ Sin comprobante' : ((g.comprobante || {}).fotoId ? '📎 ' : (g.comprobante || {}).pendiente ? '⏳ ' : '') + esc((g.comprobante || {}).tipo || '')}</div></div>`;
   return `<div class="row" style="gap:8px;margin-bottom:10px"><button class="btn pri pill" style="flex:1" onclick="pdvFormGasto()">➕ Nuevo gasto</button>
       <button class="btn pill" style="flex:1" onclick="pdvProveedores()">🏷️ Proveedores${deuda ? ' · debes ' + money(deuda) : ''}</button></div>
@@ -6475,16 +6476,44 @@ function pdvVistaGastos() {
 
     ${PDV.pagosProv.length ? `<h3>Pagos a proveedores en este turno</h3>${PDV.pagosProv.map(p => `<div class="card small row between"><span>${esc(p.proveedor)} · ${p.desde === 'caja' ? '🗄️ de caja' : '🏦 fuera de caja'} · ${hora(p.ts)}</span><b>${money(p.monto)}</b></div>`).join('')}` : ''}`;
 }
+/* 3.6.2 · Un gasto se puede pagar en partes (caja + fuera de caja + crédito). g.partes: [{ pago, monto }] */
+const G_PAGO = { caja: '🗄️ Caja', fuera: '🏦 Fuera de caja', credito: '📒 Crédito' };
+const gParte = (g, m) => g.partes && g.partes.length ? pdvR(g.partes.filter(x => x.pago === m).reduce((s, x) => s + (Number(x.monto) || 0), 0)) : (g.pago === m ? Number(g.monto) || 0 : 0);
+const gPagoTxt = g => g.partes && g.partes.length ? g.partes.map(x => G_PAGO[x.pago] + ' ' + money(x.monto)).join(' + ') + (gParte(g, 'credito') ? ' · ' + esc(g.proveedor || '') + (g.saldo > 0 ? ' · debe ' + money(g.saldo) : ' · pagado') : '')
+  : g.pago === 'caja' ? '🗄️ Salió de caja' : g.pago === 'credito' ? '📒 A crédito · ' + esc(g.proveedor || '') + (g.saldo > 0 ? ' · debe ' + money(g.saldo) : ' · pagado') : '🏦 Pagado fuera de caja';
+function gPartesHTML(f) {
+  const P = f.partes, tot = pdvR(Number(($('#gMonto') || {}).value || f.monto) || 0), asig = pdvR(P.reduce((s, x) => s + (Number(x.monto) || 0), 0)), falta = pdvR(tot - asig);
+  const usados = P.map(x => x.pago);
+  return `<div class="card" style="box-shadow:none;border:1.5px solid var(--ln);padding:8px 10px">${P.map((x, i) => `<div class="row" style="gap:6px;align-items:center;margin:4px 0">
+      <select class="i" style="flex:1.3" onchange="pdvGastoCampo();S._gasto.partes[${i}].pago=this.value;pdvFormGasto()">${Object.keys(G_PAGO).map(k => `<option value="${k}" ${x.pago === k ? 'selected' : ''} ${k !== x.pago && usados.includes(k) ? 'disabled' : ''} ${k === 'caja' && !PDV.caja ? 'disabled' : ''}>${G_PAGO[k]}</option>`).join('')}</select>
+      <input class="i pdvNum" style="flex:1" inputmode="decimal" id="gPt${i}" placeholder="$" value="${esc(x.monto == null ? '' : String(x.monto))}" oninput="S._gasto.partes[${i}].monto=this.value;gPartesFalta()">
+      ${P.length > 2 ? `<button class="btn sm err" onclick="pdvGastoCampo();S._gasto.partes.splice(${i},1);pdvFormGasto()">✕</button>` : ''}</div>`).join('')}
+    <div class="row between small" style="margin-top:4px"><span id="gPtFalta" style="${falta ? 'color:var(--err);font-weight:700' : 'color:var(--ok);font-weight:700'}">${falta ? (falta > 0 ? 'Falta asignar ' + money(falta) : 'Te pasaste ' + money(-falta)) : '✓ Cuadra con el ticket'}</span>
+      <span>${P.length < 3 ? `<button class="lnk small" onclick="pdvGastoCampo();const u=S._gasto.partes.map(x=>x.pago);S._gasto.partes.push({pago:['caja','fuera','credito'].find(k=>!u.includes(k)&&(k!=='caja'||PDV.caja))||'fuera',monto:''});pdvFormGasto()">➕ Otra forma</button>` : ''}
+      <button class="lnk small" onclick="pdvGastoCampo();S._gasto.pago=S._gasto.partes[0].pago;S._gasto.partes=null;pdvFormGasto()">Una sola forma</button></span></div></div>`;
+}
+function gPartesFalta() {
+  const f = S._gasto; if (!f || !f.partes) return; const tot = pdvR(Number(($('#gMonto') || {}).value) || 0), asig = pdvR(f.partes.reduce((s, x) => s + (Number(x.monto) || 0), 0)), d = pdvR(tot - asig), e = $('#gPtFalta');
+  if (e) { e.textContent = d ? (d > 0 ? 'Falta asignar ' + money(d) : 'Te pasaste ' + money(-d)) : '✓ Cuadra con el ticket'; e.style.color = d ? 'var(--err)' : 'var(--ok)'; }
+}
+function gDividir() {
+  pdvGastoCampo(); const f = S._gasto, tot = Number(($('#gMonto') || {}).value) || 0;
+  const a = f.pago || (PDV.caja ? 'caja' : 'fuera'), b = a === 'credito' ? (PDV.caja ? 'caja' : 'fuera') : 'credito';
+  f.partes = [{ pago: a, monto: tot ? String(tot) : '' }, { pago: b, monto: '' }]; pdvFormGasto();
+}
 function pdvFormGasto(pre) {
   const f = S._gasto = Object.assign({ pago: PDV.caja ? 'caja' : 'fuera', tipo: 'ticket', categoria: 'Insumos', provId: '' }, S._gasto && S._gasto.abierto ? S._gasto : {}, pre || {}, { abierto: true });
   modal(`<div class="row between"><h2 style="margin:0">💸 Nuevo gasto</h2><button class="redondo" onclick="S._gasto=null;cerrarModal();if(S._cierrePend)pdvContinuarCierre()" aria-label="Cerrar">✕</button></div>
     <label class="f">¿Qué se compró o pagó?${gDesgOn(f) ? ' <span class="muted small">(opcional: se arma con el desglose)</span>' : ''}</label><input class="i" id="gConc" maxlength="80" placeholder="${gDesgOn(f) ? 'Ej. Compra en Soriana' : 'Ej. 2 bolsas de hielo'}" value="${esc(f.concepto || '')}">
-    <div class="row" style="gap:8px"><div style="flex:1"><label class="f">Total del ticket</label><input class="i pdvNum" id="gMonto" inputmode="decimal" value="${esc(f.monto || '')}" oninput="gLinTot()"></div>
+    <div class="row" style="gap:8px"><div style="flex:1"><label class="f">Total del ticket</label><input class="i pdvNum" id="gMonto" inputmode="decimal" value="${esc(f.monto || '')}" oninput="gLinTot();gPartesFalta()"></div>
       <div style="flex:1"><label class="f">Categoría</label><select class="i" id="gCat" onchange="pdvGastoCampo();pdvFormGasto()">${PDV_CATS.map(c => `<option ${c === f.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
     ${gDesgOn(f) ? `<label class="f">Desglose del ticket <span class="tag t-pri" style="font-size:10px">obligatorio</span></label><div class="small muted" style="margin:-2px 0 6px">Tal cual el ticket: cada producto con cuántos, cómo viene (caja, pieza…) y su costo. Entra solo al inventario.</div><div id="gLin">${S._ivIns ? gLinHTML() : '<div class="cargando">Cargando insumos…</div>'}</div>` : ''}
     <label class="f">¿Cómo se pagó?</label>
-    <div class="pdvMets">${[['caja', '🗄️ Efectivo de caja'], ['fuera', '🏦 Fuera de caja'], ['credito', '📒 A crédito']].map(([k, t]) => `<button class="${f.pago === k ? 'on' : ''}" ${k === 'caja' && !PDV.caja ? 'disabled' : ''} onclick="pdvGastoCampo();S._gasto.pago='${k}';pdvFormGasto()">${t}</button>`).join('')}</div>
-    ${f.pago === 'credito' ? `<label class="f">Proveedor</label><select class="i" id="gProv" onchange="if(this.value==='+'){pdvGastoCampo();pdvNuevoProveedor(true)}">
+    ${f.partes ? gPartesHTML(f) : `<div class="pdvMets">${[['caja', '🗄️ Efectivo de caja'], ['fuera', '🏦 Fuera de caja'], ['credito', '📒 A crédito']].map(([k, t]) => `<button class="${f.pago === k ? 'on' : ''}" ${k === 'caja' && !PDV.caja ? 'disabled' : ''} onclick="pdvGastoCampo();S._gasto.pago='${k}';pdvFormGasto()">${t}</button>`).join('')}</div>
+    <div style="text-align:right;margin-top:2px"><button class="lnk small" onclick="gDividir()">➗ Pagar con dos o más formas</button></div>`}
+    ${f.partes ? (f.partes.some(x => x.pago === 'credito') ? `<label class="f">Proveedor (de la parte a crédito)</label><select class="i" id="gProv" onchange="if(this.value==='+'){pdvGastoCampo();pdvNuevoProveedor(true)}">
+        <option value="">Elige…</option>${PDV.provs.map(p => `<option value="${p.id}" ${p.id === f.provId ? 'selected' : ''}>${esc(p.nombre)}${p.saldo ? ' (debes ' + money(p.saldo) + ')' : ''}</option>`).join('')}<option value="+">➕ Nuevo proveedor…</option></select>` : '')
+    : f.pago === 'credito' ? `<label class="f">Proveedor</label><select class="i" id="gProv" onchange="if(this.value==='+'){pdvGastoCampo();pdvNuevoProveedor(true)}">
         <option value="">Elige…</option>${PDV.provs.map(p => `<option value="${p.id}" ${p.id === f.provId ? 'selected' : ''}>${esc(p.nombre)}${p.saldo ? ' (debes ' + money(p.saldo) + ')' : ''}</option>`).join('')}<option value="+">➕ Nuevo proveedor…</option></select>`
       : f.pago === 'caja' ? '<div class="small muted">Se descuenta del efectivo esperado al cerrar el turno.</div>' : '<div class="small muted">No toca la caja (lo pagaste con tu cuenta o efectivo propio), pero entra a tus gastos.</div>'}
     <label class="f">Comprobante</label>
@@ -6597,13 +6626,24 @@ async function pdvGuardarGasto() {
   }
   if (concepto.length < 2) throw new Error('Escribe qué se compró o pagó');
   if (!(monto > 0)) throw new Error('Escribe el monto');
-  if (f.pago === 'caja' && !PDV.caja) throw new Error('La caja está cerrada');
-  const prov = f.pago === 'credito' ? PDV.provs.find(p => p.id === f.provId) : null;
-  if (f.pago === 'credito' && !prov) throw new Error('Elige el proveedor');
+  let partes = null;
+  if (f.partes) { // 3.6.2: pagado en partes
+    partes = f.partes.map(x => ({ pago: x.pago, monto: pdvR(Number(x.monto) || 0) })).filter(x => x.monto > 0);
+    if (partes.length < 2) throw new Error('Pon cuánto se pagó de cada forma (o usa una sola forma)');
+    const asig = pdvR(partes.reduce((s, x) => s + x.monto, 0)); if (Math.abs(asig - monto) > 0.01) throw new Error('Las formas de pago suman ' + money(asig) + ' y el ticket ' + money(monto));
+    if (partes.some(x => x.pago === 'caja') && !PDV.caja) throw new Error('La caja está cerrada');
+  }
+  const conCred = partes ? partes.some(x => x.pago === 'credito') : f.pago === 'credito';
+  if (!partes && f.pago === 'caja' && !PDV.caja) throw new Error('La caja está cerrada');
+  const prov = conCred ? PDV.provs.find(p => p.id === f.provId) : null;
+  if (conCred && !prov) throw new Error('Elige el proveedor');
+  const credito = partes ? gParte({ partes }, 'credito') : (prov ? monto : 0);
   if (f.tipo !== 'sin' && !f.foto) throw new Error('Toma la foto del ' + f.tipo + ' (o marca "Sin comprobante")');
   const ts = Date.now(), dia = PDV.caja ? PDV.caja.dia : pdvDiaTrabajo(), ref = pdvCol('gastos').doc();
-  const g = { dia, ts, cajaId: PDV.caja ? PDV.caja.id : '', concepto: concepto.slice(0, 80), categoria: f.categoria, monto, pago: f.pago, por: pdvYo(),
-    proveedorId: prov ? prov.id : '', proveedor: prov ? prov.nombre : '', saldo: prov ? monto : 0, comprobante: { tipo: f.tipo, fotoId: '', pendiente: f.tipo !== 'sin' } };
+  const g = { dia, ts, cajaId: PDV.caja ? PDV.caja.id : '', concepto: concepto.slice(0, 80), categoria: f.categoria, monto, pago: partes ? 'mixto' : f.pago, por: pdvYo(),
+    proveedorId: prov ? prov.id : '', proveedor: prov ? prov.nombre : '', saldo: credito, comprobante: { tipo: f.tipo, fotoId: '', pendiente: f.tipo !== 'sin' } };
+  if (partes) g.partes = partes;
+  if (prov && Number(prov.plazo)) g.vence = ts + Number(prov.plazo) * 864e5; // 3.6.2: cuándo toca pagarle
   if (desg) {
     const ins = desg.filter(x => x.t !== 'r');
     if (ins.length) {
@@ -6615,8 +6655,8 @@ async function pdvGuardarGasto() {
     g.repartidor = pdvR(desg.filter(x => x.t === 'r').reduce((s, x) => s + Number(x.costo), 0));
   }
   pdvGuardar(ref.set(g));
-  pdvGuardar(pdvCol('dias').doc(dia).set({ gastos: pdvInc(monto), ['gasto_' + f.pago]: pdvInc(monto), ts }, { merge: true }));
-  if (prov) pdvGuardar(pdvCol('proveedores').doc(prov.id).update({ saldo: pdvInc(monto), ultima: ts }));
+  { const dd = { gastos: pdvInc(monto), ts }; (partes || [{ pago: f.pago, monto }]).forEach(x => { dd['gasto_' + x.pago] = pdvInc(x.monto); }); pdvGuardar(pdvCol('dias').doc(dia).set(dd, { merge: true })); }
+  if (prov && credito > 0) { pdvGuardar(pdvCol('proveedores').doc(prov.id).update({ saldo: pdvInc(credito), ultima: ts })); prov.saldo = pdvR((Number(prov.saldo) || 0) + credito); }
   if (f.foto) { const q = ls('pdvFotos') || []; q.push({ nid: PDV.nid, gid: ref.id, img: f.foto }); try { ls('pdvFotos', q); } catch (e) { toast('No hay espacio para guardar la foto en este equipo', 'err'); } pdvSubirFotos(); }
   const gl = Object.assign({ id: ref.id }, g);
   if (!PDV.gastos.some(x => x.id === ref.id) && g.cajaId) PDV.gastos.unshift(gl);
@@ -6645,16 +6685,64 @@ async function pdvVerGasto(id) {
   const g = PDV.gastos.find(x => x.id === id); if (!g) return;
   modal(`<div class="row between"><h2 style="margin:0">${esc(g.concepto)}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="muted small">${fechaCorta(g.ts)} · ${esc(g.categoria)} · ${esc(g.por.nombre)}</div><h2 style="margin:8px 0">${money(g.monto)}</h2>
-    <div>${g.pago === 'caja' ? '🗄️ Salió de caja' : g.pago === 'credito' ? '📒 A crédito con ' + esc(g.proveedor) + (g.saldo > 0 ? ' · pendiente ' + money(g.saldo) : ' · pagado ✓') : '🏦 Pagado fuera de caja'}</div>
+    <div>${gPagoTxt(g)}${g.vence && g.saldo > 0 ? ' · <b>' + (g.vence < Date.now() ? '⚠️ vencido desde el ' : 'se paga el ') + fechaCorta(g.vence).split(',')[0] + '</b>' : ''}</div>
     ${(g.desglose || []).length ? `<div class="card" style="box-shadow:none;border:1.5px solid var(--ln);padding:8px 10px;margin-top:8px"><b class="small">🧾 Desglose</b>${g.desglose.map(x => `<div class="row between small" style="padding:3px 0;border-top:1px solid var(--ln)"><span>${x.t === 'r' ? '🛵 Pago de repartidor' : esc(x.cant + ' ' + x.pres + ' · ' + x.nombre) + (x.pres !== x.u ? ' <span class="muted">(' + x.cont + ' ' + esc(x.u) + ' c/u)</span>' : '') + (x.v ? ' <span class="muted">· caduca ' + esc(x.v.slice(8) + '/' + x.v.slice(5, 7)) + '</span>' : '')}</span><b>${money(x.t === 'r' ? x.monto : x.cant * x.costo)}</b></div>`).join('')}</div>` : ''}
     <div id="gFoto" style="margin-top:10px">${g.comprobante.tipo === 'sin' ? '⚠️ Sin comprobante' : g.comprobante.fotoId ? '<div class="cargando">Cargando foto…</div>' : '⏳ La foto se sube cuando haya internet'}</div>`);
   if (g.comprobante.fotoId) { try { const img = await api('pdvVerComprobante', { fileId: g.comprobante.fotoId }); const e = $('#gFoto'); if (e) e.innerHTML = `<img src="${img}" alt="" style="width:100%;border-radius:12px">`; } catch (e) { const el = $('#gFoto'); if (el) el.textContent = e.message; } }
 }
-function pdvProveedores() {
+/*
+ * 3.6.2 · Proveedores: cualquiera que registra gastos puede comprar a crédito; solo el dueño paga.
+ * Cada proveedor tiene su plazo de pago (cada cuántos días se le paga): cada compra a crédito "se paga el…" y avisa si se vence.
+ */
+const PROV_PLAZOS = [[0, 'Sin plazo'], [7, 'Cada semana'], [15, 'Cada 15 días'], [30, 'Cada mes']];
+const pdvEsDueno = () => PDV.letras.includes('d');
+const provPlazoTxt = d => (PROV_PLAZOS.find(x => x[0] === Number(d)) || [0, Number(d) ? 'Cada ' + d + ' días' : 'Sin plazo'])[1];
+/** Desde el Inicio: abre los proveedores de ese negocio. */
+async function provIr(id) {
+  if (!S.negocio || S.negocio.id !== id) await elegirNegocio(id);
+  PDV.tab = 'gastos'; ir('caja');
+  for (let i = 0; i < 25; i++) { if (PDV.nid === id && PDV.letras) break; await new Promise(r => setTimeout(r, 300)); }
+  pdvProveedores();
+}
+async function pdvProveedores() {
+  modal('<div class="cargando">Cargando proveedores…</div>');
+  let G = []; try { const q = await pdvCol('gastos').where('saldo', '>', 0).get(); G = q.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(g => !g.anulado && g.estado !== 'cancelado'); } catch (e) { }
+  PDV._provG = G; pdvProveedoresPintar();
+}
+function provVence(p) { // la compra pendiente más vieja: cuándo toca pagarla
+  const l = (PDV._provG || []).filter(g => g.proveedorId === p.id).sort((a, b) => a.ts - b.ts); if (!l.length) return null;
+  const v = l[0].vence || (Number(p.plazo) ? l[0].ts + Number(p.plazo) * 864e5 : 0); return v || null;
+}
+function pdvProveedoresPintar() {
+  const due = pdvEsDueno(), deuda = pdvR(PDV.provs.reduce((s, p) => s + (p.saldo > 0 ? p.saldo : 0), 0));
   modal(`<div class="row between"><h2 style="margin:0">🏷️ Proveedores</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    ${deuda ? `<div class="aviso warn" style="margin:6px 0">📒 Debes en total <b>${money(deuda)}</b></div>` : ''}
     <div class="btns"><button class="btn pill full" onclick="pdvNuevoProveedor()">➕ Nuevo proveedor</button></div>
-    ${PDV.provs.map(p => `<div class="card row between"><div><b>${esc(p.nombre)}</b>${p.tel ? `<div class="small muted">${esc(p.tel)}</div>` : ''}<div class="small">${p.saldo > 0 ? 'Le debes <b>' + money(p.saldo) + '</b>' : 'Sin saldo pendiente ✓'}</div></div>
-      ${p.saldo > 0 ? `<button class="btn sm pri" onclick="pdvPagarProveedor('${p.id}')">Pagar</button>` : ''}</div>`).join('') || '<div class="muted">Aún no tienes proveedores. Se agregan al registrar un gasto a crédito.</div>'}`);
+    ${PDV.provs.slice().sort((a, b) => (b.saldo > 0) - (a.saldo > 0) || a.nombre.localeCompare(b.nombre)).map(p => { const v = p.saldo > 0 ? provVence(p) : null, venc = v && v < Date.now();
+      return `<div class="card ${venc ? 'adelHoy' : ''}" style="cursor:pointer" onclick="pdvProvCuenta('${p.id}')"><div class="row between"><b>${esc(p.nombre)}</b>${p.saldo > 0 ? `<b>${money(p.saldo)}</b>` : '<span class="small muted">Sin deuda ✓</span>'}</div>
+        <div class="small muted">${provPlazoTxt(p.plazo)}${p.tel ? ' · ' + esc(p.tel) : ''}${v ? ' · ' + (venc ? '<b style="color:var(--err)">⚠️ vencido desde el ' + fechaCorta(v).split(',')[0] + '</b>' : 'se paga el ' + fechaCorta(v).split(',')[0]) : ''}</div></div>`; }).join('') || '<div class="muted">Aún no tienes proveedores. Se agregan al registrar un gasto a crédito.</div>'}
+    ${!due && deuda ? '<div class="small muted" style="margin-top:8px">Solo el dueño registra los pagos a proveedores.</div>' : ''}`);
+}
+/** Estado de cuenta de un proveedor: compras a crédito pendientes y pagos. */
+async function pdvProvCuenta(id) {
+  const p = PDV.provs.find(x => x.id === id); if (!p) return;
+  let pagos = []; try { const q = await pdvCol('pagosProv').where('proveedorId', '==', id).get(); pagos = q.docs.map(d => d.data()).filter(x => !x.anulado).sort((a, b) => b.ts - a.ts).slice(0, 15); } catch (e) { }
+  const G = (PDV._provG || []).filter(g => g.proveedorId === id).sort((a, b) => a.ts - b.ts), due = pdvEsDueno();
+  modal(`<div class="row between"><h2 style="margin:0">${esc(p.nombre)}</h2><button class="redondo" onclick="pdvProveedoresPintar()" aria-label="Volver">←</button></div>
+    <div class="row between" style="margin:6px 0"><span class="muted">${p.saldo > 0 ? 'Le debes' : 'Sin deuda'}</span><b style="font-size:22px">${money(Math.max(0, p.saldo || 0))}</b></div>
+    <label class="f">¿Cada cuánto se le paga?</label>
+    <div class="pdvTipo" style="margin-top:0">${PROV_PLAZOS.map(([d, t]) => `<button class="${Number(p.plazo || 0) === d ? 'on' : ''}" ${due ? `onclick="act(this,()=>pdvProvPlazo('${id}',${d}))"` : 'disabled'}>${t}</button>`).join('')}</div>
+    ${G.length ? `<h3 style="margin:12px 0 4px">Compras por pagar</h3>${G.map(g => { const v = g.vence || (Number(p.plazo) ? g.ts + Number(p.plazo) * 864e5 : 0); return `<div class="row between small" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span>${fechaCorta(g.ts).split(',')[0]} · ${esc(g.concepto)}<br><span class="muted">${esc((g.por || {}).nombre || '')}${v ? ' · ' + (v < Date.now() ? '<b style="color:var(--err)">vencida</b>' : 'se paga el ' + fechaCorta(v).split(',')[0]) : ''}</span></span><b>${money(g.saldo)}${g.saldo < g.monto ? `<br><span class="muted" style="font-weight:400">de ${money(gParte(g, 'credito') || g.monto)}</span>` : ''}</b></div>`; }).join('')}` : ''}
+    ${pagos.length ? `<h3 style="margin:12px 0 4px">Pagos</h3>${pagos.map(x => `<div class="row between small" style="padding:4px 0"><span>${fechaCorta(x.ts).split(',')[0]} · ${x.desde === 'caja' ? '🗄️ de caja' : '🏦 fuera de caja'} · ${esc((x.por || {}).nombre || '')}</span><b>${money(x.monto)}</b></div>`).join('')}` : ''}
+    ${p.saldo > 0 ? (due ? `<div class="btns"><button class="btn pri pill full" onclick="pdvPagarProveedor('${id}')">💵 Pagar o abonar</button></div>` : '<div class="small muted" style="margin-top:10px">Solo el dueño registra los pagos.</div>') : ''}`);
+}
+function pdvProvPlazo(id, d) {
+  if (!pdvEsDueno()) throw new Error('Solo el dueño');
+  const p = PDV.provs.find(x => x.id === id); if (!p) return;
+  p.plazo = d; pdvGuardar(pdvCol('proveedores').doc(id).update({ plazo: d }));
+  // las compras pendientes toman el plazo nuevo
+  (PDV._provG || []).filter(g => g.proveedorId === id).forEach(g => { g.vence = d ? g.ts + d * 864e5 : 0; pdvGuardar(pdvCol('gastos').doc(g.id).update({ vence: g.vence })); });
+  toast('Plazo: ' + provPlazoTxt(d)); pdvProvCuenta(id);
 }
 function pdvNuevoProveedor(deGasto) {
   modal(`<div class="row between"><h2 style="margin:0">Nuevo proveedor</h2><button class="redondo" onclick="${deGasto ? 'pdvFormGasto()' : 'pdvProveedores()'}" aria-label="Cerrar">✕</button></div>
@@ -6671,10 +6759,11 @@ async function pdvGuardarProveedor(deGasto) {
   if (deGasto) { S._gasto.provId = ref.id; pdvFormGasto(); } else pdvProveedores();
 }
 function pdvPagarProveedor(id) {
+  if (!pdvEsDueno()) { toast('Solo el dueño registra los pagos a proveedores', 'err'); return; }
   const p = PDV.provs.find(x => x.id === id); if (!p) return;
   S._pagoDesde = PDV.caja ? 'caja' : 'fuera';
-  modal(`<div class="row between"><h2 style="margin:0">Pagar a ${esc(p.nombre)}</h2><button class="redondo" onclick="pdvProveedores()" aria-label="Cerrar">✕</button></div>
-    <div class="muted">Le debes ${money(p.saldo)}</div>
+  modal(`<div class="row between"><h2 style="margin:0">Pagar a ${esc(p.nombre)}</h2><button class="redondo" onclick="pdvProvCuenta('${id}')" aria-label="Cerrar">✕</button></div>
+    <div class="muted">Le debes ${money(p.saldo)} · puedes pagar todo o dar un abono</div>
     <label class="f">Monto</label><input class="i pdvNum" id="ppMonto" inputmode="decimal" value="${p.saldo}">
     <label class="f">¿De dónde sale?</label>
     <div class="pdvMets" id="ppDesde">${[['caja', '🗄️ Efectivo de caja'], ['fuera', '🏦 Fuera de caja']].map(([k, t]) => `<button class="${S._pagoDesde === k ? 'on' : ''}" ${k === 'caja' && !PDV.caja ? 'disabled' : ''} onclick="S._pagoDesde='${k}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${t}</button>`).join('')}</div>
@@ -6683,6 +6772,7 @@ function pdvPagarProveedor(id) {
 }
 async function pdvGuardarPagoProv(id) {
   const p = PDV.provs.find(x => x.id === id), m = pdvR($('#ppMonto').value), desde = S._pagoDesde;
+  if (!pdvEsDueno()) throw new Error('Solo el dueño registra los pagos a proveedores');
   if (!(m > 0)) throw new Error('Escribe el monto');
   if (m > pdvR(p.saldo)) throw new Error('Es más de lo que le debes (' + money(p.saldo) + ')');
   if (desde === 'caja' && !PDV.caja) throw new Error('La caja está cerrada');
@@ -6700,7 +6790,7 @@ async function pdvGuardarPagoProv(id) {
   } catch (e) { }
   p.saldo = pdvR(p.saldo - m);
   pdvGuardar(pdvCol('dias').doc(PDV.caja ? PDV.caja.dia : pdvHoy()).set({ pagosProv: pdvInc(m), ['pagoProv_' + desde]: pdvInc(m), ts }, { merge: true }));
-  toast('Pago registrado ✓'); pdvProveedores();
+  toast(p.saldo <= 0 ? '✅ Deuda liquidada con ' + p.nombre : 'Abono registrado ✓ · quedan ' + money(p.saldo)); pdvProveedores();
 }
 
 /* ---------- 2.48 · varias cajas ---------- */
@@ -6920,7 +7010,7 @@ function pdvCuentas() {
   // propinas con tarjeta que se cobraron en esta caja: se entregan en efectivo al cerrar
   const propinas = pdvR(vs.reduce((s, v) => s + (v.propina || 0), 0) + fis.reduce((s, p) => s + (p.propina || 0), 0));
   const propOtros = pdvR(fis.filter(p => p.cajaVenta !== id).reduce((s, p) => s + (p.propina || 0), 0));
-  const gastosCaja = pdvR(PDV.gastos.filter(g => g.pago === 'caja' && g.auto !== 'propinas').reduce((s, g) => s + g.monto, 0));
+  const gastosCaja = pdvR(PDV.gastos.filter(g => g.auto !== 'propinas').reduce((s, g) => s + gParte(g, 'caja'), 0));
   const gastosOtros = pdvR(PDV.gastos.filter(g => g.pago !== 'caja').reduce((s, g) => s + g.monto, 0));
   const provCaja = pdvR(PDV.pagosProv.filter(p => p.desde === 'caja').reduce((s, p) => s + p.monto, 0));
   // recargas de monedero (2.32): no son venta; el efectivo sí entra a la caja
@@ -8425,7 +8515,7 @@ function pdvCalcReporte(D) {
     cuentas.forEach(c => (c.correcciones || []).forEach(x => r.corr.push(Object.assign({ folio: c.folio, etiqueta: pdvEtiqueta(c) }, x))));
     gastos.forEach(g => {
       r.gastos += g.monto; if (g.auto !== 'propinas') r.gastosSinProp += g.monto;
-      sum(r.porCat, g.categoria, g.monto); r.porPago[g.pago] = pdvR((r.porPago[g.pago] || 0) + g.monto);
+      sum(r.porCat, g.categoria, g.monto); ['caja', 'fuera', 'credito'].forEach(m => { const v = gParte(g, m); if (v) r.porPago[m] = pdvR((r.porPago[m] || 0) + v); });
       r.gastosL.push(Object.assign({ neg: n.nombre, nid: n.id }, g));
     });
     r.deuda += provs.reduce((s, p) => s + (p.saldo || 0), 0);
@@ -8505,7 +8595,7 @@ function pdvHtmlReporte(D, rg) {
         <div class="small" style="margin-top:6px">Faltantes ${money(-r.cortes.reduce((s, c) => s + Math.min(0, c.cierre.diferencia), 0))} · Sobrantes ${money(r.cortes.reduce((s, c) => s + Math.max(0, c.cierre.diferencia), 0))}</div>` : '<div class="muted small">Sin cortes en el periodo</div>'}</div>
     </div>
     <div class="card"><div class="row between"><b>Gastos</b><button class="lnk small" onclick="pdvCsvGastos()">⬇️ Descargar Excel</button></div>
-      ${r.gastosL.sort((a, b) => b.ts - a.ts).slice(0, PDV.rep.todosG ? 1000 : 12).map(g => `<div class="pdvFila g"><span>${esc(g.dia.slice(5))} · ${esc(g.concepto)}<small>${esc(g.categoria)} · ${g.pago === 'caja' ? 'de caja' : g.pago === 'credito' ? 'crédito ' + esc(g.proveedor) : 'fuera de caja'} · ${esc(g.por.nombre.split(' ')[0])}${D.negs.length > 1 ? ' · ' + esc(g.neg) : ''}</small></span><span>${g.comprobante.fotoId ? `<button class="lnk small" onclick="pdvFotoGasto('${g.comprobante.fotoId}')">📎 ${esc(g.comprobante.tipo)}</button>` : g.comprobante.tipo === 'sin' ? '<span class="small" style="color:var(--err)">sin comprobante</span>' : ''}</span><b>${money(g.monto)}</b></div>`).join('') || '<div class="muted small">Sin gastos</div>'}
+      ${r.gastosL.sort((a, b) => b.ts - a.ts).slice(0, PDV.rep.todosG ? 1000 : 12).map(g => `<div class="pdvFila g"><span>${esc(g.dia.slice(5))} · ${esc(g.concepto)}<small>${esc(g.categoria)} · ${g.partes ? g.partes.map(x => ({ caja: 'caja', fuera: 'fuera', credito: 'crédito' })[x.pago] + ' ' + money(x.monto)).join(' + ') : g.pago === 'caja' ? 'de caja' : g.pago === 'credito' ? 'crédito ' + esc(g.proveedor) : 'fuera de caja'} · ${esc(g.por.nombre.split(' ')[0])}${D.negs.length > 1 ? ' · ' + esc(g.neg) : ''}</small></span><span>${g.comprobante.fotoId ? `<button class="lnk small" onclick="pdvFotoGasto('${g.comprobante.fotoId}')">📎 ${esc(g.comprobante.tipo)}</button>` : g.comprobante.tipo === 'sin' ? '<span class="small" style="color:var(--err)">sin comprobante</span>' : ''}</span><b>${money(g.monto)}</b></div>`).join('') || '<div class="muted small">Sin gastos</div>'}
       ${r.gastosL.length > 12 && !PDV.rep.todosG ? `<button class="lnk small" onclick="PDV.rep.todosG=1;pintarCaja()">Ver los ${r.gastosL.length}</button>` : ''}</div>
     <div class="card"><b>Cancelaciones</b>
       ${r.cancel.length || r.quitados.length ? r.cancel.map(v => `<div class="pdvFila g"><span>${esc(v.dia.slice(5))} · ${esc(v.folio)} ${v.origen === 'cuenta' ? esc(pdvEtiqueta(v)) : ''}<small>${esc(v.cancelacion.motivo)} · pidió ${esc(v.cancelacion.pide.nombre.split(' ')[0])}, autorizó ${esc(v.cancelacion.autoriza.nombre.split(' ')[0])}</small></span><span></span><b>${money(v.total)}</b></div>`).join('')
@@ -8571,7 +8661,7 @@ function pdvCsvVentas() {
 function pdvCsvGastos() {
   const D = PDV.rep && PDV.rep.datos; if (!D) return;
   const f = [['Negocio', 'Día', 'Hora', 'Concepto', 'Categoría', 'Monto', 'Cómo se pagó', 'Proveedor', 'Saldo pendiente', 'Comprobante', 'Registró']];
-  D.por.forEach(({ n, gastos }) => gastos.forEach(g => f.push([n.nombre, g.dia, hora(g.ts), g.concepto, g.categoria, g.monto, { caja: 'Efectivo de caja', fuera: 'Fuera de caja', credito: 'A crédito' }[g.pago], g.proveedor || '', g.saldo || 0, g.comprobante.tipo === 'sin' ? 'Sin comprobante' : g.comprobante.tipo, g.por.nombre])));
+  D.por.forEach(({ n, gastos }) => gastos.forEach(g => f.push([n.nombre, g.dia, hora(g.ts), g.concepto, g.categoria, g.monto, g.partes ? g.partes.map(x => ({ caja: 'Caja', fuera: 'Fuera de caja', credito: 'Crédito' })[x.pago] + ' ' + x.monto).join(' + ') : { caja: 'Efectivo de caja', fuera: 'Fuera de caja', credito: 'A crédito' }[g.pago], g.proveedor || '', g.saldo || 0, g.comprobante.tipo === 'sin' ? 'Sin comprobante' : g.comprobante.tipo, g.por.nombre])));
   const rg = pdvRango(PDV.rep.per, PDV.rep.desde, PDV.rep.hasta);
   pdvDescargar('gastos-' + rg.desde + '-a-' + rg.hasta + '.csv', f);
 }
@@ -14403,10 +14493,15 @@ async function tabCaja(ids) {
       const pasoP = Promise.all([neg.collection('estado').doc('turnos').get().then(d => d.exists && ((d.data() || {}).lista || []).length > 0).catch(() => null), neg.collection('cajas').limit(1).get().then(q => !q.empty).catch(() => null)]);
       const [dia, ab, pe, gs, pp] = await Promise.all([neg.collection('dias').doc(hoy).get(), neg.collection('ventas').where('estado', '==', 'abierta').get(), neg.collection('ventas').where('entrega.estado', '==', 'pendiente').get().catch(() => ({ docs: [] })),
         neg.collection('gastos').where('dia', '==', hoy).get().catch(() => ({ docs: [] })), neg.collection('pagosProv').where('dia', '==', hoy).get().catch(() => ({ docs: [] }))]);
+      // 3.6.2: lo que se debe a proveedores (y si hay pagos vencidos)
+      const provQ = await neg.collection('proveedores').where('saldo', '>', 0).get().catch(() => ({ docs: [] }));
+      const provs = provQ.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      let provVenc = 0; if (provs.some(p => Number(p.plazo))) { const gq = await neg.collection('gastos').where('saldo', '>', 0).get().catch(() => ({ docs: [] })); gq.docs.forEach(d => { const g = d.data(), p = provs.find(x => x.id === g.proveedorId); const v = g.vence || (p && Number(p.plazo) ? g.ts + Number(p.plazo) * 864e5 : 0); if (v && v < Date.now() && !g.anulado) provVenc++; }); }
+      const debeProv = { total: pdvR(provs.reduce((s, p) => s + (Number(p.saldo) || 0), 0)), n: provs.length, venc: provVenc };
       // 2.62.1: gastos de hoy por turno (gastos + pagos a proveedores)
       const cajasHoy = {}; cjs.docs.forEach(d => { const c = d.data(); if (c.dia === hoy) cajasHoy[d.id] = c; });
       const porT = {};
-      gs.docs.map(d => d.data()).filter(g => !g.anulado && g.estado !== 'cancelado' && g.auto !== 'propinas' && g.pago !== 'credito').concat(pp.docs.map(d => d.data()).filter(p => !p.anulado).map(p => ({ monto: p.monto, cajaId: p.cajaId || '' })))
+      gs.docs.map(d => d.data()).filter(g => !g.anulado && g.estado !== 'cancelado' && g.auto !== 'propinas' && g.pago !== 'credito').map(g => g.partes ? Object.assign({}, g, { monto: pdvR(g.monto - gParte(g, 'credito')) }) : g).concat(pp.docs.map(d => d.data()).filter(p => !p.anulado).map(p => ({ monto: p.monto, cajaId: p.cajaId || '' })))
         .forEach(g => { const c = cajasHoy[g.cajaId], k = c ? 'T' + c.turno : '_'; porT[k] = pdvR((porT[k] || 0) + (Number(g.monto) || 0)); });
       const nomT = k => k === '_' ? 'Fuera de caja' : (id === PDV.nid && turnosNeg()[Number(k.slice(1)) - 1] ? turnosNeg()[Number(k.slice(1)) - 1].nombre : 'Turno ' + k.slice(1));
       const gastosTurno = Object.keys(porT).sort().map(k => ({ turno: k === '_' ? 0 : Number(k.slice(1)), nombre: nomT(k), monto: porT[k] }));
@@ -14418,10 +14513,10 @@ async function tabCaja(ids) {
       const sinEntregar = pe.docs.map(d => d.data()).filter(v => v.dia !== hoy).length;
       const [pTurnos, pCaja] = await pasoP;
       const turnosL = await neg.collection('estado').doc('turnos').get().then(d => d.exists ? (d.data() || {}).lista || [] : []).catch(() => []);
-      const gastosL = gs.docs.map(d => d.data()).filter(g => !g.anulado && g.estado !== 'cancelado' && g.auto !== 'propinas' && g.pago !== 'credito').map(g => ({ ts: g.ts, concepto: g.concepto || g.categoria || 'Gasto', monto: Number(g.monto) || 0, pago: g.pago || '', por: (g.por || {}).nombre || '', cajaId: g.cajaId || '' }))
+      const gastosL = gs.docs.map(d => d.data()).filter(g => !g.anulado && g.estado !== 'cancelado' && g.auto !== 'propinas' && g.pago !== 'credito').map(g => ({ ts: g.ts, concepto: g.concepto || g.categoria || 'Gasto', monto: pdvR((Number(g.monto) || 0) - (g.partes ? gParte(g, 'credito') : 0)), pago: g.pago || '', por: (g.por || {}).nombre || '', cajaId: g.cajaId || '' }))
         .concat(pp.docs.map(d => d.data()).filter(p => !p.anulado).map(p => ({ ts: p.ts, concepto: 'Pago a ' + (p.proveedor || 'proveedor'), monto: Number(p.monto) || 0, pago: p.desde || '', por: (p.por || {}).nombre || '', cajaId: p.cajaId || '' })))
         .map(g => { const c = cajasHoy[g.cajaId]; return Object.assign(g, { turno: c ? nomT('T' + c.turno) : 'Fuera de caja' }); }).sort((a, b) => b.ts - a.ts);
-      out[id] = { diaOp: hoy, desdeMs, hastaMs, dia: x, turnosL, gastosL, pTurnos, pCaja, cortesDif, sinEntregar, ultCortes, gastosHoy, gastosTurno, ventas: pdvR(x.ventas), tickets: Math.round(x.n || 0), abiertas: ab.docs.length, abiertasMonto: pdvR(ab.docs.reduce((s, d) => { const c = d.data(); return s + (pdvTotalCuenta(c) - (c.pagado || 0)); }, 0)), lista };
+      out[id] = { debeProv, diaOp: hoy, desdeMs, hastaMs, dia: x, turnosL, gastosL, pTurnos, pCaja, cortesDif, sinEntregar, ultCortes, gastosHoy, gastosTurno, ventas: pdvR(x.ventas), tickets: Math.round(x.n || 0), abiertas: ab.docs.length, abiertasMonto: pdvR(ab.docs.reduce((s, d) => { const c = d.data(); return s + (pdvTotalCuenta(c) - (c.pagado || 0)); }, 0)), lista };
     }));
     return out;
   } catch (e) { console.warn(e); return {}; }
@@ -14483,12 +14578,19 @@ function pintarTablero() {
 <button class="${sel ? '' : 'on'}" onclick="S._tabSel='';pintarTablero()">Todos</button>${l.map(n => `<button class="${sel && sel.id === n.id ? 'on' : ''}" onclick="S._tabSel='${n.id}';pintarTablero()">${esc(n.nombre)}</button>`).join('')}</div>`}
     ${(() => { const a = inicioAhora(vis, l.length > 1 && !sel); S._pendH = inicioPendientes(vis, l.length > 1); return /Todo en orden/.test(a) && S._pendN ? `<div class="card iniAhora row" style="gap:10px;cursor:pointer" onclick="(document.querySelector('.inicioPend')||{}).scrollIntoView&&document.querySelector('.inicioPend').scrollIntoView({behavior:'smooth'})"><span style="font-size:26px">🔔</span><div class="grow"><b>Tienes ${S._pendN} pendiente${S._pendN > 1 ? 's' : ''}</b><div class="sub" style="margin:0">Nada urgente; revísalos abajo cuando puedas.</div></div></div>` : a; })()}
     ${sel || l.length < 2 ? inicioNegCard(vis[0], false) : inicioDiaCard(l) + l.map(n => inicioNegCard(n, true)).join('')}
+    ${provDeudaHTML(vis)}
     ${inicioPasos(vis)}
     ${S._pendH}
     ${abrirFabHTML(l)}
     `);
 }
 /** 3.0 · "¿Qué hago ahora?": lo más urgente arriba, con un solo botón. */
+/** 3.6.2 · Inicio del dueño: cuánto debe a proveedores (y si hay pagos vencidos). */
+function provDeudaHTML(vis) {
+  const l = vis.filter(n => n.cajaD && n.cajaD.debeProv && n.cajaD.debeProv.total > 0 && (S.negocios || []).some(x => x.id === n.id && x.dueno));
+  return l.map(n => { const D = n.cajaD.debeProv; return `<div class="card iniAhora ${D.venc ? 'err' : 'warn'} row" style="gap:10px;cursor:pointer" onclick="act(null,()=>provIr('${n.id}'))"><span style="font-size:26px">📒</span><div class="grow"><b>Debes a proveedores ${money(D.total)}</b>${vis.length > 1 || (S.negocios || []).length > 1 ? ' <span class="small muted">· ' + esc(n.nombre) + '</span>' : ''}
+    <div class="small">${D.n} proveedor${D.n > 1 ? 'es' : ''}${D.venc ? ' · <b>⚠️ ' + D.venc + ' pago' + (D.venc > 1 ? 's' : '') + ' vencido' + (D.venc > 1 ? 's' : '') + '</b>' : ''}</div></div><span class="lnk small">Ver ›</span></div>`; }).join('');
+}
 function inicioAhora(vis, varios) {
   const sumP = f => vis.reduce((s, n) => s + f(n), 0), de = n => varios ? ' · ' + esc(n.nombre) : '';
   const card = (tipo, t, sub, btn, f) => `<div class="card iniAhora ${tipo}"><div class="t">${t}</div><div class="sub">${sub}</div><button class="btn pri pill full" onclick="act(this,${f})">${btn}</button></div>`;
