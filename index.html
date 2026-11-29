@@ -1256,7 +1256,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.2';
+const APP_VER = '3.7.3';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -8742,11 +8742,18 @@ function relojRevisar() {
   api('asisQR', { negocioId: nid, equipo: equipoId() }).then(k => { ls('asisClave_' + nid, k); relojMarcar(nid, !!k.equipoAut); })
     .catch(e => { if (/no está autorizado/.test(e.message)) relojMarcar(nid, false); });
 }
+/** 3.7.3 · Cambia la barra de checar completa: el reloj y las tarjetas de inventario van juntos (antes solo se cambiaba
+ *  el primero y las tarjetas se iban sumando cada minuto). */
+function checarPoner(h, siempre) {
+  const v = $('#vista'); if (!v) return;
+  const bs = [...v.querySelectorAll('.checar')];
+  if (bs.length) { if (bs.map(b => b.outerHTML).join('') === h) return; bs[0].insertAdjacentHTML('beforebegin', h || ''); bs.forEach(b => b.remove()); }
+  else if (h && siempre) v.insertAdjacentHTML('afterbegin', h);
+}
 function relojMarcar(nid, si) {
   if (relojAut(nid) === si) return;
   ls('relojAut_' + nid, si);
-  const b = $('.checar'), h = barraChecar();
-  if (b) b.outerHTML = h || ''; else if (h && $('#vista')) $('#vista').insertAdjacentHTML('afterbegin', h);
+  checarPoner(barraChecar(), true);
 }
 function barraChecar() {
   try {
@@ -8798,8 +8805,7 @@ function relojGrande(nid) {
 }
 function asisRepintarBarra() {
   if ($('#modal.on')) return;
-  const b = $('.checar'), h = barraChecar();
-  if (b && b.tagName) { if (b.outerHTML !== h) b.outerHTML = h || ''; } else if (h && $('#vista') && (VISTAS_CHECAR.includes(S.vista) || S.vista === 'tablero')) $('#vista').insertAdjacentHTML('afterbegin', h);
+  checarPoner(barraChecar(), VISTAS_CHECAR.includes(S.vista) || S.vista === 'tablero');
 }
 setInterval(() => { try { if (S.user && rolActual() === 'negocio' && S.negocio) asisRepintarBarra(); } catch (e) { } }, 60000);
 /** Recordatorio en Pedidos para quien trabaja hoy y no ha marcado (2.60: lo reemplaza el botón de arriba). */
@@ -8917,7 +8923,7 @@ async function asisMarcarFlujo(nid) {
   pintarMiAsis();
   // 2.60: el botón de checar cambia a "Checar salida" (o desaparece)
   api('asisMia').then(l => {
-    ls('asisMia', l); const b = $('.checar'); if (b) b.outerHTML = barraChecar() || '';
+    ls('asisMia', l); checarPoner(barraChecar());
     // 3.5.3: al entrar, se le pide su captura de inventario (puede dejarla para después)
     const x = r.tipo === 'entrada' ? (l || []).find(y => y.negocioId === r.negocioId) : null, cj = $('#modal .caja');
     if (x && x.captura && x.captura.estado === 'pendiente' && cj && !r.preguntaDoble) cj.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:10px;border:2px solid var(--pri);text-align:left"><b>🧱 Hoy te tocan ${x.captura.total} insumos del inventario</b><div class="small muted">${x.captura.metaN} nuevos y ${x.captura.metaE} existentes · cuenta en tus actividades del día y en tus bonos.</div><div class="btns"><button class="btn pill" onclick="cerrarModal()">Hacerlo después</button><button class="btn pri pill" style="flex:1" onclick="act(this,()=>invCapModal('${r.negocioId}',true))">Hacerlo ahora</button></div></div>`);
