@@ -1256,7 +1256,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.1';
+const APP_VER = '3.7.2';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -3477,6 +3477,10 @@ const TXT_EN_LINEA = 'Apareces en la app de Pídele y recibes pedidos en línea:
 const equipoEnPersonal = l => { l = (l || S.negocios || []).filter(n => n.dueno !== false); return !!l.length && modOn('personal') && l.every(n => planTiene('caja', n.plan) && (n.id !== (S.negocio || {}).id || modOn('caja'))); };
 /* 2.68 · MÓDULOS: el dueño prende lo que usa (el plan dice lo que puede tener) */
 const modsNeg = () => (S.negocio && S.negocio.modulos) || null;
+/** 3.7.2 · Permisos que sí sirven en el negocio abierto (plan y módulos prendidos); igual que el servidor. */
+const PERM_REQ = { caja: ['caja'], mesero: ['caja'], gerente: ['caja'], facturas: ['facturas'], abrir: ['app'], promos: ['app'], mercadotecnia: ['app'], pedidos: ['app', 'caja'], cancelar: ['app', 'caja'] };
+const permOk = k => !PERM_REQ[k] || PERM_REQ[k].some(m => modOn(m));
+const permsNeg = () => Object.keys(PERM_TXT).filter(permOk);
 const modOn = k => { const m = modsNeg(); if (!m) return k === 'operacion' || k === 'inventario' ? !!(S.negocio && S.negocio.operacion) : true; return !!(m[k] && m[k].on); };
 /** 2.81 · ¿Lo puede usar (por su plan, un módulo agregado, su prueba o cortesía)? */
 const modDisp = k => { const m = modsNeg(); return m ? !!(m[k] && m[k].plan) : true; };
@@ -10815,7 +10819,7 @@ function altaPintar(negs) {
     <label class="f">WhatsApp</label><input class="i" id="al_tel" inputmode="tel" maxlength="14" value="${esc(a.tel || '')}" placeholder="10 dígitos">
     <label class="f">Puesto</label><div class="alPuestos">${Object.keys(PUESTOS).map(k => `<button class="${a.puesto === k ? 'on' : ''}" onclick="altaLeer();S._alta.puesto='${k}';altaPintar()"><span>${PUESTOS[k].ico}</span>${PUESTOS[k].nombre}</button>`).join('')}</div>
     <div class="small muted" style="margin-top:4px">${esc(P.txt)}</div>
-    ${a.puesto === 'personalizado' ? `<div class="alPerms">${Object.keys(PERM_TXT).map(k => `<label class="pdvChk"><input type="checkbox" class="alPer" value="${k}" ${a.perms.includes(k) ? 'checked' : ''}> ${esc(PERM_TXT[k])}</label>`).join('')}</div>` : ''}
+    ${a.puesto === 'personalizado' ? `<div class="alPerms">${permsNeg().map(k => `<label class="pdvChk"><input type="checkbox" class="alPer" value="${k}" ${a.perms.includes(k) ? 'checked' : ''}> ${esc(PERM_TXT[k])}</label>`).join('')}</div>` : ''}
     ${rep ? `<label class="f">¿Para quién reparte?</label><div class="pdvTipo" style="margin-top:0">${bt(a.repTipo === 'independiente', "S._alta.repTipo='independiente'", '🌎 Independiente')}${bt(a.repTipo === 'propio', "S._alta.repTipo='propio'", '🏠 Solo para mí')}</div>
       <div class="small muted">Independiente: también lo ven los demás negocios de tu ciudad. Reparte en sus horarios libres con su misma cuenta.</div>` : `
     ${negs.length > 1 ? `<label class="f">¿Dónde trabaja?</label><div class="pdvTipo" style="margin-top:0">${negs.map(n => bt(a.negocios.length === 1 && a.negocios[0] === n.id, `S._alta.negocios=['${n.id}']`, esc(n.nombre))).join('')}${bt(a.negocios.length > 1, `S._alta.negocios=${esc(JSON.stringify(negs.map(n => n.id)))}`, 'Ambos')}</div>` : ''}
@@ -10938,10 +10942,10 @@ function fichaPuesto() {
   const p = fichaD().equipo.find(x => x.usuarioId === S._ficha.uid);
   S._fp = { puesto: p.puesto || 'personalizado', perms: p.permisos || [] };
   const pintarFp = () => modal(`<h2 style="margin:0 0 4px">Puesto de ${esc(p.nombre.split(' ')[0])}</h2>
-    <div class="alPuestos">${Object.keys(PUESTOS).filter(k => k !== 'repartidor').map(k => `<button class="${S._fp.puesto === k ? 'on' : ''}" onclick="S._fp.puesto='${k}';if('${k}'!=='personalizado')S._fp.perms=PUESTOS['${k}'].perms.slice();S._fpP()"><span>${PUESTOS[k].ico}</span>${PUESTOS[k].nombre}</button>`).join('')}</div>
+    <div class="alPuestos">${Object.keys(PUESTOS).filter(k => k !== 'repartidor').map(k => `<button class="${S._fp.puesto === k ? 'on' : ''}" onclick="S._fp.puesto='${k}';if('${k}'!=='personalizado')S._fp.perms=PUESTOS['${k}'].perms.filter(permOk);S._fpP()"><span>${PUESTOS[k].ico}</span>${PUESTOS[k].nombre}</button>`).join('')}</div>
     <div class="small muted" style="margin:6px 0">${esc(PUESTOS[S._fp.puesto].txt)}</div>
-    <label class="pdvChk" style="margin:4px 0 8px;font-weight:700"><input type="checkbox" ${S._fp.perms.includes('facturas') ? 'checked' : ''} onchange="S._fp.perms=S._fp.perms.filter(x=>x!=='facturas').concat(this.checked?['facturas']:[]);S._fpP()"> 🧾 Revisar y emitir facturas (y mandarlas al cliente)</label>
-    <details ${S._fp.puesto === 'personalizado' ? 'open' : ''}><summary class="small">Permisos (ajustes avanzados)</summary>${Object.keys(PERM_TXT).map(k => `<label class="pdvChk"><input type="checkbox" class="fpPer" value="${k}" ${S._fp.perms.includes(k) ? 'checked' : ''} onchange="S._fp.perms=[...document.querySelectorAll('.fpPer')].filter(c=>c.checked).map(c=>c.value);S._fp.puesto=Object.keys(PUESTOS).find(x=>PUESTOS[x].perms.length&&PUESTOS[x].perms.slice().sort().join()===S._fp.perms.slice().sort().join())||'personalizado'"> ${esc(PERM_TXT[k])}</label>`).join('')}</details>
+    ${!permOk('facturas') ? '' : `<label class="pdvChk" style="margin:4px 0 8px;font-weight:700"><input type="checkbox" ${S._fp.perms.includes('facturas') ? 'checked' : ''} onchange="S._fp.perms=S._fp.perms.filter(x=>x!=='facturas').concat(this.checked?['facturas']:[]);S._fpP()"> 🧾 Revisar y emitir facturas (y mandarlas al cliente)</label>`}
+    <details ${S._fp.puesto === 'personalizado' ? 'open' : ''}><summary class="small">Permisos (ajustes avanzados)</summary>${permsNeg().map(k => `<label class="pdvChk"><input type="checkbox" class="fpPer" value="${k}" ${S._fp.perms.includes(k) ? 'checked' : ''} onchange="S._fp.perms=[...document.querySelectorAll('.fpPer')].filter(c=>c.checked).map(c=>c.value);S._fp.puesto=Object.keys(PUESTOS).find(x=>PUESTOS[x].perms.length&&PUESTOS[x].perms.filter(permOk).sort().join()===S._fp.perms.slice().sort().join())||'personalizado'"> ${esc(PERM_TXT[k])}</label>`).join('')}</details>
     <div class="btns"><button class="btn pri pill" onclick="act(this,fichaPuestoGuardar)">Guardar</button><button class="btn pill" onclick="fichaPintar()">Cancelar</button></div>`);
   S._fpP = pintarFp; pintarFp();
 }
@@ -18398,12 +18402,22 @@ function formColaborador(i) {
     <label class="f">Nombre</label><input class="i" id="eqNom" maxlength="60" value="${esc(x ? x.nombre : '')}" placeholder="Ej. Ana López">
     <label class="f">Teléfono (10 dígitos)</label><input class="i" id="eqTel" inputmode="tel" maxlength="14" value="${esc(x ? x.telefono : '')}" ${x ? 'readonly style="opacity:.75"' : ''}>
     <label class="f">¿En qué negocios?</label>
-    ${d.negocios.map(n => `<label class="opc"><input type="checkbox" class="eqNeg" value="${n.id}" ${mis.includes(n.id) ? 'checked' : ''}><span>${esc(n.nombre)}</span></label>`).join('')}
+    ${d.negocios.map(n => `<label class="opc"><input type="checkbox" class="eqNeg" value="${n.id}" ${mis.includes(n.id) ? 'checked' : ''} onchange="eqPermsFiltrar()"><span>${esc(n.nombre)}</span></label>`).join('')}
     <label class="f">¿Qué puede hacer?</label>
-    <div class="row wrap" style="gap:6px;margin-bottom:4px">${PRESETS_EQ.map(([t, l]) => `<button class="btn sm" onclick='document.querySelectorAll(".eqPer").forEach(c=>c.checked=${JSON.stringify(l)}.includes(c.value))'>${t}</button>`).join('')}</div>
-    ${d.permisos.map(p => `<label class="opc"><input type="checkbox" class="eqPer" value="${p.id}" ${perms.includes(p.id) ? 'checked' : ''}><span>${esc(p.texto.charAt(0).toUpperCase() + p.texto.slice(1))}</span></label>`).join('')}
-    <div class="muted small" style="margin-top:6px">Los permisos aplican igual en todos los negocios que marques.</div>
+    <div class="row wrap" style="gap:6px;margin-bottom:4px">${PRESETS_EQ.map(([t, l]) => `<button class="btn sm" onclick='document.querySelectorAll(".eqPer").forEach(c=>c.checked=${JSON.stringify(l)}.includes(c.value));eqPermsFiltrar()'>${t}</button>`).join('')}</div>
+    ${d.permisos.map(p => `<label class="opc eqPerL" data-k="${p.id}"><input type="checkbox" class="eqPer" value="${p.id}" ${perms.includes(p.id) ? 'checked' : ''}><span>${esc(p.texto.charAt(0).toUpperCase() + p.texto.slice(1))}</span></label>`).join('')}
+    <div class="muted small" style="margin-top:6px" id="eqPerNota">Los permisos aplican igual en todos los negocios que marques.</div>
     <div class="btns"><button class="btn pri pill" onclick="act(this,()=>guardarColab(${x ? 'true' : 'false'}))">${x ? 'Guardar' : 'Invitar'}</button><button class="btn" onclick="cerrarModal()">Cancelar</button></div>`);
+  eqPermsFiltrar();
+}
+/** 3.7.2 · Solo los permisos que tienen los negocios marcados (según su plan y módulos). */
+function eqPermsFiltrar() {
+  const d = S._eq; if (!d) return;
+  const ids = [...document.querySelectorAll('.eqNeg')].filter(c => c.checked).map(c => c.value), negs = d.negocios.filter(n => ids.includes(n.id) && Array.isArray(n.perms));
+  const disp = negs.length ? new Set([].concat(...negs.map(n => n.perms))) : null;
+  document.querySelectorAll('.eqPerL').forEach(l => { const ok = !disp || disp.has(l.dataset.k); l.style.display = ok ? '' : 'none'; if (!ok) l.querySelector('input').checked = false; });
+  const parcial = negs.length > 1 && negs.some(n => n.perms.length < disp.size), nota = $('#eqPerNota');
+  if (nota) nota.textContent = parcial ? 'Algunos permisos solo aplican en los negocios que los tienen en su plan.' : 'Los permisos aplican igual en todos los negocios que marques.';
 }
 async function guardarColab(editar) {
   const r = await api('guardarColaborador', { nombre: $('#eqNom').value, telefono: $('#eqTel').value, negocios: [...document.querySelectorAll('.eqNeg')].filter(c => c.checked).map(c => c.value),
