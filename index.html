@@ -1248,7 +1248,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.15';
+const APP_VER = '3.7.16';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -1583,29 +1583,37 @@ async function apiDe(pb, accion, datos, token, propio, modo) {
   // id de la operación: si se reenvía por la ruta alterna, el servidor no la repite
   const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   const extra = propio ? usoExtra() : {}; // 3.7.15: si la pidió la app sola y lo que este equipo usó de Firebase
-  const cuerpo = JSON.stringify(Object.assign({ accion, datos: datos || {}, token, rid }, modo ? { modo } : {}, propio && S.negActivo && S.user && S.user.rol === 'negocio' ? { neg: S.negActivo } : {}, extra));
-  let alt = false;
-  try { alt = Number(localStorage.getItem('pe_rutaAlt')) > Date.now(); } catch (e) { }
+  const cuerpoObj = Object.assign({ accion, datos: datos || {}, token, rid }, modo ? { modo } : {}, propio && S.negActivo && S.user && S.user.rol === 'negocio' ? { neg: S.negActivo } : {}, extra);
+  const cuerpo = JSON.stringify(cuerpoObj), cuerpoAlt = JSON.stringify(Object.assign({ via: 'cf' }, cuerpoObj)); // 3.7.16: el servidor cuenta lo que pasó por Cloudflare
+  // 3.7.16 · Cloudflare solo cuando hace falta: si Google no responde por la red (no por lentitud del servidor), se usa la ruta alterna
+  // 30 min; si al volver a intentar directo sigue fallando, 1 h y luego 2 h. En cuanto Google responde directo, se olvida.
+  let alt = false, nAlt = 0;
+  try { alt = Number(localStorage.getItem('pe_rutaAlt')) > Date.now(); nAlt = Number(localStorage.getItem('pe_rutaAltN')) || 0; } catch (e) { }
   // 2.86 · con mala señal, la llamada no se queda colgada: a los 15 s (más si es pesada) se corta y se intenta por la otra ruta.
   // No se duplica nada: cada operación lleva su "rid" y el servidor no la repite.
   const limite = cuerpo.length > 60000 ? 90000 : API_LENTAS.has(accion) ? 45000 : 15000;
   const intento = async url => {
     const ctl = 'AbortController' in window ? new AbortController() : null, to = ctl ? setTimeout(() => ctl.abort(), limite) : null;
     try {
-      const r = await fetch(url, Object.assign({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo }, ctl ? { signal: ctl.signal } : {}));
+      const r = await fetch(url, Object.assign({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: url === URL1 ? cuerpo : cuerpoAlt }, ctl ? { signal: ctl.signal } : {}));
       const t = await r.text();
       try { return JSON.parse(t); } catch (e) { const er = new Error('NOJSON'); er.noLlego = true; throw er; }
     } catch (e) { if (e && e.name === 'AbortError') { const er = new Error('LENTO'); er.lento = true; throw er; } throw e; }
     finally { if (to) clearTimeout(to); }
   };
-  const recordar = v => { try { if (v) localStorage.setItem('pe_rutaAlt', Date.now() + 864e5); else localStorage.removeItem('pe_rutaAlt'); } catch (e) { } };
+  const recordar = v => { try {
+    if (v) { localStorage.setItem('pe_rutaAlt', Date.now() + [30, 60, 120][Math.min(nAlt, 2)] * 60e3); localStorage.setItem('pe_rutaAltN', String(nAlt + 1)); }
+    else { localStorage.removeItem('pe_rutaAlt'); localStorage.removeItem('pe_rutaAltN'); }
+  } catch (e) { } };
   let j;
   try {
     j = await intento(alt && ALT ? ALT : URL1);
+    if (!alt && nAlt) recordar(false); // Google volvió a responder directo
   } catch (e1) {
     const msg = (a, b) => a.noLlego && (!b || b.noLlego) ? 'El servidor no respondió bien. Intenta de nuevo.' : (a.lento || (b && b.lento)) ? 'La señal está muy lenta y no hubo respuesta. Intenta de nuevo.' : 'Sin conexión. Revisa tu internet.';
     if (!ALT) throw new Error(msg(e1));
-    try { j = await intento(alt ? URL1 : ALT); recordar(!alt); }
+    // si lo directo falló por lentitud del servidor (no de la red), se reintenta por Cloudflare solo esta vez, sin quedarse ahí
+    try { j = await intento(alt ? URL1 : ALT); if (alt) recordar(false); else if (!e1.lento) recordar(true); }
     catch (e2) { throw new Error(msg(e1, e2)); }
   }
   if (!j.ok) {
@@ -15837,6 +15845,7 @@ function usoHTML(l) {
         ${f('🤖 Automáticas de la app', N(x.auto) + ' · ' + M(x.msAuto || 0), 'Revisiones de respaldo, la señal, al volver a abrir la app')}
         ${f('👆 Pedidas por alguien', N(man) + ' · ' + M(msMan), 'Cobrar, aceptar, guardar, abrir una pantalla')}
         ${f('⏱️ Tareas automáticas del servidor', N(x.tareas) + ' corridas · ' + M(x.msTareas || 0), 'Límite de Google: 90 min al día')}
+        ${f('☁️ Por Cloudflare (ruta alterna)', N(x.cf), 'Llamadas de equipos que no lograron llegar directo a Google · gratis hasta 100,000 al día')}
         <div class="small" style="margin-top:6px"><b>🔥 Firebase</b></div>
         ${f('Escrituras del servidor', N(fb.sfw), 'Menú publicado, señal de pedidos, caja')}
         ${f('Lecturas del servidor', N(fb.sfr))}
