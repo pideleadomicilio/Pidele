@@ -1248,7 +1248,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.14';
+const APP_VER = '3.7.15';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -1543,11 +1543,47 @@ function repintarDeCache() {
   pintar(true, true).then(() => window.scrollTo(0, y));
 }
 /** Llamada al servidor de un municipio (el administrador general consulta también los otros). */
+/* ---------- 3.7.15 · Contador: llamadas automáticas y uso de Firebase de este equipo ----------
+ * conAuto(fn): lo que se pide al servidor dentro de fn (sin esperar) se cuenta como automático (no lo pidió nadie).
+ * FSC: lecturas, escrituras y escuchas de Firebase de este equipo; viajan con la siguiente llamada al servidor. */
+const FSC = { cfr: 0, cfw: 0, cfl: 0 };
+function conAuto(fn) { const a = S._autoCtx; S._autoCtx = true; try { return fn(); } finally { S._autoCtx = a; } }
+function usoExtra() {
+  const o = {}; if (S._autoCtx) o.auto = 1;
+  if (FSC.cfr || FSC.cfw || FSC.cfl) { o.fs = { cfr: FSC.cfr, cfw: FSC.cfw, cfl: FSC.cfl }; FSC.cfr = FSC.cfw = FSC.cfl = 0; }
+  return o;
+}
+(function fsContarRest() { // lecturas directas (catálogo, menús) por la API de Firestore
+  if (!window.fetch || window._fsRest) return; window._fsRest = true; const f0 = window.fetch;
+  window.fetch = function (u, o) { try { const x = String((u && u.url) || u || ''); if (x.indexOf('firestore.googleapis.com') >= 0) { if (/^(post|patch|delete)$/i.test((o && o.method) || 'get') && !/:runQuery|:batchGet/.test(x)) FSC.cfw++; else FSC.cfr++; } } catch (e) { } return f0.apply(this, arguments); };
+})();
+/** Cuenta lo que hace el SDK de Firestore (caja, cocina, monedero): escrituras, lecturas y documentos que llegan por escuchas. */
+function fsContarSdk() {
+  try {
+    if (window._fsSdk || !window.firebase || !firebase.firestore || !firebase.firestore.DocumentReference) return; window._fsSdk = true;
+    const F = firebase.firestore;
+    const envolver = (proto, nom, fn) => { const o = proto && proto[nom]; if (!o || o._c) return; const n = function () { try { fn(this, arguments); } catch (e) { } return o.apply(this, arguments); }; n._c = 1; proto[nom] = n; };
+    const esc1 = () => FSC.cfw++;
+    [F.DocumentReference, F.WriteBatch, F.Transaction].forEach(C => C && ['set', 'update', 'delete'].forEach(m => envolver(C.prototype, m, esc1)));
+    envolver(F.CollectionReference && F.CollectionReference.prototype, 'add', esc1);
+    const cuenta = sn => { try { if (sn.metadata && sn.metadata.fromCache) return; FSC.cfr += sn.docChanges ? Math.max(1, sn.docChanges().length) : 1; } catch (e) { } };
+    const getOrig = (C) => { const o = C && C.prototype.get; if (!o || o._c) return; const n = function () { return o.apply(this, arguments).then(sn => { cuenta(sn); return sn; }); }; n._c = 1; C.prototype.get = n; };
+    getOrig(F.DocumentReference); getOrig(F.Query);
+    const snap = (C) => { const o = C && C.prototype.onSnapshot; if (!o || o._c) return; const n = function (...a) {
+      FSC.cfl++;
+      const i = a.findIndex(x => typeof x === 'function');
+      if (i >= 0) { const f = a[i]; a[i] = function (sn) { cuenta(sn); return f.apply(this, arguments); }; }
+      else if (a[0] && typeof a[0].next === 'function') { const ob = a[0], f = ob.next; a[0] = Object.assign({}, ob, { next: sn => { cuenta(sn); return f.call(ob, sn); } }); }
+      return o.apply(this, a); }; n._c = 1; C.prototype.onSnapshot = n; };
+    snap(F.DocumentReference); snap(F.Query);
+  } catch (e) { console.warn('contador firebase', e); }
+}
 async function apiDe(pb, accion, datos, token, propio, modo) {
   const URL1 = pb.api, ALT = pb.alt;
   // id de la operación: si se reenvía por la ruta alterna, el servidor no la repite
   const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  const cuerpo = JSON.stringify(Object.assign({ accion, datos: datos || {}, token, rid }, modo ? { modo } : {}, propio && S.negActivo && S.user && S.user.rol === 'negocio' ? { neg: S.negActivo } : {}));
+  const extra = propio ? usoExtra() : {}; // 3.7.15: si la pidió la app sola y lo que este equipo usó de Firebase
+  const cuerpo = JSON.stringify(Object.assign({ accion, datos: datos || {}, token, rid }, modo ? { modo } : {}, propio && S.negActivo && S.user && S.user.rol === 'negocio' ? { neg: S.negActivo } : {}, extra));
   let alt = false;
   try { alt = Number(localStorage.getItem('pe_rutaAlt')) > Date.now(); } catch (e) { }
   // 2.86 · con mala señal, la llamada no se queda colgada: a los 15 s (más si es pesada) se corta y se intenta por la otra ruta.
@@ -1793,29 +1829,36 @@ function burbujaApp() {
  * El servidor escribe negocios/{id}/avisos/app cuando cambian los pedidos que esperan respuesta. Este equipo lo escucha
  * (no cuesta llamadas al servidor) y solo cuando cambia pide el detalle; así la burbuja sale aunque esté en Inicio o Tareas,
  * y al prender la tableta o abrir la app sale de inmediato si hay pedidos esperando. */
-const avisoAppVivo = () => typeof PDV !== 'undefined' && !!PDV._avOff && PDV._avNid === (S.negocio || {}).id;
+const avisoAppVivo = () => typeof PDV !== 'undefined' && !!PDV._avOff && PDV._avNid === (S.negocio || {}).id && !PDV._avCache; // 3.7.15: sin conexión con Firebase no cuenta como viva
 async function avisoAppIniciar() {
   let mio = false;
   try {
     const n = S.negocio;
     if (!S.user || !n || rolActual() !== 'negocio' || S.modoCliente || n.estado !== 'activo' || !puedo('pedidos')) { avisoAppParar(); return; }
-    if (avisoAppVivo() || PDV._avIni || Date.now() - (PDV._avFallo || 0) < 30 * 60e3 || !navigator.onLine) return;
+    if ((PDV._avOff && PDV._avNid === n.id) || PDV._avIni || Date.now() - (PDV._avFallo || 0) < 2 * 60e3 || !navigator.onLine) return;
     PDV._avIni = n.id; mio = true;
     await pdvConectar();
     if (!S.negocio || S.negocio.id !== n.id) return;
     avisoAppParar();
     PDV._avNid = n.id; PDV._avFirma = null;
-    PDV._avOff = PDV.db.collection('negocios').doc(n.id).collection('avisos').doc('app').onSnapshot(s => {
+    PDV._avCache = true;
+    PDV._avOff = PDV.db.collection('negocios').doc(n.id).collection('avisos').doc('app').onSnapshot({ includeMetadataChanges: true }, s => {
+      const antes = PDV._avCache; PDV._avCache = !!(s.metadata && s.metadata.fromCache);
+      if (antes && !PDV._avCache && S._sondeoUlt) iniciarSondeo(); // 3.7.15: volvió la conexión con Firebase: se recalcula el sondeo
+      if (PDV._avCache) return; // sin conexión con el servidor de Firebase: no se decide nada con datos viejos
       let d = {}; try { d = s.exists ? JSON.parse(s.data().j || '{}') : {}; } catch (e) { }
-      const f = JSON.stringify([d.nuevos || [], d.pagos || []]); if (f === PDV._avFirma) return;
+      // 3.7.15: la huella "h" cambia con cualquier movimiento de los pedidos activos (estado, repartidor, cambios, cobro)
+      const f = JSON.stringify([d.nuevos || [], d.pagos || [], d.h || '']); if (f === PDV._avFirma) return;
       const primera = PDV._avFirma === null; PDV._avFirma = f;
-      if (primera && !(d.nuevos || []).length && !(d.pagos || []).length) return; // al abrir y sin pendientes: no pregunta nada
-      if (S.vista === 'cocina') { if (!S._cocCargando) { S._cocCargando = true; Promise.resolve(vCocina(null, true)).catch(() => { }).finally(() => { S._cocCargando = false; }); } } // 3.7.14: la cocina se pone al día con la señal
-      else pdvCargarApp(); // 3.7.14: también en la caja (ya no pregunta cada 20 s)
-    }, e => console.warn('aviso app', e));
+      if (primera && (S.vista === 'caja' || S.vista === 'cocina' || (!(d.nuevos || []).length && !(d.pagos || []).length))) return; // al abrir: la pantalla ya cargó lo suyo
+      conAuto(() => {
+        if (S.vista === 'cocina') { if (!S._cocCargando) { S._cocCargando = true; Promise.resolve(vCocina(null, true)).catch(() => { }).finally(() => { S._cocCargando = false; }); } } // la cocina se pone al día con la señal
+        else pdvCargarApp(); // también en la caja y la burbuja
+      });
+    }, e => { console.warn('aviso app', e); avisoAppParar(); PDV._avFallo = Date.now(); iniciarSondeo(); }); // 3.7.15: si falla, vuelve el sondeo de antes
   } catch (e) { console.warn(e); if (mio) PDV._avFallo = Date.now(); } finally { if (mio) PDV._avIni = null; }
 }
-function avisoAppParar() { if (PDV._avOff) { try { PDV._avOff(); } catch (e) { } } PDV._avOff = null; PDV._avNid = null; }
+function avisoAppParar() { if (PDV._avOff) { try { PDV._avOff(); } catch (e) { } } PDV._avOff = null; PDV._avNid = null; PDV._avCache = false; }
 /** Abre el pedido para aceptarlo: en la caja, su ficha; en la cocina, lleva a su tarjeta. */
 function burAbrir(id) {
   S._burMini = true; S._burAbrio = id; burbujaApp();
@@ -3638,6 +3681,7 @@ const SONDEO_MS = { comprador: 60000, negocio: 30000, repartidor: 20000, admin: 
 function intervaloSondeo() {
   // 2.86: tras fallas seguidas (mala señal) se espera el doble cada vez, hasta 2 min; en ahorro de datos, el doble
   const f = Math.min(S._sondeoFallas || 0, 3), base = intervaloSondeo_();
+  if (base === Infinity) return Infinity;
   return Math.min(Math.max(base * Math.pow(2, f) * (ahorro() && base >= 20000 ? 2 : 1), base), Math.max(120000, base));
 }
 /* ---------- 3.7.14 · Menos consultas al servidor ----------
@@ -3671,12 +3715,14 @@ function intervaloSondeo_() {
   if (r === 'comprador' && S.vista === 'pedido' && S._trk && ['EN_CAMINO', 'LISTO', 'PREPARANDO'].includes(S._trk.estado)) return S._trk.muestra ? 4000 : 15000;
   if (S._sim) return 4000;
   if (r === 'negocio' && S.negocio) {
-    // 3.7.14: con la señal viva los pedidos nuevos llegan solos; el sondeo es solo respaldo
-    const vivo = avisoAppVivo(), oculto = document.hidden;
-    if (!negHorarioLab()) return vivo ? 600000 : 300000; // de noche, sin nada abierto: cada 10 min (5 sin señal)
-    if (S.vista === 'cocina') return vivo ? (oculto ? 120000 : 45000) : 10000;
-    if (S.vista === 'caja') return vivo ? (oculto ? 120000 : 60000) : 20000;
-    return vivo ? (oculto ? 180000 : 90000) : SONDEO_MS.negocio;
+    // 3.7.15: con la señal viva todo cambio de los pedidos llega solo; el sondeo es solo respaldo:
+    // cada 10 min en horario laboral y nada de noche. Sin señal, como antes (y de noche sin nada abierto, cada 30 min).
+    const vivo = avisoAppVivo(), lab = negHorarioLab();
+    if (vivo) return lab ? 600000 : Infinity;
+    if (!lab) return 1800000;
+    if (S.vista === 'cocina') return 10000;
+    if (S.vista === 'caja') return 20000;
+    return SONDEO_MS.negocio;
   }
   if (S.vista === 'cocina') return 10000; // la cocina ve los pedidos nuevos más rápido
   if (S.vista === 'caja') return 20000; // 2.91: y la caja, para la burbuja de pedidos de la app
@@ -3685,10 +3731,13 @@ function intervaloSondeo_() {
 function iniciarSondeo() {
   clearTimeout(S._sondeo);
   const gen = S._genSondeo = (S._genSondeo || 0) + 1; // evita dos ciclos a la vez si se reinicia
+  // 3.7.15: el reloj revisa cada minuto (sin llamar) si ya toca preguntar; así el intervalo se ajusta solo al cambiar
+  // de pantalla, de horario o si la señal de Firebase se cae o regresa
   const ciclo = async () => {
     if (gen !== S._genSondeo) return;
-    await sondear();
-    if (S.token && gen === S._genSondeo) S._sondeo = setTimeout(ciclo, intervaloSondeo());
+    const iv = intervaloSondeo();
+    if (iv !== Infinity && Date.now() - (S._sondeoUlt || 0) >= iv - 1000) await conAuto(() => sondear());
+    if (S.token && gen === S._genSondeo) S._sondeo = setTimeout(ciclo, Math.min(iv === Infinity ? 60000 : iv, 60000));
   };
   ciclo();
 }
@@ -3696,7 +3745,7 @@ async function sondear(forzar) {
   if (!S.token || !S.user || (document.hidden && S.user.rol === 'comprador' && !forzar)) return;
   if (!navigator.onLine && !forzar) return; // 2.86: sin internet no se intenta (se retoma solo al volver la señal)
   if (S._sondeando) return;
-  S._sondeando = true;
+  S._sondeando = true; S._sondeoUlt = Date.now();
   try {
     const d = await api('sondeo', rolActual() === 'repartidor' && S.pos ? S.pos : {});
     const cambio = S.firma && d.firma !== S.firma;
@@ -3718,14 +3767,14 @@ async function sondear(forzar) {
     // en el seguimiento se repinta en cada consulta (mueve al repartidor); en las demás, al haber cambios
     // (2.86: el repaso periódico es cada 8 consultas y nunca en ahorro de datos)
     const cada = S.vista === 'pedido' ? 1 : ahorro() ? 1e9 : 8;
-    if (S.auto && !$('#modal').classList.contains('on') && (cambio || forzar || S.ticks % cada === 0)) pintar(true);
+    if (S.auto && !$('#modal').classList.contains('on') && (cambio || forzar || S.ticks % cada === 0)) conAuto(() => pintar(true));
     if (S.chat && forzar) cargarChat();
-    if (S.vista === 'caja' && (cambio || forzar || masNuevos) && typeof pdvCargarApp === 'function') pdvCargarApp(); // 2.67.1: los pedidos de la app llegan a la caja
+    if (S.vista === 'caja' && (cambio || forzar || masNuevos) && typeof pdvCargarApp === 'function') conAuto(() => pdvCargarApp()); // 2.67.1: los pedidos de la app llegan a la caja
   } catch (e) { S._sondeoFallas = (S._sondeoFallas || 0) + 1; } finally { S._sondeando = false; }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token) sondear(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token) conAuto(() => sondear()); });
 // 2.86: regresó la señal: se consulta de inmediato y la pantalla se pone al día
-window.addEventListener('online', () => { S._sondeoFallas = 0; if (S.token) { sondear(true); } });
+window.addEventListener('online', () => { S._sondeoFallas = 0; if (S.token) { conAuto(() => sondear(true)); } });
 
 function iniciarGPS() {
   if (!navigator.geolocation || S._gps) return;
@@ -4069,7 +4118,7 @@ async function pdvConectar() {
   await pdvCargarSdk();
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
   if (!PDV.db) {
-    PDV.db = firebase.firestore();
+    fsContarSdk(); PDV.db = firebase.firestore();
     try { await PDV.db.enablePersistence({ synchronizeTabs: true }); } catch (e) { /* otra pestaña ya la tiene o el navegador no la permite */ }
   }
   const au = firebase.auth();
@@ -7969,13 +8018,13 @@ async function pdvCargarApp() {
 /** 2.62 · Mantener al día los pedidos de la app mientras se ve Mesas y pedidos. */
 function pdvAppAsegurar(max) {
   // 3.7.14: con la señal viva basta cada 2 min (los pedidos nuevos y pagos llegan solos); fuera de horario, cada 10 min
-  const lim = avisoAppVivo() ? (negHorarioLab() ? 120000 : 600000) : (max || 20000);
+  const lim = avisoAppVivo() ? 600000 : (max || 20000); // 3.7.15: con la señal, todo cambio llega solo
   if (PDV.app && Date.now() - PDV.app.t < lim) return;
   if (PDV._appCargando) return;
-  PDV._appCargando = true; pdvCargarApp().finally(() => { PDV._appCargando = false; });
+  PDV._appCargando = true; conAuto(() => pdvCargarApp()).finally(() => { PDV._appCargando = false; });
 }
 function pdvVistaHoy() {
-  if (!PDV.app || Date.now() - PDV.app.t > (avisoAppVivo() ? 120000 : 60000)) { if (!PDV._appCargando) { PDV._appCargando = true; pdvCargarApp().finally(() => { PDV._appCargando = false; }); } }
+  if (!PDV.app || Date.now() - PDV.app.t > (avisoAppVivo() ? 600000 : 60000)) { if (!PDV._appCargando) { PDV._appCargando = true; conAuto(() => pdvCargarApp()).finally(() => { PDV._appCargando = false; }); } }
   const hoy = pdvDiaTrabajo(), dir = PDV.ventasDia.filter(v => v.origen !== 'cuenta' && v.estado !== 'cancelada'), pagos = PDV.pagosDia.filter(p => !p.anulado);
   const cobradoTurno = id => pdvR(dir.filter(v => v.cajaId === id).reduce((s, v) => s + v.total, 0) + pagos.filter(p => p.cajaVenta === id).reduce((s, p) => s + p.monto, 0));
   const abiertasTurno = id => PDV.cuentas.filter(c => c.cajaId === id);
@@ -12511,7 +12560,7 @@ async function nominaCargosPend() {
   for (const o of l) { try { await api('adelCargo', o); } catch (e) { if (!/código|Código/.test(e.message || '')) quedan.push(o); } } // 3.2.1: los viejos sin código ya no se mandan
   try { localStorage.setItem('pe_nomCargos', JSON.stringify(quedan)); } catch (e) { }
 }
-setInterval(() => { if (S.token) nominaCargosPend(); }, 120000);
+setInterval(() => { if (S.token) conAuto(() => nominaCargosPend()); }, 120000);
 /* colaborador: pedir un adelanto desde su app */
 function adelTarjeta(x) {
   const a = x.adel; if (!a) return '';
@@ -12746,7 +12795,7 @@ function adelBurCambiar(id) {
     ${adelOrigenHTML(a.origen)}
     <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>adelReprogOk('${id}','${a.negocioId}'))">Guardar</button></div>`);
 }
-setInterval(() => { try { if (S.token) { adelRevisar(); if (S.vista === 'caja') adelCajaCargar(); avisoAppIniciar(); } } catch (e) { } }, 60000);
+setInterval(() => { try { if (S.token) conAuto(() => { adelRevisar(); if (S.vista === 'caja') adelCajaCargar(); avisoAppIniciar(); }); } catch (e) { } }, 60000);
 setTimeout(() => { try { if (S.token) avisoAppIniciar(); } catch (e) { } }, 4000); // 3.7.4: al abrir la app
 async function adelBorrarOk(id) { PDV.per.datos = await api('adelBorrar', { negocioId: S.negocio.id, id }); toast('Adelanto quitado'); pintarCaja(); }
 function consumoCampos() {
@@ -13264,7 +13313,7 @@ async function vMonedero() {
 async function monRefrescar(tel, c) {
   await pdvCargarSdk();
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-  if (!PDV.db) { PDV.db = firebase.firestore(); try { await PDV.db.enablePersistence({ synchronizeTabs: true }); } catch (e) { } }
+  if (!PDV.db) { fsContarSdk(); PDV.db = firebase.firestore(); try { await PDV.db.enablePersistence({ synchronizeTabs: true }); } catch (e) { } }
   const au = firebase.auth();
   await new Promise(ok => { const off = au.onAuthStateChanged(() => { off(); ok(); }); });
   let grupos = c && c.uid === S.user.id && c.tel === tel && Date.now() - (c.tg || 0) < 6 * 3600e3 ? c.grupos : null, ok = false;
@@ -14545,7 +14594,7 @@ async function tabCaja(ids) {
   try {
     await pdvCargarSdk();
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-    if (!PDV.db) { PDV.db = firebase.firestore(); try { await PDV.db.enablePersistence({ synchronizeTabs: true }); } catch (e) { } }
+    if (!PDV.db) { fsContarSdk(); PDV.db = firebase.firestore(); try { await PDV.db.enablePersistence({ synchronizeTabs: true }); } catch (e) { } }
     const au = firebase.auth();
     await new Promise(ok => { const off = au.onAuthStateChanged(() => { off(); ok(); }); });
     const negs = async () => { try { return ((await au.currentUser.getIdTokenResult()).claims || {}).negs || {}; } catch (e) { return {}; } };
@@ -15549,7 +15598,7 @@ async function enviarCiudadNueva(tipo) {
 async function dirAdminDb() {
   await pdvCargarSdk();
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-  if (!PDV.db) { PDV.db = firebase.firestore(); try { await PDV.db.enablePersistence({ synchronizeTabs: true }); } catch (e) { } }
+  if (!PDV.db) { fsContarSdk(); PDV.db = firebase.firestore(); try { await PDV.db.enablePersistence({ synchronizeTabs: true }); } catch (e) { } }
   const au = firebase.auth();
   await new Promise(ok => { const off = au.onAuthStateChanged(() => { off(); ok(); }); });
   let adm = false;
@@ -15774,11 +15823,32 @@ function saludDetalle() {
 /** 3.7.1 · Contador de llamadas al servidor (por día, negocio y acción). */
 function usoHTML(l) {
   if (!l || !l.length) return '<div class="card"><b>📊 Llamadas al servidor</b><div class="small muted">Empieza a contar con esta versión; en unos minutos aparecen los primeros números.</div></div>';
-  const f = (t, v) => `<div class="tot"><span>${t}</span><b>${v}</b></div>`, dTxt = d => asisDiaTxt(d) + '/' + d.slice(5, 7);
-  return `<div class="card"><b>📊 Llamadas al servidor</b><div class="small muted">Cada vez que la app le pide algo al servidor. Las automáticas son las revisiones cada 5 min. Hoy va contando.</div>
-    ${l.map((x, i) => `<details ${i === 0 ? 'open' : ''} style="margin-top:8px"><summary><b>${i === 0 && x.dia === pdvHoy() ? 'Hoy' : dTxt(x.dia)}</b> · ${x.total.toLocaleString('es-MX')} llamadas + ${x.tareas} automáticas</summary>
-      <div class="small" style="margin-top:4px"><b>Por negocio</b></div>${x.negocios.map(g => f(esc(g.nombre), g.n.toLocaleString('es-MX'))).join('')}
-      <div class="small" style="margin-top:6px"><b>Lo que más se pide</b></div>${x.acciones.slice(0, 12).map(a => f(esc(a.k), a.n.toLocaleString('es-MX'))).join('')}</details>`).join('')}</div>`;
+  const N = v => Math.round(v || 0).toLocaleString('es-MX'), M = ms => (ms / 60000 >= 10 ? Math.round(ms / 60000) : (Math.round(ms / 6000) / 10)).toLocaleString('es-MX') + ' min';
+  const f = (t, v, sub) => `<div class="tot"><span>${t}${sub ? `<br><small class="muted">${sub}</small>` : ''}</span><b style="white-space:nowrap;padding-left:8px">${v}</b></div>`, dTxt = d => asisDiaTxt(d) + '/' + d.slice(5, 7);
+  const tkNom = { pedidos: 'Pedidos (tiempos y cancelaciones)', catalogo: 'Menú publicado', cashback: 'Monedero', ofertas: 'Ofertas a repartidores', operacion: 'Avisos de operación', asistencia: 'Avisos de asistencia', surtido: 'Pedidos internos', inventario: 'Inventario', prep: 'Preparaciones', avisos: 'Notificaciones', archivo: 'Archivo nocturno', caducidades: 'Caducidades', adminCiudad: 'Revisión de la ciudad', adelAvisos: 'Adelantos' };
+  return `<div class="card"><b>📊 Uso del servidor y de Firebase</b><div class="small muted">Apps Script es el servidor (la hoja): cada llamada y cada tarea gasta minutos. Las automáticas son las que la app o el servidor hacen solos, sin que nadie toque nada. Hoy va contando.</div>
+    ${l.map((x, i) => {
+      const fb = x.fb || {}, man = Math.max(0, x.total - (x.auto || 0)), msMan = Math.max(0, (x.msLlamadas || 0) - (x.msAuto || 0));
+      const accs = x.acciones.map(a => ({ k: a.k, n: a.n, ms: (x.ms || {})[a.k] || 0, au: (x.ax || {})[a.k] || 0 })).sort((a, b) => b.ms - a.ms || b.n - a.n);
+      const tk = Object.keys(x.tk || {}).map(k => ({ k, ms: x.tk[k] })).sort((a, b) => b.ms - a.ms);
+      const tiene = x.msLlamadas != null;
+      return `<details ${i === 0 ? 'open' : ''} style="margin-top:8px"><summary><b>${i === 0 && x.dia === pdvHoy() ? 'Hoy' : dTxt(x.dia)}</b> · ${N(x.total)} llamadas${tiene ? ' · ' + M((x.msLlamadas || 0) + (x.msTareas || 0)) + ' de Apps Script' : ''}</summary>
+      ${tiene ? `<div class="small" style="margin-top:6px"><b>⚙️ Apps Script</b></div>
+        ${f('🤖 Automáticas de la app', N(x.auto) + ' · ' + M(x.msAuto || 0), 'Revisiones de respaldo, la señal, al volver a abrir la app')}
+        ${f('👆 Pedidas por alguien', N(man) + ' · ' + M(msMan), 'Cobrar, aceptar, guardar, abrir una pantalla')}
+        ${f('⏱️ Tareas automáticas del servidor', N(x.tareas) + ' corridas · ' + M(x.msTareas || 0), 'Límite de Google: 90 min al día')}
+        <div class="small" style="margin-top:6px"><b>🔥 Firebase</b></div>
+        ${f('Escrituras del servidor', N(fb.sfw), 'Menú publicado, señal de pedidos, caja')}
+        ${f('Lecturas del servidor', N(fb.sfr))}
+        ${f('Notificaciones enviadas', N(fb.sfp))}
+        ${f('Lecturas de la app', N(fb.cfr), 'Gratis hasta 50,000 al día')}
+        ${f('Escrituras de la app', N(fb.cfw), 'Gratis hasta 20,000 al día')}
+        ${f('Escuchas abiertas', N(fb.cfl), 'Conexiones en vivo (caja, cocina, señal)')}
+        ${f('Llamadas externas del servidor', N(fb.suf), 'Firebase, avisos, Mercado Pago · límite de Google: 20,000 al día (100,000 con Workspace)')}` : ''}
+      <div class="small" style="margin-top:6px"><b>Por negocio</b></div>${x.negocios.map(g => f(esc(g.nombre), N(g.n))).join('')}
+      <div class="small" style="margin-top:6px"><b>En qué se usa${tiene ? ' (por tiempo)' : ''}</b></div>${accs.slice(0, 12).map(a => f(esc(a.k) + (a.au ? ` <span class="muted small">🤖 ${a.au === a.n ? 'todas' : N(a.au)}</span>` : ''), N(a.n) + (a.ms ? ' · ' + M(a.ms) : ''))).join('')}
+      ${tk.length ? `<div class="small" style="margin-top:6px"><b>Tareas automáticas</b></div>${tk.slice(0, 10).map(t => f(esc(tkNom[t.k] || t.k), M(t.ms))).join('')}` : ''}</details>`;
+    }).join('')}</div>`;
 }
 /** 2.47.2: mínimo para abrir una ciudad. */
 const CIUDAD_MIN = { negocios: 2, repartidores: 4 };
@@ -17756,7 +17826,7 @@ async function monSaldoApp(gid, fresco) {
       const tel = monTel(S.user.telefono);
       await pdvCargarSdk();
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-      if (!PDV.db) { PDV.db = firebase.firestore(); try { await PDV.db.enablePersistence({ synchronizeTabs: true }); } catch (e) { } }
+      if (!PDV.db) { fsContarSdk(); PDV.db = firebase.firestore(); try { await PDV.db.enablePersistence({ synchronizeTabs: true }); } catch (e) { } }
       if (!S._monK || Date.now() - S._monK.t > 50 * 60e3) { const k = await api('monederoLlave'); S._monK = { k, t: Date.now() }; if (k.telVerificado !== false) await firebase.auth().signInWithCustomToken(k.token); }
       if (S._monK.k.telVerificado === false) r = { activo: true, sinVerif: true, saldo: 0 };
       else {
