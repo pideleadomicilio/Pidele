@@ -826,6 +826,8 @@ input.i,select.i,textarea.i{min-width:0;max-width:100%}
 .burBola.chica .burN{min-width:28px;height:28px;font-size:14px;top:-8px;right:4px}
 .burPill{position:relative;margin-right:-62px;background:#fff;border:3px solid #ff7a00;border-radius:60px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 78px 12px 24px;max-width:min(520px,calc(100vw - 150px));color:#222;z-index:2}
 .burPill .t1{font-weight:900;font-size:18px;color:#e0410a}
+.revTabla{display:flex;flex-direction:column}.revFila{display:grid;grid-template-columns:90px 1fr;gap:4px 8px;padding:8px 0;border-top:1px solid var(--ln);align-items:center}.revQ small{display:block;color:var(--mut,#777)}.revB{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+@media(min-width:700px){.revFila{grid-template-columns:120px 1fr auto}.revB{grid-column:auto}}
 .burPill.pagado{border-color:#1b9a4a;background:#effaf2}.burPill.pagado .t1{color:#1b7a3a}
 .burPill .t2{font-size:14.5px;margin-top:2px;line-height:1.35}
 .burPill .bs{display:flex;align-items:center;gap:10px;margin-top:8px}
@@ -851,7 +853,7 @@ input.i,select.i,textarea.i{min-width:0;max-width:100%}
 .perP{display:flex;gap:10px;align-items:center}.perNom{cursor:pointer;font-size:16px}.perNom:hover{text-decoration:underline}
 .perFecha{max-width:170px;min-width:150px}
 .perOpt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px;border:2px solid var(--ln);border-radius:16px;margin-bottom:8px;background:#fff;font:inherit;color:var(--tx);cursor:pointer}
-.perOpt:disabled{opacity:.5;cursor:default}.perOpt:not(:disabled):active{border-color:var(--pri)}
+.perOpt:disabled{opacity:.5;cursor:default}.perOpt.on{border-color:var(--pri);background:var(--pri-s,#eef6ee)}.perOpt small{display:block;font-weight:400;color:var(--mut,#777)}.perOpt:not(:disabled):active{border-color:var(--pri)}
 .perOpt .num{font-weight:900;color:#a29b8b;width:14px;flex:none}.perOpt .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:23px;flex:none}
 .perOpt b{display:block;font-size:16.5px}.perOpt small{display:block;font-size:13.5px;color:var(--tx2);line-height:1.3;margin-top:1px}
 .perMas summary{cursor:pointer;font-weight:800;color:var(--pri);padding:6px 0}
@@ -1246,7 +1248,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.12';
+const APP_VER = '3.7.13';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -11523,7 +11525,7 @@ function asisVistaNomina(d) {
     ${(d.personas || []).some(p => p.yaPagado && p.yaPagado.length) ? `<div class="aviso warn small">⚠️ Ya se pagaron días de estas fechas a: ${d.personas.filter(p => p.yaPagado && p.yaPagado.length).map(p => esc(p.nombre.split(' ')[0]) + ' (' + p.yaPagado.map(y => asisDiaTxt(y.desde) + ' al ' + asisDiaTxt(y.hasta)).join(', ') + ')').join(' · ')}. No se les puede volver a pagar.</div>` : ''}`;
   const l = d.personas, tot = pdvR(l.reduce((s, p) => s + p.total, 0)), pend = l.filter(p => !p.pagado);
   const tabs = `<div class="pdvTipo" style="margin:0 0 8px">${[['tablero', '📋 Tablero por día'], ['lista', '📄 Resumen']].map(([k, t]) => `<button class="${vista === k ? 'on' : ''}" onclick="if('${k}'==='lista'&&!nomLoteSalir())return;PDV.per.nomVista='${k}';pintarCaja()">${t}</button>`).join('')}</div>`;
-  if (vista === 'tablero' && l.length) return sel + tabs + tabDeudasHTML(d.deudas) + nomTablero(d);
+  if (vista === 'tablero' && l.length) return sel + tabs + tabDeudasHTML(d.deudas) + nomTablero(d) + nomRevisarHTML(d);
   return sel + tabs + tabDeudasHTML(d.deudas) + `<div class="muted small">${asisDiaTxt(d.desde)} al ${asisDiaTxt(d.hasta)} · ${d.dias} días · sueldo diario = sueldo ÷ ${d.dias}${d.abierto ? ' · <b>el periodo aún no termina</b>' : ''}</div>
     ${!l.length ? `<div class="vacio"><span class="big">💵</span>Nadie cobra ${d.periodo === 'semanal' ? 'por semana' : 'por quincena'}.</div>` : `
     ${!metasVisibles() && l.some(p => p.incentivos) ? '<div class="aviso info small" style="margin-top:8px">🎯 Los bonos se calculan pero son <b>no visibles al personal</b>. Actívalo en 🎯 Bonos y metas cuando estés seguro.</div>' : ''}
@@ -11531,7 +11533,80 @@ function asisVistaNomina(d) {
       ${l.map(p => `<div class="nomFila" onclick="asisDetalleNom('${p.usuarioId}')"><span>${esc(p.nombre)}${p.pagado ? ' <small class="t-ok">✓ pagado</small>' : ''}${p.sinDecidir ? ' <small style="color:var(--err)">' + p.sinDecidir + ' sin decidir</small>' : ''}${p.doblesPend ? ' <small style="color:var(--err)">' + p.doblesPend + ' turno doble por decidir</small>' : ''}</span><span>${p.trabajados}</span><span>${p.bonos ? money(p.bonos) : '—'}</span><span>${p.descuento ? '−' + money(p.descuento) : '—'}</span><b>${money(p.total)}</b></div>`).join('')}
       <div class="nomFila tot"><span>Total</span><span>${l.reduce((s, p) => s + p.trabajados, 0)}</span><span>${(b => b ? money(b) : '—')(pdvR(l.reduce((s, p) => s + (p.bonos || 0), 0)))}</span><span>${(b => b ? '−' + money(b) : '—')(pdvR(l.reduce((s, p) => s + p.descuento, 0)))}</span><b>${money(tot)}</b></div></div></div>
     ${pend.length ? `<div class="btns"><button class="btn pri pill full" onclick="asisPagar()">Pagar a ${pend.length} ${pend.length === 1 ? 'persona' : 'personas'} · ${money(pdvR(pend.reduce((s, p) => s + p.total, 0)))}</button></div>` : ''}
-    <div class="btns"><button class="btn pill" onclick="asisCsvNom()">⬇️ Descargar en Excel</button></div>`}`;
+    <div class="btns"><button class="btn pill" onclick="asisCsvNom()">⬇️ Descargar en Excel</button></div>`}${nomRevisarHTML(d)}`;
+}
+/* ---------- 3.7.13 · Lo que no cuadra en el periodo, y decisiones a la medida ---------- */
+const REV_ICO = { posible: '🔁', doble: '🔁', sin_decidir: '❓', falta: '❌', sin_salida: '🚪' };
+function nomRevisarHTML(d) {
+  if (!d || !d.personas) return '';
+  const L = []; d.personas.forEach(p => (p.revisar || []).forEach(r => L.push(Object.assign({ uid: p.usuarioId, nombre: p.nombre }, r))));
+  L.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.nombre.localeCompare(b.nombre));
+  const bt = r => r.tipo === 'posible' ? `<button class="btn sm pri" onclick="nomDobleModal('${r.uid}','${r.fecha}',true)">🔁 Es turno doble</button><button class="btn sm" onclick="act(this,()=>nomAccion('asisDobleAjustar',{usuarioId:'${r.uid}',fecha:'${r.fecha}',accion:'revisado'}))">No es doble</button>`
+    : r.tipo === 'doble' ? `<button class="btn sm pri" onclick="nomDobleModal('${r.uid}','${r.fecha}')">Decidir</button>`
+    : r.tipo === 'sin_salida' ? `<button class="btn sm" onclick="nomCelda('${r.uid}','${r.fecha}')">Capturar salida</button>`
+    : `<button class="btn sm pri" onclick="nomAjusteModal('${r.uid}','${r.fecha}')">⚙️ Decidir</button>`;
+  return `<div class="card" style="margin-top:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><b>⚠️ Lo que no cuadra</b><button class="btn sm" onclick="nomMarcarDobleElegir()">➕ Marcar un turno doble</button></div>
+    <div class="small muted" style="margin:2px 0 8px">Días que parecen turno doble, faltas, días sin registro y salidas sin checar. Decide aquí; la nómina se recalcula sola.</div>
+    ${L.length ? `<div class="revTabla">${L.map(r => `<div class="revFila"><span class="revQ"><b>${esc(r.nombre.split(' ')[0])}</b><small>${asisDiaTxt(r.fecha)}</small></span><span class="revT">${REV_ICO[r.tipo] || '•'} ${esc(r.txt)}</span><span class="revB">${bt(r)}</span></div>`).join('')}</div>` : '<div class="aviso ok small">✅ Todo cuadra en este periodo.</div>'}</div>`;
+}
+function nomMarcarDobleElegir() {
+  const d = PDV.per.datos, hoy = pdvHoy();
+  modal(`<div class="row between"><h2 style="margin:0">🔁 Marcar turno doble</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <label class="f">¿Quién?</label><select class="i" id="mdU">${d.personas.map(p => `<option value="${p.usuarioId}">${esc(p.nombre)}</option>`).join('')}</select>
+    <label class="f">¿Qué día?</label><input class="i" type="date" id="mdF" min="${d.desde}" max="${d.hasta < hoy ? d.hasta : hoy}" value="${d.hasta < hoy ? d.hasta : hoy}">
+    <div class="btns"><button class="btn pri pill full" onclick="const u=$('#mdU').value,f=$('#mdF').value;if(!f){toast('Elige el día','err');return}nomDobleModal(u,f,true)">Siguiente</button></div>`);
+}
+/** Turno doble a la medida: marcarlo, sus horas y cómo se paga (o que no es doble). */
+function nomDobleModal(uid, f, marcar) {
+  const d = PDV.per.datos, p = d.personas.find(x => x.usuarioId === uid), x = p && p.detalle.find(y => y.fecha === f); if (!x) return;
+  const trab = x.entrada && x.salida ? Math.round((x.salida - x.entrada) / 360000) / 10 : 0, seg = x.ent2 && x.sal2 ? Math.round((x.sal2 - x.ent2) / 360000) / 10 : 0;
+  const jm = h => { const m = t => +t.split(':')[0] * 60 + +t.split(':')[1]; let r = m(h.s) - m(h.e); if (r <= 0) r += 1440; return r; };
+  const hSug = x.dobleMinAj ? x.dobleMinAj / 60 : seg || (trab ? (x.horario ? Math.max(0, Math.round((trab - jm(x.horario) / 60) * 10) / 10) : trab) : '');
+  S._nd = { uid, f, marcar: marcar && !x.doble, pago: x.dobleEstado === 'decidido' ? x.doblePago : '' };
+  const op = (k, t, sub) => `<button class="perOpt${S._nd.pago === k ? ' on' : ''}" onclick="S._nd.pago='${k}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this));$('#ndFF').style.display='${k}'==='falta_pasada'?'':'none'"><b>${t}</b><small>${sub}</small></button>`;
+  modal(`<div class="row between"><h2 style="margin:0">🔁 ${esc(p.nombre.split(' ')[0])} · ${asisDiaTxt(f)}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted small">${x.entrada ? 'Entró ' + asisHora(x.entrada) + (x.salida ? ', salió ' + asisHora(x.salida) + ' (' + trab + ' h)' : '') : 'Sin entrada registrada'}${x.ent2 ? ' · 2º turno ' + asisHora(x.ent2) + (x.sal2 ? '–' + asisHora(x.sal2) : '') : ''}${x.horario ? ' · su turno ' + x.horario.e + '–' + x.horario.s : ' · era su descanso'}</div>
+    ${x.dobleEstado === 'decidido' ? '<div class="aviso info small" style="margin-top:6px">Ya estaba decidido; si eliges otra opción, se cambia (y se deshace lo anterior).</div>' : ''}
+    <label class="f">Horas del turno doble <span class="small muted">· para pagarlo como horas extra</span></label><input class="i pdvNum" id="ndH" inputmode="decimal" value="${hSug || ''}" placeholder="Ej. 6">
+    <label class="f">¿Cómo se paga?</label>
+    <div class="perOpts">${op('dia', '📅 Día extra', 'Se le paga un día más')}${op('horas', '⏱️ Horas extra', 'Las horas de arriba, a su pago por hora')}${op('falta_futura', '🎟️ Día a favor', 'Lo descansa después, pagado')}
+      ${op('falta_pasada', '🔄 Repone un día', 'Cubre una falta (pasada o futura): no se descuenta ni quita el bono')}${op('nada', '🤝 No se paga extra', 'Lo acordaron así')}</div>
+    <div id="ndFF" style="${S._nd.pago === 'falta_pasada' ? '' : 'display:none'}"><label class="f">¿Qué día repone?</label><input class="i" type="date" id="ndF" value="${x.doblePago === 'falta_pasada' ? x.dobleRef || '' : ''}"></div>
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,nomDobleOk)">Guardar</button>
+      ${x.doble ? `<button class="btn pill" onclick="act(this,()=>nomAccion('asisDobleAjustar',{usuarioId:'${uid}',fecha:'${f}',accion:'quitar'}))">No es turno doble</button>` : ''}</div>`);
+}
+async function nomDobleOk() {
+  const N = S._nd; if (!N.pago) throw new Error('Elige cómo se paga');
+  const o = { usuarioId: N.uid, fecha: N.f, accion: N.marcar ? 'marcar' : 'decidir', pago: N.pago, horas: $('#ndH').value };
+  if (N.pago === 'falta_pasada') { o.faltaFecha = $('#ndF').value; if (!o.faltaFecha) throw new Error('Elige el día que repone'); }
+  if (N.pago === 'horas' && !(Number(o.horas) > 0)) throw new Error('Escribe las horas del turno doble');
+  await nomAccion('asisDobleAjustar', o);
+}
+/** Un día a la medida: cómo cuenta, si se descuenta, si afecta el bono, o cubrirlo con un turno doble. */
+async function nomAjusteModal(uid, f) {
+  const d = PDV.per.datos, p = d.personas.find(x => x.usuarioId === uid), x = p && p.detalle.find(y => y.fecha === f); if (!x) return;
+  const D = await api('asisDoblesDe', { negocioId: S.negocio.id, usuarioId: uid });
+  const dob = (D.dobles || []).filter(z => z.fecha !== f && !(z.pago === 'falta_pasada' && z.ref !== f) && !['dia', 'horas'].includes(z.pago) || (z.pago === 'falta_pasada' && z.ref === f));
+  const [, tt] = NT_EST[x.estado] || ['', x.estado];
+  const sel = (id, v, l) => `<select class="i" id="${id}">${l.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const cuentas = [['', 'Dejarlo como está (' + tt + ')'], ['presente', '✅ Trabajó normal'], ['falta', '❌ Falta'], ['permiso_goce', '📝 Permiso con goce'], ['permiso_sin', '📝 Permiso sin goce'], ['vacaciones', '🏖️ Vacaciones de sus días'], ['vacaciones_adel', '🏖️ Vacaciones anticipadas'], ['descanso', '– Descanso']]
+    .concat(p.diasFavor > 0 ? [['compensado', '🎟️ Usar un día a favor (tiene ' + p.diasFavor + ')']] : []).concat(dob.length ? [['cubierto', '🔁 Lo cubre un turno doble']] : []);
+  modal(`<div class="row between"><h2 style="margin:0">⚙️ ${esc(p.nombre.split(' ')[0])} · ${asisDiaTxt(f)}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted small">Hoy cuenta como <b>${esc(tt)}</b>${x.entrada ? ' · entró ' + asisHora(x.entrada) : ''}. Ajusta lo que necesites.</div>
+    <label class="f">¿Cómo cuenta este día?</label><select class="i" id="ajC" onchange="$('#ajDW').style.display=this.value==='cubierto'?'':'none'">${cuentas.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+    <div id="ajDW" style="display:none"><label class="f">¿Cuál turno doble lo cubre?</label>${sel('ajD', '', dob.map(z => [z.fecha, '🔁 ' + asisDiaTxt(z.fecha) + (z.estado === 'decidido' ? ' (ya decidido: se cambia)' : ' (por decidir)')]))}
+      <div class="small muted">No se descuenta ni le quita el bono de puntualidad.</div></div>
+    <label class="f">¿Se descuenta del sueldo?</label>${sel('ajDe', x.ajDesc || '', [['', 'Automático (según cómo cuenta)'], ['no', 'No se descuenta'], ['si', 'Sí se descuenta']])}
+    <label class="f">¿Afecta su bono de puntualidad?</label>${sel('ajBo', x.ajBono || '', [['', 'Automático (según cómo cuenta)'], ['no', 'No le afecta'], ['si', 'Sí le quita el bono']])}
+    <label class="f">Nota (opcional)</label><input class="i" id="ajN" maxlength="140" value="${esc(x.nota || '')}">
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,nomAjusteOk)">Guardar</button></div>`);
+  S._aj = { uid, f };
+}
+async function nomAjusteOk() {
+  const A = S._aj, c = $('#ajC').value, o = { usuarioId: A.uid, fecha: A.f, desc: $('#ajDe').value, bono: $('#ajBo').value, nota: $('#ajN').value.trim() };
+  if (c === 'vacaciones_adel') Object.assign(o, { cuenta: 'vacaciones', adelanto: true }); else if (c) o.cuenta = c;
+  if (c === 'cubierto') { o.dobleFecha = $('#ajD').value; if (!o.dobleFecha) throw new Error('Elige el turno doble'); }
+  await nomAccion('asisAjustar', o);
 }
 /* ---------- 2.88 · Tablero de nómina: personas × días, ventas por turno y totales con desglose ---------- */
 const NT_EST = { presente: ['ok', 'A tiempo'], retardo: ['tarde', 'Retardo'], descanso: ['desc', 'Descanso'], vacaciones: ['perm', 'Vacaciones'], permiso_goce: ['perm', 'Permiso con goce'], compensado: ['perm', 'Día a favor'], feriado: ['perm', 'Feriado (descanso pagado)'], cambio: ['perm', 'Lo cubrieron (cambio de turno)'],
@@ -11564,7 +11639,8 @@ function nomTablero(d) {
     const [cl, tt] = NT_EST[x.estado] || ['fut', x.estado];
     const c = x.justif ? 'just' : cl, ts = ntTurnos(x).map(ntLetra).join('');
     const trabFer = x.feriado && (x.estado === 'presente' || x.estado === 'retardo');
-    const sub = (ntPorConfirmar(x) ? '❓ ' : '') + (trabFer ? (x.ferNo ? '🎉✕ ' : '🎉 ') : '') + (x.medio ? '½ día' : x.sinBono ? 'sin bono' : x.entrada && !x.turnoBono && (x.estado === 'presente' || x.estado === 'retardo') && ntMinTrab(x) < 420 && x.fecha < pdvHoy() ? '<7h' : x.estado === 'retardo' ? Math.round(x.minRetardo) + "'" : x.justif ? '✓' : (x.estado === 'sin_decidir' ? '?' : x.estado === 'feriado' ? '🎉' : ''));
+    const rv = (p.revisar || []).find(r => r.fecha === x.fecha && (r.tipo === 'posible' || r.tipo === 'doble')); // 3.7.13: parece turno doble
+    const sub = (x.doble ? (x.dobleEstado === 'decidido' ? '🔁 ' : '🔁? ') : rv ? '🔁? ' : '') + (x.ajDesc || x.ajBono ? '⚙️ ' : '') + (ntPorConfirmar(x) ? '❓ ' : '') + (trabFer ? (x.ferNo ? '🎉✕ ' : '🎉 ') : '') + (x.medio ? '½ día' : x.sinBono ? 'sin bono' : x.entrada && !x.turnoBono && (x.estado === 'presente' || x.estado === 'retardo') && ntMinTrab(x) < 420 && x.fecha < pdvHoy() ? '<7h' : x.estado === 'retardo' ? Math.round(x.minRetardo) + "'" : x.justif ? '✓' : (x.estado === 'sin_decidir' ? '?' : x.estado === 'feriado' ? '🎉' : ''));
     const titulo = (x.feriado ? '🎉 ' + x.feriado + (trabFer ? (x.ferNo ? ' (sin pago de feriado)' : ' · trabajó') : '') + ' · ' : '') + tt + (x.entrada ? ' · ' + asisHora(x.entrada) : '') + (x.minRetardoReal ? ' · ' + x.minRetardoReal + ' min tarde' : '') + (x.turnoBono ? ' · turno del bono elegido a mano' : '') + (ntPorConfirmar(x) ? ' · ❓ no checó salida: confirma su turno' : '') + (x.manual ? ' · capturado a mano' : '');
     const pc = nomLoteDe(p.usuarioId, x.fecha);
     if (pc) return `<td><div class="ntC ${nomLoteClase(pc, x, d)} pend" title="Pendiente: ${esc(nomLoteTxt(pc))}" onclick="nomTocar('${p.usuarioId}','${x.fecha}')">${esc(nomLoteCorto(pc))}</div></td>`;
@@ -11622,6 +11698,7 @@ function nomCelda(uid, f) {
         <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${su ? `<button class="btn sm pri" onclick="act(this,()=>nomAccion('asisTurnoBono',{usuarioId:'${uid}',fecha:'${f}',turno:'${su}'}))">✅ Trabajó su turno</button>` : ''}
         ${turnosBono().filter(([i]) => i !== su).map(([i]) => `<button class="btn sm" onclick="act(this,()=>nomAccion('asisTurnoBono',{usuarioId:'${uid}',fecha:'${f}',turno:'${i}'}))">Trabajó el ${nom(i)}</button>`).join('')}
         <button class="btn sm" onclick="act(this,()=>nomAccion('asisTurnoBono',{usuarioId:'${uid}',fecha:'${f}',turno:'ninguno'}))">Sin bono ese día</button></div></div>`; })() : ''}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${!futuro && x.entrada ? `<button class="btn sm" onclick="nomDobleModal('${uid}','${f}',${!x.doble})">🔁 ${x.doble ? 'Turno doble: decidir' : 'Marcar turno doble'}</button>` : ''}<button class="btn sm" onclick="nomAjusteModal('${uid}','${f}')">⚙️ Otra opción…</button></div>
     ${x.estado === 'retardo' || x.justif ? `<button class="btn pill full" onclick="act(this,()=>nomAccion('asisJustificar',{usuarioId:'${uid}',fecha:'${f}',justif:${!x.justif}}))">${x.justif ? '↩️ Quitar el permiso (vuelve a ser retardo)' : '✅ Llegó tarde pero tenía permiso'}</button>` : ''}
     ${futuro ? '' : `<label class="f">Asistencia (a mano)</label>
     <div class="row" style="gap:6px"><div style="flex:1"><small class="muted">Entrada</small><input class="i" type="time" id="ncE" value="${x.entrada ? hh(x.entrada) : h ? h.e : ''}"></div><div style="flex:1"><small class="muted">Salida</small><input class="i" type="time" id="ncS" value="${x.salida ? hh(x.salida) : h ? h.s : ''}"></div></div>
