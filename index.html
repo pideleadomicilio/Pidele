@@ -1257,7 +1257,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.9';
+const APP_VER = '3.7.10';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -9853,6 +9853,29 @@ async function invGuardarM(tipo, id, borrar) {
 /* ---------- 2.65 · INVENTARIO, RECETAS Y PRODUCCIÓN ---------- */
 const invOpOn = () => !!(S.negocio && modOn('inventario') && funOn('inventario', 'recetas') && modDisp('inventario'));
 /** Cantidad en su unidad de compra (ej. 2.5 kg) */
+/** 3.7.10 · Cambiar cómo se mide un insumo (solo el dueño): de piezas a frasco de 750 g, a kg, etc. */
+const invTxtEnv = (f, b) => !f ? '' : b === 'ml' && f >= 1000 ? pedCant(f / 1000) + ' l' : b === 'g' && f >= 1000 ? pedCant(f / 1000) + ' kg' : pedCant(f) + ' ' + (b === 'pza' ? 'pza' : b);
+const UNI_OPC = ['pza', 'kg', 'g', 'l', 'ml', 'oz', 'oz fl', 'frasco', 'botella', 'bote', 'bolsa', 'caja', 'paquete', 'galón', 'cubeta'];
+function invUnidadModal(aid, lugar, a, volver) {
+  S._um = { aid, lugar, a, volver, u: a.u };
+  const pinta = () => {
+    const M = S._um, u = M.u, env = !PED_U_FIJA.includes(u);
+    modal(`<div class="row between"><h2 style="margin:0">✏️ ¿Cómo se mide?</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+      <div class="small muted">${esc(a.nombre)} · hoy: ${esc(a.u)}${!PED_U_FIJA.includes(a.u) ? ' (' + invTxtEnv(a.factor, a.base) + ')' : ''}</div>
+      <label class="f">Se mide en</label><select class="i" id="umU" onchange="S._um.u=this.value;S._um.p()">${[...new Set(UNI_OPC.concat([a.u]))].map(k => `<option ${k === u ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
+      ${env ? envaseHTML('umF', u, u === a.u ? a.factor : '', u === a.u ? a.base : ['bolsa', 'caja', 'paquete'].includes(u) ? 'pza' : 'g') : ''}
+      <div class="small muted" style="margin-top:8px">Lo que ya está contado se convierte: si había 3 piezas y cada frasco trae 750 g, quedan 3 frascos (2,250 g). Las recetas que ya tenía también se convierten.</div>
+      <div class="btns"><button class="btn pri pill full" onclick="act(this,invUnidadGuardar)">Guardar</button></div>`);
+  };
+  S._um.p = pinta; pinta();
+}
+async function invUnidadGuardar() {
+  const M = S._um, env = !PED_U_FIJA.includes(M.u), e = env ? envaseLeer('umF') : { factor: '', base: '' };
+  if (env && !(e.factor > 0)) throw new Error('¿Qué trae cada ' + M.u + '?');
+  await api('invUnidadCambiar', { negocioId: M.lugar, a: M.aid, u: M.u, piezas: e.factor, base: e.base });
+  cerrarModal(); toast('Listo: ' + M.a.nombre + ' se mide en ' + M.u + (env ? ' (' + invTxtEnv(e.factor, e.base) + ')' : '') + ' ✓');
+  if (M.volver) await M.volver();
+}
 /* 3.7.5 · Envases (galón, caja, bolsa…): qué trae cada uno, en piezas, ml, l, g o kg. Por dentro: base (pza | ml | g) y factor. */
 const ENV_M = { pza: ['pza', 1], ml: ['ml', 1], l: ['ml', 1000], g: ['g', 1], kg: ['g', 1000] };
 function envaseHTML(id, u, factor, base) {
@@ -10350,7 +10373,7 @@ function invCapPintar() {
   let form = '';
   if (f && f.a) {
     const a = D.arts.find(z => z.id === f.a), hecho = D.hechos.includes(a.id);
-    form = hecho ? `<div class="aviso info">Ya registraste <b>${esc(a.nombre)}</b> hoy. Busca otro.</div>` : `<div class="gLin"><b>✔️ ${esc(a.nombre)}</b> <span class="small muted">· el sistema dice ${invTxt(a, a.e)}</span>
+    form = hecho ? `<div class="aviso info">Ya registraste <b>${esc(a.nombre)}</b> hoy. Busca otro.</div>` : `<div class="gLin"><b>✔️ ${esc(a.nombre)}</b> <span class="small muted">· el sistema dice ${invTxt(a, a.e)}</span>${esDueno() ? ` <button class="lnk small" onclick="invUnidadModal('${a.id}','${D.nid}',${esc(JSON.stringify({ nombre: a.nombre, u: a.u, base: a.base, factor: a.factor }))},async()=>{const nd=await api('invCapDatos',S._cap.captura?{id:S._cap.captura.id}:{negocioId:S._cap.nid});S._cap.arts=nd.arts;invCapPintar()})">✏️ Cambiar cómo se mide</button>` : ''}
       ${invCapCantHTML(a.base, a.u, a.tara)}
       <div class="row small muted" style="gap:6px;align-items:center;margin-top:6px"><span>⏳ Caduca</span><input class="i" type="date" id="cpV" style="flex:1;padding:5px 8px"><span>opcional</span></div>
       <button class="btn pri pill full" style="margin-top:8px" onclick="act(this,()=>invCapGuardar('existe'))">✅ Confirmar cuánto hay</button></div>`;
@@ -10419,7 +10442,7 @@ async function invCapGuardar(tipo) {
  * Desechable: vaso, charola, caja de pizza… se resta solo con cada venta (siempre, o solo para llevar / a domicilio).
  */
 async function invUsosModal(aid, lugar, op) {
-  op = op || {};
+  op = op || {}; S._usOp = op;
   const D = await api('invUsos', { lugar, a: aid });
   const f = D.art.factor || 1, conUso = D.prods.filter(p => p.uso || p.des);
   const tabs = conUso.map(p => {
@@ -10501,7 +10524,7 @@ function usPintarYa() {
     <div class="row usFila"><span class="grow">Cada producto lleva</span><input class="i pdvNum" style="width:90px" inputmode="decimal" data-usc="${esc(c)}" value="${esc(String(U.cats[c].c))}"><span class="small">pza</span></div>
     <div class="pdvTipo" style="margin:8px 0 0">${[[false, 'Siempre'], [true, 'Solo para llevar y a domicilio']].map(([k, tx]) => `<button class="${!!U.cats[c].ll === k ? 'on' : ''}" onclick="usLeer();S._us.cats[${esc(JSON.stringify(c))}].ll=${k};usPintar()">${tx}</button>`).join('')}</div></div>`).join('');
   modal(`<div class="row between"><h2 style="margin:0">🧾 ¿Dónde se usa?</h2><button class="redondo" onclick="usCerrar()" aria-label="Cerrar">✕</button></div>
-    <div class="small muted" style="margin-bottom:6px"><b>${esc(a.nombre)}</b> · se mide en ${esc(a.u)}</div>
+    <div class="small muted row" style="margin-bottom:6px;gap:6px;flex-wrap:wrap;align-items:center"><span><b>${esc(a.nombre)}</b> · se mide en ${esc(a.uCompra || a.u)}${a.uCompra && a.uCompra !== a.u ? ' (' + invTxtEnv(a.fCompra, a.base) + ') · la receta va en ' + esc(a.u) : ''}</span>${esDueno() && !des ? `<button class="lnk small" onclick="invUnidadModal('${a.id}','${U.lugar}',${esc(JSON.stringify({ nombre: a.nombre, u: a.uCompra || a.u, base: a.base, factor: a.fCompra || a.factor }))},()=>invUsosModal('${a.id}','${U.lugar}',S._usOp||{}))">✏️ Cambiar</button>` : ''}</div>
     <div class="pdvTipo">${[['ingrediente', '🥕 Ingrediente'], ['desechable', '🥤 Desechable']].map(([k, t]) => `<button class="${U.clase === k ? 'on' : ''}" onclick="usSet('clase','${k}')">${t}</button>`).join('')}</div>
     <div class="small muted" style="margin:4px 0 8px">${des ? 'Vaso, charola, caja de pizza, popote… Se resta solo con cada venta de los productos que elijas.' : 'Va dentro de la receta: se resta con cada venta según la cantidad que lleva.'}</div>
     <b>¿En cuántos productos se usa?</b>
