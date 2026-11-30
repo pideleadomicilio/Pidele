@@ -1248,7 +1248,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.13';
+const APP_VER = '3.7.14';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -1810,7 +1810,8 @@ async function avisoAppIniciar() {
       const f = JSON.stringify([d.nuevos || [], d.pagos || []]); if (f === PDV._avFirma) return;
       const primera = PDV._avFirma === null; PDV._avFirma = f;
       if (primera && !(d.nuevos || []).length && !(d.pagos || []).length) return; // al abrir y sin pendientes: no pregunta nada
-      if (S.vista !== 'caja') pdvCargarApp(); // en la caja ya se actualiza solo
+      if (S.vista === 'cocina') { if (!S._cocCargando) { S._cocCargando = true; Promise.resolve(vCocina(null, true)).catch(() => { }).finally(() => { S._cocCargando = false; }); } } // 3.7.14: la cocina se pone al día con la señal
+      else pdvCargarApp(); // 3.7.14: también en la caja (ya no pregunta cada 20 s)
     }, e => console.warn('aviso app', e));
   } catch (e) { console.warn(e); if (mio) PDV._avFallo = Date.now(); } finally { if (mio) PDV._avIni = null; }
 }
@@ -3637,13 +3638,46 @@ const SONDEO_MS = { comprador: 60000, negocio: 30000, repartidor: 20000, admin: 
 function intervaloSondeo() {
   // 2.86: tras fallas seguidas (mala señal) se espera el doble cada vez, hasta 2 min; en ahorro de datos, el doble
   const f = Math.min(S._sondeoFallas || 0, 3), base = intervaloSondeo_();
-  return Math.min(Math.max(base * Math.pow(2, f) * (ahorro() && base >= 20000 ? 2 : 1), base), 120000);
+  return Math.min(Math.max(base * Math.pow(2, f) * (ahorro() && base >= 20000 ? 2 : 1), base), Math.max(120000, base));
 }
+/* ---------- 3.7.14 · Menos consultas al servidor ----------
+ * Con la señal de Firebase viva (gratis, avisa al momento de pedidos nuevos y pagos), la caja y la cocina solo consultan
+ * de respaldo. Fuera del horario del negocio (±90 min) y sin nada abierto, casi no se consulta nada. */
+function negLaboral_(n) {
+  n = n || S.negocio; if (!n) return true;
+  let hs = n.horarios; if (typeof hs === 'string') { try { hs = JSON.parse(hs); } catch (e) { hs = null; } }
+  if (!Array.isArray(hs) || hs.length !== 7) return true; // sin horario: siempre laboral
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), dia = d.getDay();
+  const mm = x => { const r = String(x || '').match(/^(\d{1,2}):(\d{2})/); return r ? +r[1] * 60 + +r[2] : null; };
+  for (let k = -1; k <= 1; k++) {
+    const h = hs[(dia + 7 + k) % 7]; if (!h || !h.on) continue;
+    const a = mm(h.a), c = mm(h.c); if (a == null || c == null) continue;
+    if (m >= a + k * 1440 - 90 && m <= (c <= a ? c + 1440 : c) + k * 1440 + 90) return true;
+  }
+  return false;
+}
+/** Hay trabajo en curso en este equipo: caja abierta, cuentas abiertas o pedidos de la app sin terminar. */
+function negActivo_() {
+  try {
+    if (typeof PDV !== 'undefined' && (PDV.caja || (PDV.cuentas || []).length || ((PDV.app && PDV.app.pedidos) || []).some(x => ACTIVOS.includes(x.estado)))) return true;
+    if (S._coc && (S._coc.pedidos || []).some(x => ACTIVOS.includes(x.estado))) return true;
+  } catch (e) { }
+  return false;
+}
+const negHorarioLab = () => negLaboral_() || negActivo_();
 function intervaloSondeo_() {
   const r = S.user ? rolActual() : '';
   // siguiendo un pedido que ya va en camino: más seguido para mover al repartidor en el mapa (los de muestra, casi en vivo)
   if (r === 'comprador' && S.vista === 'pedido' && S._trk && ['EN_CAMINO', 'LISTO', 'PREPARANDO'].includes(S._trk.estado)) return S._trk.muestra ? 4000 : 15000;
   if (S._sim) return 4000;
+  if (r === 'negocio' && S.negocio) {
+    // 3.7.14: con la señal viva los pedidos nuevos llegan solos; el sondeo es solo respaldo
+    const vivo = avisoAppVivo(), oculto = document.hidden;
+    if (!negHorarioLab()) return vivo ? 600000 : 300000; // de noche, sin nada abierto: cada 10 min (5 sin señal)
+    if (S.vista === 'cocina') return vivo ? (oculto ? 120000 : 45000) : 10000;
+    if (S.vista === 'caja') return vivo ? (oculto ? 120000 : 60000) : 20000;
+    return vivo ? (oculto ? 180000 : 90000) : SONDEO_MS.negocio;
+  }
   if (S.vista === 'cocina') return 10000; // la cocina ve los pedidos nuevos más rápido
   if (S.vista === 'caja') return 20000; // 2.91: y la caja, para la burbuja de pedidos de la app
   return SONDEO_MS[r] || 60000;
@@ -7934,12 +7968,14 @@ async function pdvCargarApp() {
 }
 /** 2.62 · Mantener al día los pedidos de la app mientras se ve Mesas y pedidos. */
 function pdvAppAsegurar(max) {
-  if (PDV.app && Date.now() - PDV.app.t < (max || 20000)) return;
+  // 3.7.14: con la señal viva basta cada 2 min (los pedidos nuevos y pagos llegan solos); fuera de horario, cada 10 min
+  const lim = avisoAppVivo() ? (negHorarioLab() ? 120000 : 600000) : (max || 20000);
+  if (PDV.app && Date.now() - PDV.app.t < lim) return;
   if (PDV._appCargando) return;
   PDV._appCargando = true; pdvCargarApp().finally(() => { PDV._appCargando = false; });
 }
 function pdvVistaHoy() {
-  if (!PDV.app || Date.now() - PDV.app.t > 60000) { if (!PDV._appCargando) { PDV._appCargando = true; pdvCargarApp().finally(() => { PDV._appCargando = false; }); } }
+  if (!PDV.app || Date.now() - PDV.app.t > (avisoAppVivo() ? 120000 : 60000)) { if (!PDV._appCargando) { PDV._appCargando = true; pdvCargarApp().finally(() => { PDV._appCargando = false; }); } }
   const hoy = pdvDiaTrabajo(), dir = PDV.ventasDia.filter(v => v.origen !== 'cuenta' && v.estado !== 'cancelada'), pagos = PDV.pagosDia.filter(p => !p.anulado);
   const cobradoTurno = id => pdvR(dir.filter(v => v.cajaId === id).reduce((s, v) => s + v.total, 0) + pagos.filter(p => p.cajaVenta === id).reduce((s, p) => s + p.monto, 0));
   const abiertasTurno = id => PDV.cuentas.filter(c => c.cajaId === id);
