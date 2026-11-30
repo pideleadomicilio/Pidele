@@ -1257,7 +1257,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.6';
+const APP_VER = '3.7.7';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -4606,6 +4606,7 @@ function pdvRepintar() {
   clearTimeout(PDV._rep);
   PDV._rep = setTimeout(() => {
     if (S.vista !== 'caja') return;
+    if (S.params === 'nomina') return; // 3.7.7: Personal y nómina no se repinta solo (te regresaba al inicio mientras revisabas)
     const foco = document.activeElement;
     if ($('#modal').classList.contains('on') || (foco && /INPUT|TEXTAREA|SELECT/.test(foco.tagName) && $('#vista').contains(foco))) { PDV._sucio = true; return; }
     pintarCaja();
@@ -4659,9 +4660,22 @@ function pdvSalir() {
 function pdvCarrito() { const n = S.negocio; return S.carritos[n.id] = S.carritos[n.id] || { negocioId: n.id, negocio: n.nombre, items: {}, t: Date.now() }; }
 function pdvPromoVenta() { const c = pdvCarrito(); return c.app || PDV.venta.sinPromo ? { total: 0, det: [] } : pdvPromoCalc(Object.values(c.items)); }
 function pdvTotal() { return pdvR(subtotalCarrito(pdvCarrito()) - pdvPromoVenta().total); }
+/** 3.7.7 · Al repintar: conserva el scroll de lo que se desliza por dentro (calendarios, tablas) y los detalles abiertos. */
+function vistaEstado() {
+  const v = $('#vista'); if (!v) return null;
+  const ruta = e => { const r = []; while (e && e !== v) { r.unshift([...e.parentNode.children].indexOf(e)); e = e.parentNode; } return r.join('.'); };
+  return { sc: [...v.querySelectorAll('div,table,section,ul')].filter(e => e.scrollLeft || e.scrollTop).map(e => [ruta(e), e.scrollLeft, e.scrollTop]), det: [...v.querySelectorAll('details')].map(e => [ruta(e), e.open]) };
+}
+function vistaPoner(st) {
+  const v = $('#vista'); if (!st || !v) return;
+  const de = r => r.split('.').reduce((e, i) => e && e.children[+i], v);
+  st.det.forEach(([r, o]) => { const e = de(r); if (e && e.tagName === 'DETAILS') e.open = o; });
+  st.sc.forEach(([r, x, y]) => { const e = de(r); if (e) { e.scrollLeft = x; e.scrollTop = y; } });
+}
 function pintarCaja() {
   if (S.vista !== 'caja') return;
   PDV._sucio = false;
+  const vst = PDV._vstNid === PDV.tab + '|' + S.params + '|' + ((PDV.per || {}).sub || '') ? vistaEstado() : null; PDV._vstNid = PDV.tab + '|' + S.params + '|' + ((PDV.per || {}).sub || '');
   const c = PDV.caja, cajero = pdvPuede('dc'), simple = S.params === 'simple', nomina = S.params === 'nomina', ventasM = S.params === 'ventas' && pdvPuede('d');
   const tabs = nomina ? [] : ventasM ? [['cortes', '🧾 Cortes'], ['reportes', '📈 Reportes']] : simple ? [].concat(pdvPuede('dcm') ? [['vender', '🛒 Vender']] : [], pdvPuede('dcm') ? [['mesas', (funOn('caja', 'mesas') ? '🍽️ Mesas y pedidos' : '🧾 Cuentas y pedidos') + ((PDV.cuentas.length + (PDV.porEntregar || []).length) ? ' (' + (PDV.cuentas.length + (PDV.porEntregar || []).length) + ')' : '')]] : [], [['ventas', '🧾 Mis ventas']]) : [].concat(cajero ? [['vender', '🛒 Vender']] : [], pdvPuede('dcm') ? [['mesas', (funOn('caja', 'mesas') ? '🍽️ Mesas y pedidos' : '🧾 Cuentas y pedidos') + ((PDV.cuentas.length + (PDV.porEntregar || []).length) ? ' (' + (PDV.cuentas.length + (PDV.porEntregar || []).length) + ')' : '')]] : [], [['ventas', '🧾 Mi turno']],
     cajero ? [].concat(funOn('caja', 'gastos') ? [['gastos', '💸 Gastos']] : [], [['caja', '🗄️ Caja']]) : [], pdvPuede('d') || (PDV.gid && pdvPuede('cg') && monCfg().activo) ? (modOn('lealtad') || !planTiene('fidelidad', S.negocio.plan) ? [['monedero', '👛 Lealtad' + (PDV.gid ? '' : ' 🔒')]] : []) : [], S.negocio && S.negocio.factura && puedeFacturar() && !esDisp() ? [['facturas', '🧾 Facturas' + (S._facPend ? ' (' + S._facPend + ')' : '')]] : []) // 2.60: Hoy, Reportes y Personal se ven desde Inicio (📊 Ventas y 👥 Personal); // 2.38.1: solo el dueño
@@ -4683,6 +4697,8 @@ function pintarCaja() {
   </div>`);
   if (!nomina && !ventasM) adelCajaCargar(); // 3.6.0 · 3.7.1: solo pregunta si hay programados (cada 2 h) o una vez al día
   window.scrollTo(0, y);
+  try { vistaPoner(vst); } catch (e) { }
+  PDV._vstNid = PDV.tab + '|' + S.params + '|' + ((PDV.per || {}).sub || '');
   pdvBurEntrega(!nomina && !ventasM && c); // 3.3.5
   const br = $('.pdvBar'); if (br) document.documentElement.style.setProperty('--pdvBarH', br.offsetHeight + 'px');
   const tb = $('.pdvTabs'), on = tb && tb.querySelector('button.on');
@@ -15289,7 +15305,7 @@ async function inicioPersonal(nid, sub) {
   // 3.5.6: sin preguntar de qué negocio: con varios, abre Personal con todos y los botones de arriba para elegir uno
   const n = l.find(x => x.id === nid) || l.find(x => x.id === S.negActivo) || l[0];
   if (!n) { toast('Personal y nómina vienen en los planes ' + planesCon('caja'), 'err'); return; }
-  PDV.per = { sub: sub || 'equipo', fecha: pdvHoy(), todos: !nid && l.length > 1 };
+  PDV.per = { sub: sub || 'equipo', fecha: pdvHoy(), todos: false }; // 3.7.7: directo a la sección (los otros negocios, con los botones de arriba)
   await tabEntrar(n.id, 'nomina');
 }
 async function inicioOperacion(nid) {
