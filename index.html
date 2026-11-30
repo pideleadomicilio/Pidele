@@ -815,6 +815,16 @@ input.i,select.i,textarea.i{min-width:0;max-width:100%}
 /* 2.91 · burbuja de pedidos de la app (caja y cocina) */
 #burApp{position:fixed;right:0;top:34%;z-index:190;display:flex;flex-direction:column;align-items:flex-end;gap:18px;pointer-events:none;font-family:inherit}
 #burApp>*{pointer-events:auto}
+#burAlm{position:fixed;left:10px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:185;display:flex;flex-direction:column;gap:12px}
+#burAlm button{position:relative;width:62px;height:62px;border-radius:50%;border:0;cursor:pointer;font-size:30px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.28);font-family:inherit;padding:0;animation:burEntra2 .4s ease}
+#burAlm .ver{background:radial-gradient(circle at 35% 30%,#6f9a55,#3B5A2C 60%,#2C4521)}#burAlm .ama{background:radial-gradient(circle at 35% 30%,#f2c063,#c98a14 60%,#9A6206)}
+#burAlm .burN{min-width:26px;height:26px;font-size:13px;top:-6px;right:-6px;border-width:2px}
+@keyframes burEntra2{0%{transform:translateX(-130%)}100%{transform:none}}
+.almFila{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--ln)}
+.almFila input[type=checkbox]{width:24px;height:24px;accent-color:var(--pri)}
+.almFila .q{width:84px;margin:0;text-align:center}
+.almDec{display:grid;grid-template-columns:1fr 72px 72px;gap:6px;align-items:center;padding:9px 0;border-top:1px solid var(--ln)}
+.almDec label{display:flex;justify-content:center}.almDec input{width:26px;height:26px}
 .burGr{position:relative;display:flex;align-items:center;animation:burEntra .45s cubic-bezier(.2,1.4,.4,1)}
 .burBola{position:relative;width:104px;height:104px;margin-right:12px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ffa040,#ff6a00 55%,#e0410a);font-size:52px;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 34px rgba(224,65,10,.55),inset 0 -6px 14px rgba(0,0,0,.15);z-index:3;padding:0}
 .burBola::before,.burBola::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:4px solid rgba(255,122,0,.55);animation:burOnda 1.8s ease-out infinite;pointer-events:none}
@@ -1248,7 +1258,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.16';
+const APP_VER = '3.7.17';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -1856,6 +1866,7 @@ async function avisoAppIniciar() {
       if (PDV._avCache) return; // sin conexión con el servidor de Firebase: no se decide nada con datos viejos
       let d = {}; try { d = s.exists ? JSON.parse(s.data().j || '{}') : {}; } catch (e) { }
       // 3.7.15: la huella "h" cambia con cualquier movimiento de los pedidos activos (estado, repartidor, cambios, cobro)
+      if ((d.a || '') !== (PDV._avA || '')) { const ya = PDV._avA !== undefined; PDV._avA = d.a || ''; if (ya || d.a) conAuto(() => almCargar(true)); } // 3.7.17: almacén
       const f = JSON.stringify([d.nuevos || [], d.pagos || [], d.h || '']); if (f === PDV._avFirma) return;
       const primera = PDV._avFirma === null; PDV._avFirma = f;
       if (primera && (S.vista === 'caja' || S.vista === 'cocina' || (!(d.nuevos || []).length && !(d.pagos || []).length))) return; // al abrir: la pantalla ya cargó lo suyo
@@ -1865,6 +1876,129 @@ async function avisoAppIniciar() {
       });
     }, e => { console.warn('aviso app', e); avisoAppParar(); PDV._avFallo = Date.now(); iniciarSondeo(); }); // 3.7.15: si falla, vuelve el sondeo de antes
   } catch (e) { console.warn(e); if (mio) PDV._avFallo = Date.now(); } finally { if (mio) PDV._avIni = null; }
+}
+/* ---------- 3.7.17 · PEDIDO AL ALMACÉN ----------
+ * La sucursal pide (lista precargada), el almacén surte palomeando y decide lo que no tiene; cocina y caja reciben
+ * los avisos (en camino, no llega, por pedir a proveedor). Burbujas a la izquierda; se actualizan con la señal de Firebase. */
+async function almCargar(forzar) {
+  if (!S.user || rolActual() !== 'negocio' || !S.negocio || S.modoCliente || !navigator.onLine) { S._almAv = null; almBurbuja(); return; }
+  if (!forzar && S._almAvT && Date.now() - S._almAvT < 120000) return;
+  if (S._almCargando) return; S._almCargando = true;
+  try { S._almAv = await api('almAvisos', { negocioId: S.negocio.id }); S._almAvT = Date.now(); } catch (e) { } finally { S._almCargando = false; }
+  almBurbuja();
+}
+function almVeSucursal() { return S.vista === 'caja' || S.vista === 'cocina' || esDueno() || puedo('gerente'); }
+function almBurbuja() {
+  let d = $('#burAlm'); const A = S._almAv;
+  const sur = A ? A.porSurtir.length : 0, cam = A && almVeSucursal() ? A.enCamino.length : 0, pp = A && almVeSucursal() ? A.porPedir.length : 0;
+  if (!sur && !cam && !pp) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'burAlm'; document.body.appendChild(d); }
+  const b = (cls, ico, n, fn, lbl) => `<button class="${cls}" onclick="${fn}" aria-label="${lbl}">${ico}<span class="burN">${n}</span></button>`;
+  const h = (sur ? b('ver', '📦', sur, 'almSurtirAbrir(0)', 'Pedidos de insumos por surtir') : '') + (cam ? b('ver', '🚚', cam, 'almRecibirAbrir(0)', 'Entrega del almacén en camino') : '') + (pp ? b('ama', '🛒', pp, 'almPorPedirAbrir()', 'Insumos por pedir a proveedor') : '');
+  if (d.innerHTML !== h) d.innerHTML = h;
+}
+const almCant = (v, u) => (Math.round(Number(v) * 100) / 100).toLocaleString('es-MX') + ' ' + (u || '');
+/** 1 · La sucursal arma su pedido. */
+async function almPedirAbrir(nid) {
+  const D = S._almP = await api('almPedirDatos', { negocioId: nid || (S.negocio || {}).id });
+  D.sel = {}; D.q = ''; D.bod = D.bodegas[0] ? D.bodegas[0].id : '';
+  D.arts.forEach(a => { if (a.pre) D.sel[a.id] = a.sug; });
+  almPedirPintar(true);
+}
+function almPedirPintar(nuevo) {
+  const D = S._almP, pre = D.arts.filter(a => a.pre), otros = D.arts.filter(a => !a.pre && D.sel[a.id] != null);
+  const q = D.q.trim().toLowerCase(), busca = q ? D.arts.filter(a => D.sel[a.id] == null && (a.nombre + ' ' + a.cat + ' ' + a.area).toLowerCase().includes(q)).slice(0, 8) : [];
+  const fila = a => `<div class="almFila"><input type="checkbox" ${D.sel[a.id] != null ? 'checked' : ''} aria-label="${esc(a.nombre)}" onchange="almSel('${a.id}',this.checked)">
+    <div><b>${esc(a.nombre)}</b><div class="small" style="color:${a.pre === 'agot' ? 'var(--err)' : a.pre === 'bajo' ? 'var(--warn)' : 'var(--mut,#777)'};font-weight:700">${a.pre === 'agot' ? 'Agotado' : a.pre === 'bajo' ? 'Bajo mínimo · hay ' + almCant(a.e, a.u) + ' de ' + almCant(a.min, a.u) : 'Hay ' + almCant(a.e, a.u)}</div></div>
+    <div class="row" style="gap:4px;align-items:center"><input class="i q pdvNum" inputmode="decimal" value="${D.sel[a.id] != null ? D.sel[a.id] : a.sug}" aria-label="Cantidad de ${esc(a.nombre)}" onchange="S._almP.sel['${a.id}']=Number(this.value)||0"><small>${esc(a.u)}</small></div></div>`;
+  const n = Object.keys(D.sel).filter(k => D.sel[k] > 0).length;
+  const html = `<div class="row between"><h2 style="margin:0">📦 Pedir al almacén</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    ${D.bodegas.length > 1 ? `<label class="f">¿A qué almacén?</label><select class="i" onchange="S._almP.bod=this.value">${D.bodegas.map(b => `<option value="${b.id}" ${b.id === D.bod ? 'selected' : ''}>${esc(b.nombre)}</option>`).join('')}</select>` : `<div class="small muted">${esc(D.negocio)} → ${esc((D.bodegas[0] || {}).nombre || '')}</div>`}
+    <input class="i" id="almQ" placeholder="🔍 Agregar otro insumo…" value="${esc(D.q)}" oninput="S._almP.q=this.value;almPedirPintar()" style="margin-top:8px">
+    ${busca.length ? `<div class="card" style="padding:4px 10px;margin:6px 0">${busca.map(a => `<button class="lnk" style="display:block;width:100%;text-align:left;padding:8px 0" onclick="almSel('${a.id}',true);S._almP.q='';almPedirPintar()">＋ ${esc(a.nombre)} <span class="small muted">· hay ${almCant(a.e, a.u)}${a.camino ? ' · ya va en camino' : ''}</span></button>`).join('')}</div>` : q ? '<div class="small muted" style="margin:6px 0">No hay insumos con ese nombre.</div>' : ''}
+    ${pre.length ? `<h3 style="margin:12px 0 0">Ya estaban en tu lista</h3><div class="small muted">Se agotaron o están bajo el mínimo</div>${pre.map(fila).join('')}` : '<div class="small muted" style="margin-top:10px">No hay nada agotado ni bajo el mínimo. Busca arriba lo que necesites.</div>'}
+    ${otros.length ? `<h3 style="margin:12px 0 0">Agregaste tú</h3>${otros.map(fila).join('')}` : ''}
+    <label class="f">Nota para el almacén (opcional)</label><input class="i" id="almNota" maxlength="200" placeholder="Ej. lo necesitamos antes de la 1 pm" value="${esc(D.nota || '')}" oninput="S._almP.nota=this.value">
+    <div class="btns"><button class="btn pri pill full" style="min-height:52px" onclick="act(this,almPedirEnviar)">Enviar pedido · ${n} insumo${n === 1 ? '' : 's'}</button></div>`;
+  const foco = !nuevo && document.activeElement && document.activeElement.id === 'almQ', sc = ($('#modalCaja') || {}).scrollTop || 0;
+  modal(html);
+  if (!nuevo) { try { $('#modalCaja').scrollTop = sc; } catch (e) { } }
+  if (foco) { const e = $('#almQ'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
+}
+function almSel(id, on) { const D = S._almP, a = D.arts.find(x => x.id === id); if (on) D.sel[id] = D.sel[id] != null ? D.sel[id] : (a ? a.sug : 1); else delete D.sel[id]; almPedirPintar(); }
+async function almPedirEnviar() {
+  const D = S._almP;
+  document.querySelectorAll('#modal .almFila').forEach(f => { const c = f.querySelector('input[type=checkbox]'), q = f.querySelector('.q'); const id = (c.getAttribute('onchange').match(/'([^']+)'/) || [])[1]; if (id && c.checked) D.sel[id] = Number(String(q.value).replace(',', '.')) || 0; });
+  const items = Object.keys(D.sel).filter(k => D.sel[k] > 0).map(k => ({ a: k, c: D.sel[k] }));
+  if (!items.length) throw new Error('Elige al menos un insumo');
+  await api('almPedir', { negocioId: D.negocioId, bodegaId: D.bod, items, nota: D.nota || '' });
+  cerrarModal(); toast('📦 Pedido enviado al almacén'); almCargar(true);
+}
+/** 2 · El almacén surte: palomea lo que lleva y luego decide lo que no tiene. */
+function almSurtirAbrir(i) {
+  const p = ((S._almAv || {}).porSurtir || [])[i]; if (!p) return;
+  S._almS = { p, i, paso: 1, ll: p.items.map(x => x.hay == null || x.hay >= x.c), s: p.items.map(x => x.hay != null && x.hay < x.c ? Math.max(0, x.hay) : x.c), x: p.items.map(() => '') };
+  almSurtirPintar();
+}
+function almSurtirPintar() {
+  const S2 = S._almS, p = S2.p;
+  if (S2.paso === 1) {
+    modal(`<div class="row between"><h2 style="margin:0">📦 Pedido de ${esc(p.negocio)}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+      <div class="small muted">${esc(p.por || '')} · ${esc(p.hora || '')}${p.nota ? ` · <b style="color:var(--warn)">“${esc(p.nota)}”</b>` : ''}</div>
+      <div class="aviso small" style="margin:8px 0">Palomea lo que sí llevas. Si llevas menos, cambia la cantidad. Lo que no palomees lo decides en el siguiente paso.</div>
+      ${p.items.map((x, k) => `<div class="almFila"><input type="checkbox" ${S2.ll[k] ? 'checked' : ''} aria-label="${esc(x.n)}" onchange="S._almS.ll[${k}]=this.checked">
+        <div><b>${esc(x.n)}</b><div class="small muted">Piden ${almCant(x.c, x.u)}${x.hay != null ? ' · en almacén ' + almCant(x.hay, x.u) : ''}</div>${x.hay != null && x.hay < x.c ? `<div class="small" style="color:${x.hay > 0 ? 'var(--warn)' : 'var(--err)'};font-weight:800">${x.hay > 0 ? 'No alcanza' : 'Sin existencia'}</div>` : ''}</div>
+        <div class="row" style="gap:4px;align-items:center"><input class="i q pdvNum" inputmode="decimal" value="${S2.s[k]}" aria-label="Cuánto llevas de ${esc(x.n)}" onchange="S._almS.s[${k}]=Number(this.value)||0"><small>${esc(x.u)}</small></div></div>`).join('')}
+      <div class="btns"><button class="btn pri pill full" style="min-height:52px" onclick="act(this,almSurtirSigue)">Continuar</button></div>`);
+    return;
+  }
+  const falt = p.items.map((x, k) => ({ x, k, s: S2.ll[k] ? S2.s[k] : 0 })).filter(o => o.s < o.x.c);
+  modal(`<div class="row between"><h2 style="margin:0">Lo que no llevas</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="aviso warn small" style="margin:8px 0"><b>${falt.length} insumo${falt.length === 1 ? '' : 's'} no va${falt.length === 1 ? '' : 'n'} completo${falt.length === 1 ? '' : 's'}.</b> Elige qué pasa con cada uno.</div>
+    <div class="almDec small" style="font-weight:900;border-top:0"><span>Insumo</span><span style="text-align:center">Pedir a proveedor</span><span style="text-align:center">Agotado hasta nuevo aviso</span></div>
+    ${falt.map(o => `<div class="almDec"><div><b>${esc(o.x.n)}</b><div class="small muted">${o.s > 0 ? 'Faltan ' + almCant(o.x.c - o.s, o.x.u) + ' de ' + almCant(o.x.c, o.x.u) : 'Pedían ' + almCant(o.x.c, o.x.u) + ' · no va'}</div></div>
+      <label><input type="checkbox" ${S2.x[o.k] === 'prov' ? 'checked' : ''} aria-label="Pedir a proveedor: ${esc(o.x.n)}" onchange="S._almS.x[${o.k}]=this.checked?'prov':'';almSurtirPintar()" style="accent-color:var(--pri)"></label>
+      <label><input type="checkbox" ${S2.x[o.k] === 'agot' ? 'checked' : ''} aria-label="Agotado hasta nuevo aviso: ${esc(o.x.n)}" onchange="S._almS.x[${o.k}]=this.checked?'agot':'';almSurtirPintar()" style="accent-color:var(--err)"></label></div>`).join('')}
+    <div class="small" style="margin-top:10px"><b>Pedir a proveedor:</b> le llega a la sucursal en su lista de “por pedir”.<br><b>Agotado hasta nuevo aviso:</b> se apagan los productos que lo llevan en la app y en la caja, hasta que vuelva a haber.</div>
+    <div class="btns"><button class="btn pill" onclick="S._almS.paso=1;almSurtirPintar()">‹ Regresar</button><button class="btn pri pill" style="flex:1;min-height:52px" onclick="act(this,almSurtirMandar)">Confirmar y mandar</button></div>`);
+}
+async function almSurtirSigue() {
+  const S2 = S._almS, falt = S2.p.items.some((x, k) => (S2.ll[k] ? S2.s[k] : 0) < x.c);
+  if (S2.ll.some((v, k) => v && !(S2.s[k] > 0))) throw new Error('Escribe cuánto llevas de lo que palomeaste (o quita la palomita)');
+  if (falt) { S2.paso = 2; almSurtirPintar(); return; }
+  return almSurtirMandar();
+}
+async function almSurtirMandar() {
+  const S2 = S._almS, items = S2.p.items.map((x, k) => ({ k, s: S2.ll[k] ? S2.s[k] : 0, x: S2.x[k] }));
+  const sin = items.find(o => o.s < S2.p.items[o.k].c && !o.x); if (sin) throw new Error(S2.p.items[sin.k].n + ': elige pedir a proveedor o agotado');
+  S._almAv = await api('almSurtir', { id: S2.p.id, items }); S._almAvT = Date.now();
+  cerrarModal(); toast('🚚 Listo: la sucursal ya sabe qué le llega'); almBurbuja();
+}
+/** 3 · Cocina o caja: lo que llega, lo que no y lo que hay que comprar. */
+function almRecibirAbrir(i) {
+  const p = ((S._almAv || {}).enCamino || [])[i]; if (!p) return;
+  const lle = p.items.filter(x => x.s > 0), no = p.items.filter(x => x.x === 'agot'), prov = p.items.filter(x => x.x === 'prov');
+  modal(`<div class="row between"><h2 style="margin:0">🚚 Respuesta del almacén</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="small muted">Pedido de las ${esc(p.hora || '')} · surtió ${esc(p.psur || '')}${p.hsur ? ' a las ' + esc(p.hsur) : ''}</div>
+    ${lle.length ? `<div class="card" style="border:2px solid var(--pri);margin-top:10px"><b>🚚 En camino · ${lle.length} insumo${lle.length === 1 ? '' : 's'}</b><div class="small muted">Revisa que llegue completo. Si algo llegó distinto, cambia la cantidad.</div>
+      ${p.items.map((x, k) => x.s > 0 ? `<div class="almFila" style="grid-template-columns:1fr auto"><div><b>${esc(x.n)}</b>${x.s < x.c ? `<div class="small" style="color:var(--warn)">de ${almCant(x.c, x.u)} que pidieron</div>` : ''}</div><div class="row" style="gap:4px;align-items:center"><input class="i q pdvNum almR" data-k="${k}" inputmode="decimal" value="${x.s}" aria-label="Llegó de ${esc(x.n)}"><small>${esc(x.u)}</small></div></div>` : '').join('')}
+      <div class="btns"><button class="btn pri pill full" style="min-height:50px" onclick="act(this,()=>almRecibir('${p.id}'))">Ya llegó · marcar recibido</button></div><div class="small muted" style="text-align:center">Al marcarlo se suma a tu inventario.</div></div>` : '<div class="aviso warn" style="margin-top:10px">El almacén no pudo mandar nada de este pedido.</div>'}
+    ${no.length ? `<div class="aviso err" style="margin-top:10px">🚫 <b>No va a llegar:</b> ${no.map(x => esc(x.n)).join(', ')}. Quedó agotado hasta nuevo aviso y se apagaron los productos que lo llevan.</div>` : ''}
+    ${prov.length ? `<div class="aviso warn" style="margin-top:10px">🛒 <b>Pedir a proveedor:</b> ${prov.map(x => esc(x.n) + ' ' + almCant(x.c - x.s, x.u)).join(' · ')}. Quedó en tu lista “por pedir”.</div>` : ''}
+    ${lle.length ? '' : `<div class="btns"><button class="btn pill full" onclick="act(this,()=>almRecibir('${p.id}'))">Enterado</button></div>`}`);
+}
+async function almRecibir(id) {
+  const r = {}; document.querySelectorAll('.almR').forEach(e => { r[e.dataset.k] = Number(String(e.value).replace(',', '.')) || 0; });
+  S._almAv = await api('almRecibir', { id, recibido: r }); S._almAvT = Date.now();
+  cerrarModal(); toast('✅ Recibido: ya está en tu inventario'); almBurbuja();
+  if (S.vista === 'inventario' && S._iv) { S._iv.D = null; vInventario(); }
+}
+function almPorPedirAbrir() {
+  const l = (S._almAv || {}).porPedir || [];
+  modal(`<div class="row between"><h2 style="margin:0">🛒 Por pedir a proveedor</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="small muted" style="margin:4px 0 8px">El almacén no los tenía. Cuando los compres, regístralos en Inventario → ➕ Entrada (o como gasto de inventario) y salen solos de esta lista.</div>
+    ${l.map(x => `<div class="almFila" style="grid-template-columns:1fr auto"><div><b>${esc(x.nombre)}</b><div class="small muted">${almCant(x.c, x.u)}</div></div><button class="btn sm" onclick="act(this,async()=>{S._almAv=await api('almPorPedirQuitar',{negocioId:S.negocio.id,art:'${x.a}'});almBurbuja();almPorPedirAbrir()})">Quitar</button></div>`).join('') || '<div class="muted">No hay nada pendiente.</div>'}
+    <div class="btns"><button class="btn pri pill full" onclick="cerrarModal();ir('inventario');setTimeout(()=>{try{invMovModal('entrada')}catch(e){}},900)">➕ Registrar la compra</button></div>`);
 }
 function avisoAppParar() { if (PDV._avOff) { try { PDV._avOff(); } catch (e) { } } PDV._avOff = null; PDV._avNid = null; PDV._avCache = false; }
 /** Abre el pedido para aceptarlo: en la caja, su ficha; en la cocina, lleva a su tarjeta. */
@@ -1882,7 +2016,7 @@ function burAbrir(id) {
 /** Cada 5 s: tiempo transcurrido y, en la caja, vuelve a sonar cada 30 s mientras haya pedidos sin aceptar (la cocina ya insiste por su cuenta). */
 setInterval(() => {
   try {
-    burbujaApp();
+    burbujaApp(); almBurbuja(); // 3.7.17
     const P = burPendientes();
     if (P && (P.nuevos.length || P.cambios.length) && (S.vista === 'caja' || (S.vista !== 'cocina' && avisoAppVivo())) && !document.hidden && Date.now() - (S._burBeep || 0) >= 30000) { beep(); S._burBeep = Date.now(); }
   } catch (e) { }
@@ -2202,7 +2336,7 @@ function fijarSesionNeg(d) {
   if ('invitaciones' in d) { S.invEquipo = d.invitaciones || []; ls('invEquipo', S.invEquipo); }
   if ('negocio' in d) { S.negocio = d.negocio; ls('negocio', S.negocio); S.negActivo = d.negocio ? d.negocio.id : ''; ls('negActivo', S.negActivo || null); }
   try { invCapFab(); } catch (e) { } // 3.5.7: la burbuja 📦+ sigue a lo que diga el servidor
-  if ('negocio' in d) setTimeout(() => { try { if (PDV._avNid && PDV._avNid !== (S.negocio || {}).id) { avisoAppParar(); PDV.app = null; } avisoAppIniciar(); } catch (e) { } }, 1500); // 3.7.4
+  if ('negocio' in d) setTimeout(() => { try { if (PDV._avNid && PDV._avNid !== (S.negocio || {}).id) { avisoAppParar(); PDV.app = null; PDV._avA = undefined; S._almAv = null; S._almAvT = 0; almBurbuja(); } avisoAppIniciar(); } catch (e) { } }, 1500); // 3.7.4
 }
 /** Respuestas que traen el negocio (guardar datos, abrir/cerrar): conserva dueño y permisos. */
 function fijarNeg(n) {
@@ -3555,6 +3689,12 @@ async function irDestino(q) {
   // "¿ya no hay…?": el dueño lo confirma en Inventario; el equipo en la barra de su caja
   if (d === 'yanohay') { if (esDueno()) { S._iv = { lugar: S.negocio.id, tab: 'exist', q: '', f: 'agot' }; await ir('inventario'); } else { PDV.tab = ''; PDV.cuentaId = ''; await ir('caja'); } return; }
   if (d === 'operacion') { await ir('operacion'); return; }
+  if (d === 'almacen') { // 3.7.17: avisos del almacén: abre lo que haya pendiente
+    if (!S.vista) ir(inicioRol(), null);
+    await almCargar(true); const A = S._almAv || {};
+    if ((A.porSurtir || []).length) almSurtirAbrir(0); else if ((A.enCamino || []).length) almRecibirAbrir(0); else if ((A.porPedir || []).length) almPorPedirAbrir(); else toast('No hay pendientes del almacén');
+    return;
+  }
   if (d === 'caja') { PDV.tab = q.get('tab') || ''; PDV.cuentaId = ''; await ir('caja'); return; }
   ir(inicioRol(), null);
 }
@@ -9828,12 +9968,13 @@ function invVista() {
       ${D.cap ? invCapCardHTML(D) : ''}
       ${D.pz && (D.pz.dudas || D.pz.sin || D.pz.auto) ? `<div class="card row" style="gap:10px;cursor:pointer;${D.pz.dudas || D.pz.sin ? 'border:2px solid var(--warn)' : ''}" onclick="act(null,invPiezasModal)"><span style="font-size:26px">🧃</span><div class="grow"><b>Productos que se venden por pieza</b><div class="small muted">${D.pz.auto} descuentan solos${D.pz.dudas ? ' · <b>' + D.pz.dudas + ' por confirmar</b>' : ''}${D.pz.sin ? ' · ' + D.pz.sin + ' sin insumo' : ''}</div></div><span class="lnk small">Revisar ›</span></div>` : ''}
       ${esDueno() || D.bodega ? `<div class="row invXls" style="gap:6px;margin:8px 0 0"><button class="btn sm pill" onclick="act(this,invPlantilla)">⬇ Formato de Excel</button><label class="btn sm pill">⬆ Subir Excel<input type="file" accept=".xlsx,.xls,.csv" hidden onchange="invSubirExcel(this)"></label>${!D.arts.length ? '<span class="small muted" style="align-self:center">Carga tu primer inventario de golpe</span>' : ''}</div>` : ''}
+      ${D.alm ? `<button class="btn pri pill full" style="margin:8px 0 0;min-height:52px;font-size:17px" onclick="act(this,()=>almPedirAbrir(S._iv.lugar))">📦 Pedir al almacén</button>` : ''}
       <div class="row" style="gap:6px;margin:8px 0"><button class="btn pri pill" style="flex:1" onclick="invMovModal('entrada')">➕ Entrada</button><button class="btn pill" style="flex:1" onclick="invMovModal('merma')">🗑️ Merma</button>${D.bodega ? '' : `<button class="btn pill" style="flex:1" onclick="invConteoCompleto('')">🔢 Contar</button>`}</div>
       <input class="i" placeholder="🔍 Buscar insumo, categoría o área" value="${esc(I.q || '')}" oninput="S._iv.q=this.value;clearTimeout(S._iv.t);S._iv.t=setTimeout(invVista,300)">
       <div class="tabChips" style="margin-top:6px">${[['', 'Todos'], ['bajo', '⚠️ Bajo mínimo (' + D.bajos + ')']].concat(nAg ? [['agot', '🚫 Agotados / por confirmar (' + nAg + ')']] : []).concat([['prep', '🏭 Preparados']]).map(([k, t]) => `<button class="${I.f === k ? 'on' : ''}" onclick="S._iv.f='${k}';invVista()">${t}</button>`).join('')}</div>
       ${cats.map(c => `<h3 style="margin:12px 0 4px">${esc(c)}</h3><div class="card">${l.filter(a => (a.categoria || 'Sin categoría') === c).map(a => `<div class="row between invFila" style="gap:8px;padding:7px 0;border-bottom:1px solid var(--ln);cursor:pointer" onclick="invAjusteModal('${a.id}')">
         <span>${a.tipo === 'prep' ? '🏭 ' : ''}${esc(a.nombre)}${a.area ? ` <span class="tag" style="font-size:10px">${esc(a.area)}</span>` : ''}${a.minimo ? `<br><span class="small muted">mínimo ${pedCant(a.minimo)} ${esc(a.u)}</span>` : ''}${invCadTag(a)}</span>
-        <span style="text-align:right">${a.agot ? `<span class="tag ${a.agot === 'agotado' ? 't-err' : 't-warn'}" style="font-size:10px">${a.agot === 'agotado' ? '🚫 Agotado' : '⚠️ ¿Se acabó?'}</span><br>` : ''}<b style="${a.bajo || a.e < 0 ? 'color:var(--err)' : ''}">${a.bajo ? '⚠️ ' : ''}${invTxt(a, a.e)}</b><br><span class="small muted">${money(a.valor)}${a.contado ? ' · contado ' + fechaCorta(a.contado).split(' ').slice(0, 2).join(' ') : ''}</span></span></div>`).join('')}</div>`).join('') || '<div class="vacio"><span class="big">📦</span>Sin insumos. Da de alta tus insumos en ⚙️ Almacén, proveedores e insumos y marca "Se lleva en inventario".</div>'}`;
+        <span style="text-align:right">${a.agot ? `<span class="tag ${a.agot === 'agotado' ? 't-err' : 't-warn'}" style="font-size:10px">${a.agot === 'agotado' ? '🚫 Agotado' : '⚠️ ¿Se acabó?'}</span>${a.agotQuien ? `<br><span class="small muted">Lo confirma ${esc(a.agotQuien)}</span>` : ''}<br>` : ''}<b style="${a.bajo || a.e < 0 ? 'color:var(--err)' : ''}">${a.bajo ? '⚠️ ' : ''}${invTxt(a, a.e)}</b><br><span class="small muted">${money(a.valor)}${a.contado ? ' · contado ' + fechaCorta(a.contado).split(' ').slice(0, 2).join(' ') : ''}</span></span></div>`).join('')}</div>`).join('') || '<div class="vacio"><span class="big">📦</span>Sin insumos. Da de alta tus insumos en ⚙️ Almacén, proveedores e insumos y marca "Se lleva en inventario".</div>'}`;
   } else if (I.tab === 'prod') {
     const urg = a => { const pr = (D.preps || {})[a.id]; return pr && pr.tarea ? 0 : a.prod.nivel ? 1 : 2; };
     const l = D.arts.filter(a => a.tipo === 'prep' && a.prod).sort((x, y) => urg(x) - urg(y) || x.nombre.localeCompare(y.nombre));
@@ -10068,9 +10209,16 @@ function invBarraEquipo(x) {
   const cp = x.captura; // 3.5.3
   if (cp && cp.estado === 'pendiente') h += `<div class="checar inv" role="button" onclick="invCapModal('${x.negocioId}')"><span style="font-size:26px">🧱</span><span class="grow"><b>Inventario de hoy: ${cp.hechos} de ${cp.total}</b><small>${cp.metaN} nuevos y ${cp.metaE} existentes · llevas ${cp.pct}% · cuenta en tus actividades del día</small></span><span class="lnk">Registrar ›</span></div>`;
   else if (cp && cp.estado === 'hecho') h += `<div class="checar inv" style="opacity:.8"><span style="font-size:26px">✅</span><span class="grow"><b>Inventario de hoy: listo</b><small>${cp.hechos} de ${cp.total} · ¡gracias!</small></span></div>`;
+  if (x.alm) h += `<div class="checar inv" role="button" style="background:var(--pri);color:#fff" onclick="act(null,()=>almPedirAbrir('${x.negocioId}'))"><span style="font-size:30px">📦</span><span class="grow"><b style="font-size:18px">Pedir al almacén</b><small style="color:#fff;opacity:.9">Lo agotado y lo que está bajo ya va en la lista</small></span><span class="lnk" style="color:#fff">Pedir ›</span></div>`; // 3.7.17
   if (x.conteo && x.conteo.arts.length) h += `<div class="checar inv" role="button" onclick="invConteoModal('${x.negocioId}')"><span style="font-size:26px">📦</span><span class="grow"><b>Te toca contar ${x.conteo.arts.length} insumo${x.conteo.arts.length > 1 ? 's' : ''}</b><small>${x.conteo.arts.map(a => esc(a.nombre)).join(', ')} · antes de salir</small></span><span class="lnk">Contar ›</span></div>`;
-  (x.alertas || []).forEach(a => { h += `<div class="checar alerta"><span style="font-size:24px">⚠️</span><span class="grow"><b>¿Ya no hay ${esc(a.nombre)}?</b><small>El sistema calcula que se acabó</small></span>
-    <button class="btn sm err" onclick="act(this,()=>invSeAcabo('${a.art}','confirmar','${x.negocioId}'))">🚫 Ya no hay</button><button class="btn sm" onclick="invSiHayModal('${a.art}','${x.negocioId}',${esc(JSON.stringify(a.nombre + ' (' + a.u + ')'))})">✅ Sí hay</button></div>`; });
+  (x.alertas || []).forEach(a => {
+    // 3.7.17: lo que le tocó confirmar al llegar (del turno anterior): pesarlo o contarlo y escribir cuánto hay
+    if (a.tuyo) { h += `<div class="checar alerta" style="flex-wrap:wrap;gap:8px;background:var(--warn-s)"><span style="font-size:24px">🔎</span><span class="grow"><b>Confirma cuánto hay de ${esc(a.nombre)}</b><small>El turno anterior se quedó en cero. ${/^(kg|g)$/.test(a.u) ? 'Pésalo' : /^(l|ml)$/.test(a.u) ? 'Mídelo' : 'Cuéntalo'} y escribe cuánto hay.</small></span>
+      <div class="row" style="gap:6px;width:100%"><input class="i pdvNum" id="cf_${a.art}" inputmode="decimal" placeholder="Cantidad (${esc(a.u)})" aria-label="Cuánto hay de ${esc(a.nombre)}" style="flex:1;margin:0">
+      <button class="btn sm pri" onclick="act(this,()=>invConfGuardar('${a.art}','${x.negocioId}'))">Guardar</button></div>
+      <button class="btn sm err" style="width:100%" onclick="act(this,()=>invSeAcabo('${a.art}','confirmar','${x.negocioId}'))">🚫 Ya no hay (0)</button></div>`; return; }
+    h += `<div class="checar alerta" style="flex-wrap:wrap;gap:8px"><span style="font-size:24px">⚠️</span><span class="grow"><b>¿Ya no hay ${esc(a.nombre)}?</b><small>El sistema calcula que se acabó${a.turnos ? '' : '. Si no lo confirmas, le tocará al siguiente turno'}</small></span>
+    <div class="row" style="gap:6px;width:100%"><button class="btn sm err" style="flex:1" onclick="act(this,()=>invSeAcabo('${a.art}','confirmar','${x.negocioId}'))">🚫 Ya no hay</button><button class="btn sm" style="flex:1" onclick="invSiHayModal('${a.art}','${x.negocioId}',${esc(JSON.stringify(a.nombre + ' (' + a.u + ')'))})">⚖️ Pesar / contar</button></div></div>`; });
   return h;
 }
 /* ---------- 3.5.3 · ARMAR EL INVENTARIO POCO A POCO ---------- */
@@ -10320,6 +10468,15 @@ async function invSeAcabo(art, accion, nid) {
   if (r.mia) ls('asisMia', r.mia);
   cerrarModal(); toast('🚫 Marcado como agotado' + (r.agotados && r.agotados.length ? ': ' + r.agotados.join(', ') : ''));
   if (S.vista === 'inventario') { S._iv.D = null; await vInventario(); } else asisRepintar();
+}
+/** 3.7.17 · Confirmar desde la tarjeta: con 0 se marca agotado; con más, es la existencia real. */
+async function invConfGuardar(art, nid) {
+  const v = String(($('#cf_' + art) || {}).value || '').trim().replace(',', '.');
+  if (v === '' || isNaN(Number(v)) || Number(v) < 0) throw new Error('Escribe cuánto hay (0 si ya no hay)');
+  if (Number(v) === 0) return invSeAcabo(art, 'confirmar', nid);
+  const r = await api('invAgotado', { negocioId: nid, art, accion: 'hay', cantidad: Number(v) });
+  if (r.mia) ls('asisMia', r.mia);
+  toast('Gracias, quedó registrado'); asisRepintar();
 }
 function invSiHayModal(art, nid, nombre) {
   modal(`<div class="row between"><h2 style="margin:0">✅ Sí hay</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
@@ -12803,8 +12960,9 @@ function adelBurCambiar(id) {
     ${adelOrigenHTML(a.origen)}
     <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>adelReprogOk('${id}','${a.negocioId}'))">Guardar</button></div>`);
 }
-setInterval(() => { try { if (S.token) conAuto(() => { adelRevisar(); if (S.vista === 'caja') adelCajaCargar(); avisoAppIniciar(); }); } catch (e) { } }, 60000);
-setTimeout(() => { try { if (S.token) avisoAppIniciar(); } catch (e) { } }, 4000); // 3.7.4: al abrir la app
+setInterval(() => { try { if (S.token) conAuto(() => { adelRevisar(); if (S.vista === 'caja') adelCajaCargar(); avisoAppIniciar(); if (!avisoAppVivo() && negHorarioLab() && Date.now() - (S._almAvT || 0) > 600000) almCargar(true); }); } catch (e) { } }, 60000); // 3.7.17: almacén sin señal, cada 10 min
+setTimeout(() => { try { if (S.token) avisoAppIniciar(); } catch (e) { } }, 4000); // 3.7.4
+setTimeout(() => { try { if (S.token && !S._almAvT) conAuto(() => almCargar(true)); } catch (e) { } }, 7000); // 3.7.17: avisos del almacén al abrir: al abrir la app
 async function adelBorrarOk(id) { PDV.per.datos = await api('adelBorrar', { negocioId: S.negocio.id, id }); toast('Adelanto quitado'); pintarCaja(); }
 function consumoCampos() {
   const l = (PDV.consumo || []).filter(x => x.saldo > 0);
