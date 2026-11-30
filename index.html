@@ -1258,7 +1258,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.17';
+const APP_VER = '3.7.18';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -11783,7 +11783,7 @@ function asisVistaNomina(d) {
       ${l.map(p => `<div class="nomFila" onclick="asisDetalleNom('${p.usuarioId}')"><span>${esc(p.nombre)}${p.pagado ? ' <small class="t-ok">✓ pagado</small>' : ''}${p.sinDecidir ? ' <small style="color:var(--err)">' + p.sinDecidir + ' sin decidir</small>' : ''}${p.doblesPend ? ' <small style="color:var(--err)">' + p.doblesPend + ' turno doble por decidir</small>' : ''}</span><span>${p.trabajados}</span><span>${p.bonos ? money(p.bonos) : '—'}</span><span>${p.descuento ? '−' + money(p.descuento) : '—'}</span><b>${money(p.total)}</b></div>`).join('')}
       <div class="nomFila tot"><span>Total</span><span>${l.reduce((s, p) => s + p.trabajados, 0)}</span><span>${(b => b ? money(b) : '—')(pdvR(l.reduce((s, p) => s + (p.bonos || 0), 0)))}</span><span>${(b => b ? '−' + money(b) : '—')(pdvR(l.reduce((s, p) => s + p.descuento, 0)))}</span><b>${money(tot)}</b></div></div></div>
     ${pend.length ? `<div class="btns"><button class="btn pri pill full" onclick="asisPagar()">Pagar a ${pend.length} ${pend.length === 1 ? 'persona' : 'personas'} · ${money(pdvR(pend.reduce((s, p) => s + p.total, 0)))}</button></div>` : ''}
-    <div class="btns"><button class="btn pill" onclick="asisCsvNom()">⬇️ Descargar en Excel</button></div>`}${nomRevisarHTML(d)}`;
+    <div class="btns"><button class="btn pill" onclick="nomFichas()">🧾 Fichas para imprimir</button><button class="btn pill" onclick="asisCsvNom()">⬇️ Descargar en Excel</button></div>`}${nomRevisarHTML(d)}`;
 }
 /* ---------- 3.7.13 · Lo que no cuadra en el periodo, y decisiones a la medida ---------- */
 const REV_ICO = { posible: '🔁', doble: '🔁', sin_decidir: '❓', falta: '❌', sin_salida: '🚪' };
@@ -11930,7 +11930,7 @@ function nomTablero(d) {
     <div class="small muted" style="margin-top:6px">Reglas: cada día cuenta en un solo turno (el de más horas; los dos solo con turno doble autorizado) · menos de 7 h trabajadas no entra a bonos · más de ${d.config.retSinBono || 60} min tarde no suma bono de ventas ese día · más de ${Math.floor((d.config.retMedio || 150) / 60)}:${String((d.config.retMedio || 150) % 60).padStart(2, '0')} h tarde cuenta medio día · puntualidad ${money(d.config.bonoPunt || 0)} por quincena sin retardos ni faltas${hayFer ? ' · feriado trabajado: ' + (FER_TXT[d.config.ferPago || 'doble'] || '').split(' · ')[0].toLowerCase() : ''}.</div>
     ${LT ? `<div class="ntBarra"><div class="grow"><b>${nPend}</b> cambio${nPend === 1 ? '' : 's'} pendiente${nPend === 1 ? '' : 's'}</div><button class="btn sm" onclick="nomLoteDescartar()">Descartar</button><button class="btn sm pri" ${nPend ? '' : 'disabled'} onclick="act(this,nomLoteGuardar)">💾 Guardar todo</button></div>` : ''}
     ${!LT && l.filter(p => !p.pagado).length ? `<div class="btns"><button class="btn pri pill full" onclick="asisPagar()">Pagar a ${l.filter(p => !p.pagado).length} · ${money(pdvR(l.filter(p => !p.pagado).reduce((s, p) => s + p.total, 0)))}</button></div>` : ''}
-    <div class="btns"><button class="btn pill" onclick="asisCsvNom()">⬇️ Descargar en Excel</button></div>`;
+    <div class="btns"><button class="btn pill" onclick="nomFichas()">🧾 Fichas para imprimir</button><button class="btn pill" onclick="asisCsvNom()">⬇️ Descargar en Excel</button></div>`;
 }
 /** Corregir un día de una persona: asistencia a mano, retardo con permiso, otro estado o el turno del bono. */
 function nomCelda(uid, f) {
@@ -12175,6 +12175,41 @@ function asisDetalleNom(uid) {
     <div class="btns"><button class="btn pill" onclick="asisRecibo('${uid}')">🖨️ Recibo</button><a class="btn pill" target="_blank" href="${esc('https://wa.me/?text=' + encodeURIComponent(asisTxtRecibo(d, p)))}">${ico('chat', 's')} WhatsApp</a></div>`);
 }
 const asisTxtRecibo = (d, p) => `💵 *Recibo de nómina · ${d.negocio}*\n${p.nombre}\nDel ${asisDiaTxt(d.desde)} al ${asisDiaTxt(d.hasta)}\n\nSueldo: ${nomSueldoTxt(p)}\nDías trabajados: ${p.trabajados}\nDescuento (${p.diasDescontados} día/s): −${money(p.descuento)}\n${p.bonoPunt ? 'Bono de puntualidad: +' + money(p.bonoPunt) + '\n' : ''}${p.prima ? 'Prima vacacional: +' + money(p.prima) + '\n' : ''}${p.adelantos ? 'Adelantos: −' + money(p.adelantos) + '\n' : ''}Horas extra (${p.horasExtra} h): +${money(p.pagoExtra)}${p.incentivos ? '\nIncentivos por metas: +' + money(p.incentivos) : ''}\n*Total: ${money(p.total)}*`;
+/** 3.7.18 · Fichas de pago: 9 por hoja carta (3 × 3, 6.8 × 8.8 cm) para recortar y entregar a cada quien. */
+function nomFichas() {
+  const d = PDV.per && PDV.per.datos; if (!d || !d.personas.length) { toast('No hay personas en este periodo', 'err'); return; }
+  const n = S.negocio || {}, l = d.personas.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
+  const fd = f => { const x = new Date(f + 'T12:00:00'); return x.getDate() + ' ' + x.toLocaleDateString('es-MX', { month: 'short' }).replace('.', ''); };
+  const per = fd(d.desde) + ' – ' + fd(d.hasta) + ' ' + d.hasta.slice(0, 4);
+  const r = (t, v, cls) => `<div class="r ${cls || ''}"><span>${t}</span><b>${v}</b></div>`;
+  const ficha = p => {
+    const asis = [r('Días trabajados', p.trabajados + (p.dias ? ' de ' + p.dias : ''))]
+      .concat(p.faltas ? [r('Faltas', p.faltas)] : []).concat(p.retardos ? [r('Retardos', p.retardos)] : [])
+      .concat(p.doblesDia ? [r('Turnos dobles', p.doblesDia)] : []).concat(p.horasExtra ? [r('Horas extra', p.horasExtra + ' h')] : []).concat(p.vacaciones ? [r('Vacaciones', p.vacaciones + ' día' + (p.vacaciones === 1 ? '' : 's'))] : []);
+    const mas = [r(p.porDia ? 'Sueldo (' + p.diasPagados + ' × ' + money(p.diario) + ')' : 'Sueldo', money(p.sueldo))]
+      .concat(p.pagoExtra ? [r('Horas extra', '+' + money(p.pagoExtra))] : []).concat(p.pagoDobles ? [r('Turnos dobles', '+' + money(p.pagoDobles))] : [])
+      .concat(p.bonoPunt ? [r('Bono puntualidad', '+' + money(p.bonoPunt))] : []).concat(p.incentivos ? [r('Bono de ventas', '+' + money(p.incentivos))] : [])
+      .concat(p.pagoFeriado ? [r('Días feriados', '+' + money(p.pagoFeriado))] : []).concat(p.prima ? [r('Prima vacacional', '+' + money(p.prima))] : []);
+    const menos = [].concat(p.descuento ? [r('Faltas (' + p.diasDescontados + ' día' + (p.diasDescontados === 1 ? '' : 's') + ')', '−' + money(p.descuento))] : [])
+      .concat(p.adelantos ? [r('Adelantos', '−' + money(p.adelantos))] : []);
+    return `<div class="f"><div class="neg">${esc(n.nombre || d.negocio || '')}</div><div class="tit">Recibo de nómina · ${per}</div><div class="nom">${esc(p.nombre)}</div>
+      <div class="sec">${asis.join('')}</div><div class="sec">${mas.join('')}</div>${menos.length ? `<div class="sec">${menos.join('')}</div>` : ''}
+      <div class="tot"><span>Total a pagar</span><b>${money(p.total)}</b></div>
+      ${p.arrastre ? `<div class="nota">Quedan ${money(p.arrastre)} de adelantos para la siguiente nómina</div>` : ''}
+      ${p.pagado ? `<div class="nota">Pagado ${fechaCorta(p.pagado.fecha)} · ${esc(p.pagado.forma || '')}</div>` : ''}
+      <div class="firma">Recibí</div></div>`;
+  };
+  const hojas = []; for (let i = 0; i < l.length; i += 9) hojas.push(l.slice(i, i + 9));
+  imprimirNavegador(`<!doctype html><html><head><meta charset="utf-8"><title>Fichas de nómina ${d.desde} a ${d.hasta}</title><style>
+    @page{size:letter;margin:5mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .h{display:grid;grid-template-columns:repeat(3,68mm);grid-auto-rows:88mm;justify-content:center;align-content:start;page-break-after:always;break-after:page}.h:last-child{page-break-after:auto;break-after:auto}
+    .f{border:1px dashed #999;padding:3.2mm 3.6mm;display:flex;flex-direction:column;overflow:hidden;font-size:8pt;line-height:1.25}
+    .neg{font-weight:bold;font-size:8.5pt;text-transform:uppercase;letter-spacing:.3px}.tit{font-size:7pt;color:#555;margin-bottom:1.2mm}.nom{font-weight:bold;font-size:10.5pt;border-bottom:1px solid #111;padding-bottom:1mm;margin-bottom:.8mm}
+    .sec{border-bottom:1px solid #ccc;padding:.6mm 0}.r{display:flex;justify-content:space-between;gap:2mm}.r span{color:#333}
+    .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:1.2mm;font-size:9pt}.tot b{font-size:12.5pt}
+    .nota{font-size:6.5pt;color:#555;margin-top:.6mm}.firma{margin-top:auto;border-top:1px solid #111;text-align:center;font-size:7pt;padding-top:.6mm;margin-left:8mm;margin-right:8mm}
+  </style></head><body>${hojas.map(h => `<div class="h">${h.map(ficha).join('')}</div>`).join('')}</body></html>`);
+}
 function asisRecibo(uid) {
   const d = PDV.per.datos, p = d.personas.find(x => x.usuarioId === uid); if (!p) return;
   const r = (a, b) => `<div class="r"><span>${a}</span><span>${b}</span></div>`;
