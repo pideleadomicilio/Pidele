@@ -12,7 +12,8 @@
  *   VERIFY_TOKEN     Texto inventado que escribes en Meta al registrar el webhook
  *   WA_TOKEN         Token de acceso permanente de WhatsApp (usuario del sistema de Meta)
  *   WA_PHONE_ID      "Phone number ID" del número de Pídele en Meta
- *   APP_SECRET       "App secret" de tu app de Meta (para comprobar que el aviso viene de Meta)
+ *   APP_SECRET       "App secret" de tu app de Meta (para comprobar que el aviso viene de Meta). OBLIGATORIO desde la 3.7.12:
+ *                    sin él, el puente rechaza todos los avisos (antes los dejaba pasar sin revisar la firma).
  *   GRAPH_VERSION    Opcional, ej. v21.0
  */
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
@@ -43,9 +44,16 @@ export default {
     }
     if (req.method !== 'POST') return new Response('Método no permitido', { status: 405 });
 
-    // 2) Aviso de mensaje: se comprueba la firma de Meta
+    // 2) Aviso de mensaje: SIEMPRE se comprueba la firma de Meta (3.7.12: sin APP_SECRET no se acepta nada)
+    if (!env.APP_SECRET || String(env.APP_SECRET).length < 16) {
+      console.log('Falta la variable APP_SECRET (App secret de Meta): se rechazan los avisos hasta configurarla');
+      return new Response('Puente sin configurar', { status: 503 });
+    }
+    if (Number(req.headers.get('content-length') || 0) > 512 * 1024) return new Response('Demasiado grande', { status: 413 });
     const cuerpo = await req.text();
-    if (env.APP_SECRET && !(await firmaValida(cuerpo, req.headers.get('x-hub-signature-256') || '', env.APP_SECRET))) {
+    if (cuerpo.length > 512 * 1024) return new Response('Demasiado grande', { status: 413 });
+    if (!(await firmaValida(cuerpo, req.headers.get('x-hub-signature-256') || '', env.APP_SECRET))) {
+      console.log('Aviso con firma inválida: rechazado');
       return new Response('Firma inválida', { status: 401 });
     }
     let data;
@@ -53,10 +61,16 @@ export default {
 
     // 3) Se responde a Meta al instante y los mensajes se procesan en segundo plano
     const mensajes = [];
+    const ahoraS = Math.floor(Date.now() / 1000);
     for (const entry of data.entry || []) {
       for (const ch of entry.changes || []) {
+        // 3.7.12: solo mensajes que llegaron al número de Pídele, recientes (no reenvíos viejos) y de texto corto
+        const md = (ch.value && ch.value.metadata) || {};
+        if (env.WA_PHONE_ID && md.phone_number_id && String(md.phone_number_id) !== String(env.WA_PHONE_ID)) continue;
         for (const m of (ch.value && ch.value.messages) || []) {
-          if (m.type === 'text' && m.text && m.text.body) mensajes.push(m);
+          const ts = Number(m.timestamp) || 0;
+          if (ts && Math.abs(ahoraS - ts) > 15 * 60) { console.log('Mensaje viejo ignorado (' + m.id + ')'); continue; }
+          if (m.type === 'text' && m.text && m.text.body && String(m.text.body).length <= 1000 && /^\d{8,15}$/.test(String(m.from || ''))) mensajes.push(m);
         }
         // Avisos de estado de lo que Pídele envió: enviado, entregado, leído o falló (con motivo)
         for (const s of (ch.value && ch.value.statuses) || []) {
