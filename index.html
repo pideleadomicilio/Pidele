@@ -1257,7 +1257,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.10';
+const APP_VER = '3.7.11';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -5049,9 +5049,12 @@ function pdvDomGuardarDatos() {
   S._dom = null;
   if (k.cuentaId) {
     const c = pdvCuenta(k.cuentaId); if (!c) { cerrarModal(); return; }
-    const dom = Object.assign({}, c.dom || {}, d);
-    pdvActualizarCuenta(c, { dom, nombre, cliente: { tel, nombre } });
-    cerrarModal(); toast('Datos de entrega guardados ✓'); return;
+    const parcial = c.tipo !== 'llevar' && (!c.dom || c.dom.parcial); // 3.7.11: una mesa manda lo de 🥡 con repartidor
+    const dom = Object.assign({}, c.dom || {}, d, parcial ? { parcial: 1, envioRep: false, envioRepSel: 1 } : {});
+    pdvActualizarCuenta(c, parcial ? { dom } : { dom, nombre, cliente: { tel, nombre } });
+    cerrarModal(); toast(parcial ? '🛵 Listo: ahora elige quién lo lleva' : 'Datos de entrega guardados ✓');
+    if (parcial && !c.dom.rep) setTimeout(() => pdvDomRep(c.id), 300);
+    return;
   }
   PDV.venta.dom = d; PDV.venta.tel = tel; PDV.venta.nombre = nombre; PDV.venta.tipo = 'llevar'; PDV.venta.ent = 'dom';
   cerrarModal();
@@ -5077,7 +5080,7 @@ function pdvDomListo(c, cocina) {
 function pdvDomTarjeta(c) {
   const d = c.dom, est = d.estado === 'camino' ? `<span class="tag t-warn">🛵 En camino${d.rep ? ' con ' + esc(String(d.rep.nombre).split(' ')[0]) : ''}${d.eta ? ' · llega ~' + hora(d.eta) : ''}</span>` : d.estado === 'entregado' ? '<span class="tag t-ok">✅ Entregado</span>' : '<span class="tag t-info">👩‍🍳 Preparando</span>';
   return `<div class="card pdvDomCard" style="margin:0 0 10px;padding:10px;box-shadow:none;border:2px solid var(--pri)">
-    <b>🛵 A domicilio</b><div style="margin:4px 0">${est}</div>
+    <b>🛵 ${d.parcial ? 'Lo de 🥡 va a domicilio' : 'A domicilio'}</b>${d.parcial ? '<div class="small muted">La mesa paga todo aquí; el repartidor solo entrega.</div>' : ''}<div style="margin:4px 0">${est}</div>
     <div style="margin-top:4px"><b>${esc(d.nombre)}</b> · <a href="tel:${esc(d.tel)}">${esc(d.tel)}</a></div>
     <div class="small">📍 ${esc(d.dir)}</div>${d.ref ? `<div class="small muted">🏠 ${esc(d.ref)}</div>` : ''}
     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
@@ -5171,7 +5174,7 @@ function pdvDomFicha(c, min) {
   const n = S.negocio || {}, d = c.dom, saldo = pdvSaldo(c), eta = Date.now() + min * 60000;
   const mapa = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.dir + (typeof PUEBLO !== 'undefined' && PUEBLO.nombre ? ', ' + PUEBLO.nombre : ''));
   return `🛵 *Pedido ${c.folio}* · ${n.nombre || ''}\n\n👤 ${d.nombre}\n📞 ${d.tel}\n📍 ${d.dir}${d.ref ? '\n🏠 ' + d.ref : ''}\n🗺️ ${mapa}\n\n` +
-    pdvItemsVivos(c).map(i => `${i.cant} x ${i.nombre}`).join('\n') +
+    pdvItemsVivos(c).filter(i => !d.parcial || i.llevar).map(i => `${i.cant} x ${i.nombre}`).join('\n') +
     `\n\n${pdvCobrarCli(c) > 0 ? '💵 *Cobrar al cliente: ' + money(pdvCobrarCli(c)) + '*' + (pdvEnvioCli(c) ? ' (incluye envío ' + money(pdvEnvioCli(c)) + ')' : '') + (pdvEnvioRep(c) && saldo > 0 ? '\n🏪 Al recoger pagas la comida: ' + money(saldo) + ' · el envío es tuyo' : '') : pdvEnvioRep(c) ? '✅ *Comida pagada* · cobra tu envío ' + money(pdvEnvioCli(c)) : '✅ *Ya está pagado*'}\n⏱️ Entregar aprox. a las ${hora(eta)} (${min} min)`;
 }
 /** Arma el link de WhatsApp al elegir (se abre con el mismo toque, sin bloqueos del navegador). */
@@ -5509,7 +5512,7 @@ function pdvVistaVentas0() {
   const devT = pdvR(ok.reduce((s, v) => s + (v.devTotal || 0), 0)), devN = ok.reduce((s, v) => s + (v.devoluciones || []).length, 0);
   const total = pdvR(ok.reduce((s, v) => s + v.total - (v.devTotal || 0), 0)), prop = pdvR(ok.reduce((s, v) => s + (v.propina || 0), 0)); // 3.3.4: neto de devoluciones
   const met = {}; ok.forEach(v => (v.pagos || []).forEach(p => { met[p.metodo] = pdvR((met[p.metodo] || 0) + p.monto); }));
-  const tipoDe = v => v.dom ? 'dom' : v.origen === 'cuenta' ? (v.tipo === 'llevar' ? 'llevar' : 'mesa') : v.tipo === 'llevar' ? 'llevar' : 'aqui';
+  const tipoDe = v => v.dom && !v.dom.parcial ? 'dom' : v.origen === 'cuenta' ? (v.tipo === 'llevar' ? 'llevar' : 'mesa') : v.tipo === 'llevar' ? 'llevar' : 'aqui';
   const FIL = [['', 'Todas', ok.length], ['aqui', '🍽️ Mostrador', ok.filter(v => tipoDe(v) === 'aqui').length], ['mesa', '🪑 Mesas', ok.filter(v => tipoDe(v) === 'mesa').length], ['llevar', '🥡 Para llevar', ok.filter(v => tipoDe(v) === 'llevar').length], ['dom', '🛵 A domicilio', ok.filter(v => tipoDe(v) === 'dom').length],
     ['cocina', '👩‍🍳 En cocina', ok.filter(enCoc).length], ...Object.keys(met).map(m => ['m_' + m, PDV_MET[m], ok.filter(v => (v.pagos || []).some(p => p.metodo === m)).length]), ['canc', '❌ Canceladas', canc.length]].filter(f => !f[0] || f[2]);
   if (!FIL.some(f => f[0] === (PDV.vFil || ''))) PDV.vFil = '';
@@ -7309,7 +7312,7 @@ function pdvImprimirVenta(id) {
   const n = S.negocio || {};
   imprimirHTML(pdvHtmlTicket(`<div class="c"><div class="g">${esc(n.nombre || '')}</div>${n.direccion ? `<div class="p">${esc(n.direccion)}</div>` : ''}${n.telefono ? `<div class="p">Tel. ${esc(n.telefono)}</div>` : ''}</div><hr>
     <div class="r"><b>Ticket ${esc(v.folio)}</b><span>${new Date(v.ts).toLocaleDateString('es-MX')} ${hora(v.ts)}</span></div>
-    <div>${v.dom ? 'A DOMICILIO' : v.tipo === 'llevar' ? 'PARA LLEVAR' : 'CONSUMO AQUÍ'} · Atendió ${esc(v.por.nombre.split(' ')[0])}</div>${v.dom ? pdvDomTicketDatos(v.dom) : v.cliente ? `<div>Cliente: ${esc(v.cliente.nombre || v.cliente.tel)}</div>` : ''}
+    <div>${v.dom && !v.dom.parcial ? 'A DOMICILIO' : v.tipo === 'llevar' ? 'PARA LLEVAR' : v.dom ? 'CONSUMO AQUÍ · 🛵 parte a domicilio' : 'CONSUMO AQUÍ'} · Atendió ${esc(v.por.nombre.split(' ')[0])}</div>${v.dom ? pdvDomTicketDatos(v.dom) : v.cliente ? `<div>Cliente: ${esc(v.cliente.nombre || v.cliente.tel)}</div>` : ''}
     ${v.estado === 'cancelada' ? '<div class="c t">*** CANCELADA ***</div>' : ''}${v.entrega && v.entrega.estado === 'pendiente' ? `<div class="c t">PAGADO${v.entrega.hora ? ' · PASA ' + esc(horaTxt(v.entrega.hora)).toUpperCase() : ''} · ${esc(v.entrega.nombre).toUpperCase()}</div>` : ''}<hr>
     ${v.items.filter(i => !i.cancelado).map(i => `<div class="r"><span>${i.cant} x ${esc(i.nombre)}</span><span>${money(i.importe != null ? i.importe : i.cant * i.precio)}</span></div>${pdvTxtDet(i) ? `<div class="d">${esc(pdvTxtDet(i))}</div>` : ''}`).join('')}<hr>
     ${v.promo && v.promo.total ? v.promo.det.map(d => `<div class="r"><span>🏷️ ${esc(d.titulo)}</span><span>-${money(d.monto)}</span></div>`).join('') : ''}
@@ -7366,9 +7369,9 @@ const pdvTotalCuenta = c => pdvR(pdvItemsVivos(c).reduce((s, i) => s + i.cant * 
 /** 2.87 · Costo del envío de un pedido a domicilio de la caja. */
 /* 3.6.1 · Si el envío se lo queda el repartidor (externo, o así se eligió), no entra a la caja: al repartidor solo se le cobra la comida */
 const pdvEnvioCli = c => c && c.dom ? pdvR(Number(c.dom.envio) || 0) : 0; // lo que paga el cliente por el envío
-const pdvEnvioRep = c => !!(c && c.dom && c.dom.envioRep && pdvEnvioCli(c));
+const pdvEnvioRep = c => !!(c && c.dom && !c.dom.parcial && c.dom.envioRep && pdvEnvioCli(c));
 const pdvEnvioDe = c => pdvEnvioRep(c) ? 0 : pdvEnvioCli(c); // lo que le toca al negocio
-const pdvCobrarCli = c => pdvR(pdvSaldo(c) + (pdvEnvioRep(c) ? pdvEnvioCli(c) : 0)); // lo que el repartidor le cobra al cliente
+const pdvCobrarCli = c => c && c.dom && c.dom.parcial ? 0 : pdvR(pdvSaldo(c) + (pdvEnvioRep(c) ? pdvEnvioCli(c) : 0)); // lo que el repartidor le cobra al cliente (3.7.11: lo de la mesa ya lo paga la mesa)
 /** 3.6.1 · Antes de cobrar un domicilio con envío: ¿el envío entra a la caja o se lo queda el repartidor? */
 function pdvEnvioPreg(id) {
   const c = pdvCuenta(id); if (!c) return;
@@ -7393,7 +7396,7 @@ function pdvEnvioRepSet(id, v) {
 function pdvPromoCuenta(c) { c.promo = c.sinPromo ? null : (pr => pr.total ? pr : null)(pdvPromoCalc(pdvItemsVivos(c))); return c.promo; }
 const pdvSaldo = c => pdvR(pdvTotalCuenta(c) - (c.pagado || 0));
 const pdvCuenta = id => PDV.cuentas.find(c => c.id === id);
-const pdvEtiqueta = c => c.dom ? '🛵 ' + (c.nombre || c.dom.nombre || 'A domicilio') + (c.dom.estado === 'camino' ? ' · en camino' : c.dom.estado === 'entregado' ? ' · entregado' : ' · a domicilio') : c.tipo === 'llevar' ? (c.espera ? '🙋 ' : '🥡 ') + (c.nombre || 'Para llevar') + (c.espera ? ' · espera aquí' : c.recoge ? ' · recoge ' + c.recoge : '') + (c.mesa ? ' (' + c.mesa + ')' : '') : (c.mesa ? c.mesa + ' · ' : '') + (c.nombre || 'Cuenta');
+const pdvEtiqueta = c => c.dom && !c.dom.parcial ? '🛵 ' + (c.nombre || c.dom.nombre || 'A domicilio') + (c.dom.estado === 'camino' ? ' · en camino' : c.dom.estado === 'entregado' ? ' · entregado' : ' · a domicilio') : c.tipo === 'llevar' ? (c.espera ? '🙋 ' : '🥡 ') + (c.nombre || 'Para llevar') + (c.espera ? ' · espera aquí' : c.recoge ? ' · recoge ' + c.recoge : '') + (c.mesa ? ' (' + c.mesa + ')' : '') : (c.mesa ? c.mesa + ' · ' : '') + (c.nombre || 'Cuenta');
 function pdvMesasLista() {
   if (!funOn('caja', 'mesas')) return []; // 2.68: sin mesas (solo cuentas y pedidos)
   const z = (PDV.mesas && PDV.mesas.zonas) || [{ nombre: 'Mesa', n: 8 }];
@@ -7645,8 +7648,8 @@ async function pdvCrearCuenta() {
   PDV.cuentas.push(Object.assign({ id: ref.id }, c));
   cerrarModal(); pdvIrCuenta(ref.id);
 }
-function pdvIrCuenta(id) { PDV.cuentaId = id; PDV.buscar = ''; window.scrollTo(0, 0); pintarCaja(); }
-function pdvSalirCuenta() { if (PDV.cuentaId) pdvGrandeCerrar(PDV.cuentaId); PDV.cuentaId = ''; PDV.tab = 'mesas'; pintarCaja(); }
+function pdvIrCuenta(id) { if (PDV._llevar !== id) PDV._llevar = ''; PDV.cuentaId = id; PDV.buscar = ''; window.scrollTo(0, 0); pintarCaja(); }
+function pdvSalirCuenta() { PDV._llevar = ''; if (PDV.cuentaId) pdvGrandeCerrar(PDV.cuentaId); PDV.cuentaId = ''; PDV.tab = 'mesas'; pintarCaja(); }
 function pdvVistaCuenta() {
   const c = pdvCuenta(PDV.cuentaId);
   if (!c) { PDV.cuentaId = ''; return pdvVistaMesas(); }
@@ -7655,6 +7658,8 @@ function pdvVistaCuenta() {
       <div class="grow"><b style="font-size:17px">${esc(pdvEtiqueta(c))}</b><div class="small muted">${esc(c.folio)} · abierta ${hora(c.ts)} · ${esc(c.mesero.nombre)}</div></div>
       ${c.mesa ? `<button class="btn pill" onclick="pdvNuevaCuenta(${esc(JSON.stringify(c.mesa))})" aria-label="Otra cuenta en esta mesa" title="Otra cuenta en esta mesa">➕ Cuenta</button>` : ''}
       <button class="btn pill" onclick="pdvMenuCuenta('${c.id}')" aria-label="Opciones">⋯</button></div>
+    ${c.tipo !== 'llevar' && !(c.dom && !c.dom.parcial) ? (PDV._llevar === c.id ? `<div class="aviso warn row between" style="gap:8px;margin:0 0 8px;align-items:center"><span>🥡 <b>Agregando para llevar:</b> lo que toques ahora va en desechable.</span><button class="btn sm pri" onclick="PDV._llevar='';pintarCaja()">Listo</button></div>`
+      : `<button class="btn pill" style="margin:0 0 8px" onclick="PDV._llevar='${c.id}';toast('🥡 Lo que agregues ahora va para llevar');pintarCaja()">🥡 Agregar para llevar</button>`) : ''}
     <div class="pdvVender"><div class="pdvMenu">${pdvMenuHTML({})}</div>
     <div class="pdvCarrito" id="pdvCarrito">${pdvPanelCuenta(c)}</div>
     <button class="barra pdvBarraTel" onclick="pdvVerCuentaTel()"><span>${n ? '🆕 ' + n + ' sin enviar · ' : c.grande && pdvCocinaOn() ? '👥 Directo a cocina · ' : ''}Ver cuenta</span><span>${money(pdvSaldo(c))}</span></button></div>`;
@@ -7670,7 +7675,8 @@ function pdvPanelCuenta(c) {
         : `<b>${i.cant}×</b>`}
       <b style="min-width:58px;text-align:right">${money(i.cant * i.precio)}</b></div>`;
   const total = pdvTotalCuenta(c), saldo = pdvSaldo(c);
-  return `${c.dom ? pdvDomTarjeta(c) : ''}${rondas.map(r => { const k = kom(r); return `<div class="pdvRonda"><span>Ronda ${r} · ${hora(k ? k.ts : 0)}</span>${k ? (k.estado === 'listo' ? `<button class="btn sm ok" onclick="pdvEntregada('${k.id}')">📦 Lista · Entregué</button>` : k.estado === 'entregada' ? '<span>✅ Entregada</span>' : k.estado === 'cancelada' ? '<span>✖️</span>' : '<span>👩‍🍳 En cocina' + (komProg(k).h ? ' · ' + komProg(k).h + '/' + komProg(k).t : '') + '</span>') : ''}</div>${its.filter(i => i.ronda === r).map(i => linea(i, false)).join('')}`; }).join('')}
+  const llev = c.tipo !== 'llevar' && pdvItemsVivos(c).some(i => i.llevar); // 3.7.11
+  return `${c.dom ? pdvDomTarjeta(c) : llev ? `<div class="aviso info small row between" style="gap:8px;margin:0 0 8px;align-items:center"><span>🥡 Hay productos para llevar: se los lleva la mesa.</span><button class="btn sm" onclick="pdvDomForm('${c.id}')">🛵 Mandar con repartidor</button></div>` : ''}${rondas.map(r => { const k = kom(r); return `<div class="pdvRonda"><span>Ronda ${r} · ${hora(k ? k.ts : 0)}</span>${k ? (k.estado === 'listo' ? `<button class="btn sm ok" onclick="pdvEntregada('${k.id}')">📦 Lista · Entregué</button>` : k.estado === 'entregada' ? '<span>✅ Entregada</span>' : k.estado === 'cancelada' ? '<span>✖️</span>' : '<span>👩‍🍳 En cocina' + (komProg(k).h ? ' · ' + komProg(k).h + '/' + komProg(k).t : '') + '</span>') : ''}</div>${its.filter(i => i.ronda === r).map(i => linea(i, false)).join('')}`; }).join('')}
     ${nuevos.length && !pdvCocinaOn() ? nuevos.map(i => linea(i, true)).join('') : ''}
     ${c.grande && pdvCocinaOn() ? `<div class="aviso info small" style="margin:6px 0">👥 <b>Mesa grande:</b> cada producto pasa a cocina al capturarlo.${(PDV.comandas || []).some(k => k.ventaId === c.id && k.abierta) ? `<button class="btn sm pri" style="display:block;width:100%;margin-top:6px" onclick="pdvGrandeTerminar('${c.id}')">✅ Terminé de tomar la orden</button>` : ''}</div>` : ''}
     ${nuevos.length && pdvCocinaOn() ? `<div class="pdvRonda nueva"><span>🆕 Sin enviar</span></div>${nuevos.map(i => linea(i, true)).join('')}
@@ -7683,7 +7689,7 @@ function pdvPanelCuenta(c) {
     ${c.pagado ? `<div class="tot"><span>Pagado</span><span>${money(c.pagado)}</span></div>` : ''}
     <div class="tot g" style="font-size:22px"><span>${c.pagado ? 'Falta' : 'Total'}</span><span>${money(saldo)}</span></div>
     ${empBurbuja(c)}
-    ${pdvPuedeDividir(c) && !c.dom ? `<button class="btn pill full" style="margin-top:8px;font-size:16px" ${nuevos.length ? 'disabled' : ''} onclick="pdvDividir('${c.id}')">👥 Dividir cuenta · ${money(total)}</button>` : ''}
+    ${pdvPuedeDividir(c) && (!c.dom || c.dom.parcial) ? `<button class="btn pill full" style="margin-top:8px;font-size:16px" ${nuevos.length ? 'disabled' : ''} onclick="pdvDividir('${c.id}')">👥 Dividir cuenta · ${money(total)}</button>` : ''}
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn pill" style="flex:1" onclick="pdvPreventa('${c.id}')">🧾 Pre-cuenta</button>
       <button class="btn pri pill" style="flex:2;font-size:17px" ${saldo > 0 && !nuevos.length ? '' : 'disabled'} onclick="pdvCobrarCuenta('${c.id}')">Cobrar</button></div>
     ${nuevos.length && saldo > 0 ? '<div class="small muted" style="text-align:center;margin-top:4px">Envía a cocina lo nuevo antes de cobrar o dividir.</div>' : ''}
@@ -7704,9 +7710,10 @@ function pdvAgregarACuenta(it, cant) {
   const c = pdvCuenta(PDV.cuentaId), car = pdvCarrito();
   if (car.items[it.key]) { car.items[it.key].cant -= cant; if (car.items[it.key].cant <= 0) delete car.items[it.key]; guardarCarritos(); }
   if (!c) return;
-  const x = (c.items || []).find(i => !i.ronda && i.key === it.key);
+  const ll = PDV._llevar === c.id && c.tipo !== 'llevar' && !(c.dom && !c.dom.parcial); // 3.7.11: en una mesa, agregado "para llevar"
+  const x = (c.items || []).find(i => !i.ronda && i.key === it.key && !!i.llevar === ll);
   if (x) x.cant += cant;
-  else (c.items = c.items || []).push({ k: Math.random().toString(36).slice(2, 10), key: it.key, id: it.id, nombre: it.nombre, cant, precio: pdvR(it.precio), base: it.base || 0, promo: it.promo || '', variante: it.variante || '', extras: it.extras || [], sin: it.sin || [], nota: it.nota || '', mods: it.mods || [], partes: it.partes || null, ronda: 0, pagadoCant: 0, cancelado: null });
+  else (c.items = c.items || []).push({ llevar: ll || null, k: Math.random().toString(36).slice(2, 10), key: it.key, id: it.id, nombre: it.nombre, cant, precio: pdvR(it.precio), base: it.base || 0, promo: it.promo || '', variante: it.variante || '', extras: it.extras || [], sin: it.sin || [], nota: it.nota || '', mods: it.mods || [], partes: it.partes || null, ronda: 0, pagadoCant: 0, cancelado: null });
   pdvActualizarCuenta(c);
   if (c.grande && pdvCocinaOn()) pdvGrandeEnviar(c).catch(e => toast(e.message, 'err')); // 3.4.7
 }
@@ -7716,7 +7723,7 @@ function pdvCantCuenta(k, d) {
   i.cant += d; if (i.cant <= 0) c.items = c.items.filter(x => x !== i);
   pdvActualizarCuenta(c);
 }
-const pdvItemComanda = i => ({ k: i.k, id: i.id || '', nombre: i.nombre, cant: i.cant, variante: i.variante, extras: i.extras, sin: i.sin, nota: i.nota, mods: i.mods, partes: i.partes || null });
+const pdvItemComanda = i => ({ k: i.k, id: i.id || '', nombre: i.nombre, llevar: i.llevar || null, cant: i.cant, variante: i.variante, extras: i.extras, sin: i.sin, nota: i.nota, mods: i.mods, partes: i.partes || null });
 async function pdvEnviarRonda(id, op) {
   op = op || {};
   const c = pdvCuenta(id); if (!c) return;
@@ -7777,6 +7784,17 @@ function pdvEditItem(k) {
   S._ei = { k, cant: i.cant };
   pdvEditPintar();
 }
+/** 3.7.11 · Un producto de la mesa pasa a "para llevar" (o regresa); si ya está en cocina, cocina lo ve en su comanda. */
+async function pdvEditLlevar() {
+  const c = pdvCuenta(PDV.cuentaId), e = S._ei; if (!c || !e) return;
+  const i = c.items.find(x => x.k === e.k); if (!i) return;
+  i.llevar = i.llevar ? null : true;
+  if (i.ronda) {
+    const K = (PDV.comandas || []).find(k => (k.ventaId === c.id || k.ventaId === c.de) && k.ronda === i.ronda && (k.items || []).some(y => y.k === i.k));
+    if (K) { K.items = K.items.map(y => y.k === i.k ? Object.assign({}, y, { llevar: i.llevar }) : y); pdvGuardar(pdvCol('comandas').doc(K.id).update({ items: JSON.parse(JSON.stringify(K.items)), corregida: Date.now() })); }
+  }
+  pdvActualizarCuenta(c); S._ei = null; cerrarModal(); toast(i.llevar ? '🥡 Va para llevar' : '🍽️ Es para comer aquí');
+}
 function pdvEditPintar() {
   const c = pdvCuenta(PDV.cuentaId), e = S._ei; if (!c || !e) return;
   const i = c.items.find(x => x.k === e.k); if (!i) { cerrarModal(); return; }
@@ -7788,6 +7806,7 @@ function pdvEditPintar() {
     <div class="row between" style="gap:10px"><div class="pdvCant pdvCantG"><button onclick="S._ei.cant=Math.max(${min},S._ei.cant-1);pdvEditPintar()" aria-label="Menos">−</button><b>${e.cant}</b><button onclick="S._ei.cant=Math.min(99,S._ei.cant+1);pdvEditPintar()" aria-label="Más">+</button></div>
       <b>${money(e.cant * i.precio)}</b></div>
     ${e.cant !== i.cant ? `<button class="btn pri pill full" style="margin-top:8px" onclick="act(this,()=>pdvEditCant())">✓ Dejar ${e.cant} (antes ${i.cant})</button>` : ''}
+    ${c.tipo !== 'llevar' && !(c.dom && !c.dom.parcial) ? `<button class="btn pill full" style="margin-top:8px" onclick="act(this,()=>pdvEditLlevar())">${i.llevar ? '🍽️ Mejor es para comer aquí' : '🥡 Cambiar a para llevar'}</button>` : ''}
     <div class="btns" style="flex-direction:column;gap:8px;margin-top:12px">
       ${enMenu && !i.partes && !pag ? `<button class="btn pill full" onclick="pdvEditHoja('mod')">✏️ Cambiar preparación o extras</button>` : ''}
       ${!pag ? `<button class="btn pill full" onclick="pdvEditCambiar()">🔁 Cambiar por otro producto</button>` : ''}
@@ -8132,7 +8151,7 @@ async function pdvUnirCuentas(id) {
 /* ---------- cobrar una cuenta: por monto o por productos, en partes ---------- */
 function pdvCobrarCuenta(id) {
   { const c0 = pdvCuenta(id); if (empCuentaReq(c0) && !empElegido(c0.emp)) { empCuentaModal(id, () => pdvCobrarCuenta(id)); return; } } // 3.5.9: para llevar: ¿en qué va?
-  { const c0 = pdvCuenta(id); if (c0 && c0.dom && pdvEnvioCli(c0) && !c0.pagado && !c0.dom.envioRepSel) { pdvEnvioPreg(id); return; } } // 3.6.1: siempre se confirma (también en cuentas abiertas antes del cambio)
+  { const c0 = pdvCuenta(id); if (c0 && c0.dom && !c0.dom.parcial && pdvEnvioCli(c0) && !c0.pagado && !c0.dom.envioRepSel) { pdvEnvioPreg(id); return; } } // 3.6.1: siempre se confirma (también en cuentas abiertas antes del cambio)
   if (pdvPideCaja(() => pdvCobrarCuenta(id))) return;
   const c = pdvCuenta(id); if (!c) return;
   if (!PDV.caja) { toast('La caja está cerrada', 'err'); return; }
@@ -8142,7 +8161,7 @@ function pdvCobrarCuenta(id) {
   }
   const enCocina = (PDV.comandas || []).some(k => k.ventaId === id && ['preparando', 'listo'].includes(k.estado));
   PDV.cobro = { cuentaId: id, met: 'efectivo', modo: 'monto', sel: {}, tel: c.cliente ? c.cliente.tel : '',
-    ent: { modo: enCocina || (c.tipo === 'llevar' && c.recoge) || (c.dom && c.dom.estado !== 'entregado') ? 'despues' : 'ahora', nombre: (c.cliente && c.cliente.nombre) || (c.tipo === 'mesa' ? pdvEtiqueta(c) : c.nombre) || '', hora: c.recoge || '' } };
+    ent: { modo: enCocina || (c.tipo === 'llevar' && c.recoge) || (c.dom && !c.dom.parcial && c.dom.estado !== 'entregado') ? 'despues' : 'ahora', nombre: (c.cliente && c.cliente.nombre) || (c.tipo === 'mesa' ? pdvEtiqueta(c) : c.nombre) || '', hora: c.recoge || '' } };
   pdvPintarCobroCuenta();
 }
 function pdvUnidadesPendientes(c) { return pdvItemsVivos(c).map(i => ({ i, resta: i.cant - (i.pagadoCant || 0) })).filter(x => x.resta > 0); }
@@ -10009,7 +10028,7 @@ function empAltaFin() { const f = S._empVolver; cerrarModal(); if (f) f(); }
 const empReqCobro = () => empActivo() && PDV.venta && (PDV.venta.tipo === 'llevar' || (PDV.cobro && PDV.cobro.app));
 function pdvEmpCobro(a, d) { const k = PDV.cobro; k.emp = empMover(k.emp || {}, a, d); pdvPintarCobro(); }
 /* --- cuentas: burbuja en la mesa y "¿en qué va?" en las de llevar --- */
-function empCuentaReq(c) { return empActivo() && !!c && (c.tipo === 'llevar' || !!c.dom); }
+function empCuentaReq(c) { return empActivo() && !!c && (c.tipo === 'llevar' || !!c.dom || (c.items || []).some(i => i.llevar && !i.cancelado)); }
 function empBurbuja(c) {
   if (!empActivo() || !(c.items || []).length) return '';
   const req = empCuentaReq(c), t = empTxt(c.emp);
@@ -10064,7 +10083,7 @@ function invVentaEnviar(o) {
   ls('invCola', cola.slice(-300)); invColaVaciar();
 }
 function invItemsApi(items) {
-  const uno = i => ({ id: i.id || i.productoId || '', cant: i.cant || 1, v: i.variante || '', x: (i.extras || []).map(e => e.nombre || e), o: (i.mods || []).flatMap(m => (m.o || m.opciones || []).map(z => z.nombre || z)),
+  const uno = i => ({ ll: i.llevar ? 1 : 0, id: i.id || i.productoId || '', cant: i.cant || 1, v: i.variante || '', x: (i.extras || []).map(e => e.nombre || e), o: (i.mods || []).flatMap(m => (m.o || m.opciones || []).map(z => z.nombre || z)),
     p: (i.partes || []).map(pt => uno(Object.assign({ cant: 1 }, pt, { id: pt.productoId || pt.id }))) });
   return (items || []).filter(i => i.id && !String(i.id).startsWith('_')).map(uno);
 }
@@ -12173,7 +12192,7 @@ function nomDesglose(uid, k) {
     ${p.feriadosDescanso ? '<div class="small muted" style="margin-top:6px">Descansó ' + p.feriadosDescanso + ' feriado' + (p.feriadosDescanso > 1 ? 's' : '') + ' (descanso pagado, no se descuenta).</div>' : ''}
     ${p.feriadosAdeudo ? `<div class="aviso info small" style="margin-top:6px">Le ${p.feriadosAdeudo > 1 ? 'quedan' : 'queda'} ${p.feriadosAdeudo} día${p.feriadosAdeudo > 1 ? 's' : ''} a favor por feriados. Cuando descanse, toca ese día en el tablero → <b>Día a favor</b>. Tiene ${p.diasFavor || 0} en total.</div>` : ''}
     ${fila('<b>Pago por feriados</b>', '<b>' + money(p.pagoFeriado || 0) + '</b>', 'g')}`;
-  else if (k === 'adel') cuerpo = `${(p.adelDet || []).map(a => fila((ADEL_TXT[a.tipo] || a.tipo) + '<br><small class="muted">' + asisDiaTxt(a.fecha) + (a.folio ? ' · ' + esc(a.folio) : '') + (a.nota ? ' · ' + esc(a.nota) : '') + (a.origen === 'caja' && a.tipo === 'efectivo' ? ' · de la caja' : a.origen === 'externo' ? ' · fuera de caja' : '') + (a.decidePor ? ' · ' + esc(a.decidePor) : '') + '</small>', '−' + money(a.monto))).join('') || '<div class="small muted">Sin adelantos en este periodo.</div>'}
+  else if (k === 'adel') cuerpo = `${(p.adelDet || []).map(a => fila((ADEL_TXT[a.tipo] || a.tipo) + '<br><small class="muted">' + asisDiaTxt(a.fecha) + (a.folio ? ' · ' + esc(a.folio) : '') + (a.nota ? ' · ' + esc(a.nota) : '') + (a.origen === 'caja' && a.tipo === 'efectivo' ? ' · de la caja' : a.origen === 'externo' ? ' · fuera de caja' : '') + (a.decidePor ? ' · ' + esc(a.decidePor) : '') + (a.cuota ? ' · cuota de un adelanto de ' + money(a.total) : '') + '</small>', '−' + money(a.monto))).join('') || '<div class="small muted">Sin adelantos en este periodo.</div>'}
     ${fila('<b>Adelantos</b>', '<b>−' + money(p.adelantos || 0) + '</b>', 'g')}${p.arrastre ? `<div class="aviso warn small" style="margin-top:6px">No alcanza: ${money(p.arrastre)} pasan a la siguiente nómina.</div>` : ''}`;
   else cuerpo = `${fila(p.porDia ? 'Salario por día trabajado<br><small class="muted">' + p.diasPagados + ' × ' + money(p.diario) + '</small>' : 'Salario base', money(p.sueldo))}${fila('Descuentos', '−' + money(p.descuento))}${p.adelantos ? fila('Adelantos', '−' + money(p.adelantos)) : ''}${p.bonoPunt ? fila('Bono de puntualidad', '+' + money(p.bonoPunt)) : ''}${p.incentivos ? fila('Bono de ventas', '+' + money(p.incentivos)) : ''}${p.pagoFeriado ? fila('Feriados trabajados', '+' + money(p.pagoFeriado)) : ''}${p.prima ? fila('🏖️ Prima vacacional', '+' + money(p.prima)) : ''}
     ${p.pagoExtra ? fila('Horas extra (' + p.horasExtra + ' h)', '+' + money(p.pagoExtra)) : ''}${p.pagoDobles ? fila('Turnos dobles', '+' + money(p.pagoDobles)) : ''}${fila('<b>Total</b>', '<b>' + money(p.total) + '</b>', 'g')}`;
@@ -12772,6 +12791,7 @@ function adelTarjeta(x) {
   const pend = a.lista.filter(y => y.estado === 'pendiente'), ult = a.lista.filter(y => y.estado !== 'pendiente' && y.estado !== 'cancelado').slice(0, 4);
   const est = { aprobado: '✅ Aprobado', descontado: '✔️ Descontado', rechazado: '❌ No aprobado' };
   return `<div class="card" style="margin-top:8px"><div class="row between"><b>💵 Adelantos de nómina</b>${a.porDescontar ? `<span class="tag t-warn">${money(a.porDescontar)} por descontar</span>` : ''}</div>
+    ${(a.cuotas || []).map(y => `<div class="aviso info small" style="margin:4px 0">🧾 Adelanto de ${money(y.monto)} en cuotas: se te descuentan <b>${money(y.cuota)}</b> en cada nómina · resta <b>${money(y.resta)}</b></div>`).join('')}
     ${pend.map(y => `<div class="aviso info row between" style="gap:8px;margin:4px 0"><span>⏳ ${money(y.monto)} para el ${asisDiaTxt(y.para)} · en revisión</span><button class="btn sm" onclick="act(this,()=>adelCancelarMio('${y.id}'))">Cancelar</button></div>`).join('')}
     ${a.lista.filter(y => y.porPagar).map(y => `<div class="aviso ${y.pagar <= pdvHoy() ? 'warn' : 'info'} small" style="margin:4px 0">📅 ${money(y.monto)} · se te entrega ${y.pagar === pdvHoy() ? '<b>hoy</b>' : 'el ' + asisDiaTxt(y.pagar)}${y.origen === 'caja' ? ' en la caja · lleva tu código' : ''}</div>`).join('')}
     ${ult.map(y => `<div class="small row between" style="margin:3px 0;gap:6px"><span>${est[y.estado] || ''} · ${ADEL_TXT[y.tipo] || y.tipo} · <b>${money(y.monto)}</b>${y.fecha ? ' · ' + asisDiaTxt(y.fecha) : ''}${y.folio ? ' · ' + esc(y.folio) : ''}</span>${y.tipo === 'platillo' && y.estado === 'aprobado' ? (y.reportado ? '<span class="tag t-warn">Avisado al dueño</span>' : `<button class="lnk small" style="color:var(--err)" onclick="if(confirm('¿Avisar al dueño que este cargo no fue tuyo?'))act(this,()=>adelReportarMio('${y.id}'))">No fui yo</button>`) : ''}</div>`).join('')}
@@ -12803,21 +12823,58 @@ function adelVistaPanel(d) {
     ${(() => { const pp = d.recientes.filter(a => a.porPagar).sort((a, b) => a.pagar < b.pagar ? -1 : 1); return pp.length ? `<h3>📅 Por entregar</h3>${pp.map(a => `<div class="card ${a.pagar <= pdvHoy() ? 'adelHoy' : ''}"><div class="row between"><b>${esc(a.nombre)}</b><b>${money(a.monto)}</b></div>
       <div class="small muted">${a.pagar < pdvHoy() ? '⚠️ Era para el ' + asisDiaTxt(a.pagar) : a.pagar === pdvHoy() ? '📌 Hoy' : 'El ' + asisDiaTxt(a.pagar)} · ${a.origen === 'caja' ? '🗄️ de la caja' + (a.turno ? ' · turno ' + a.turno : '') + ' (con su código)' : '🏦 fuera de caja'}</div>
       ${d.dueno ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${a.origen !== 'caja' ? `<button class="btn sm ok" onclick="act(this,()=>adelPagadoExt('${a.id}'))">✅ Ya lo pagué</button>` : ''}<button class="btn sm" onclick="adelReprogModal('${a.id}')">📅 Cambiar</button><button class="btn sm err" onclick="if(confirm('¿Cancelar este adelanto? Ya no se entregará ni se descontará.'))act(this,()=>adelBorrarOk('${a.id}'))">Cancelar</button></div>` : ''}</div>`).join('')}` : ''; })()}
+    ${(d.cuotas || []).length ? `<h3>🧾 En cuotas</h3>${d.cuotas.map(a => `<div class="card"><div class="row between"><b>${esc(a.nombre)}</b><b>resta ${money(a.resta)}</b></div>
+      <div class="small muted">${money(a.monto)} del ${asisDiaTxt(a.fecha)} · cuota ${money(a.cuota)} · ${a.abonos ? 'van ' + a.abonos + ' cuota(s)' : 'aún sin descontar'} · faltan ${Math.ceil(a.resta / a.cuota - 1e-9)}</div>
+      ${d.dueno ? `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" onclick="adelCuotaModal('${a.id}')">✏️ Cambiar cuota</button><button class="btn sm ok" onclick="adelLiquidarModal('${a.id}')">💵 Liquidar ${money(a.resta)}</button></div>` : ''}</div>`).join('')}` : ''}
     ${d.porDescontar.length ? `<h3>Por descontar en la nómina</h3><div class="card">${d.porDescontar.map(x => `<div class="tot"><span>${esc(x.nombre)}</span><span>${money(x.monto)}</span></div>`).join('')}</div>` : ''}
     ${d.recientes.length ? `<h3>Últimos movimientos</h3>${d.recientes.map(a => `<div class="card row between" style="gap:8px"><div class="grow"><b>${esc(a.nombre)}</b> · ${ADEL_TXT[a.tipo] || a.tipo}<div class="small muted">${a.fecha ? asisDiaTxt(a.fecha) : ''}${a.folio ? ' · ' + esc(a.folio) : ''}${a.tipo === 'efectivo' && a.origen ? ' · ' + (a.origen === 'caja' ? 'de la caja' : 'fuera de caja') : ''}${a.decidePor ? ' · ' + esc(a.decidePor) : ''}${a.nota ? ' · ' + esc(a.nota) : ''}</div><div class="small">${est[a.estado] || a.estado}${a.porPagar ? ' · <b>📅 por entregar ' + (a.pagar === pdvHoy() ? 'hoy' : 'el ' + asisDiaTxt(a.pagar)) + '</b>' : a.pagado ? ' · entregó ' + esc(a.pagoPor || '') : ''}</div></div>
-      <div style="text-align:right"><b>${money(a.monto)}</b>${d.dueno && a.estado === 'aprobado' ? `<br><button class="lnk small" style="color:var(--err)" onclick="if(confirm('¿Quitar este adelanto? Ya no se descontará.'))act(this,()=>adelBorrarOk('${a.id}'))">Quitar</button>` : ''}</div></div>`).join('')}` : ''}`;
+      <div style="text-align:right"><b>${money(a.monto)}</b>${a.cuota && a.estado === 'aprobado' ? '<br><small class="muted">' + adelCuotaTxtDe(a) + '</small>' : ''}${d.dueno && a.estado === 'aprobado' && !a.abonos ? `<br><button class="lnk small" style="color:var(--err)" onclick="if(confirm('¿Quitar este adelanto? Ya no se descontará.'))act(this,()=>adelBorrarOk('${a.id}'))">Quitar</button>` : ''}</div></div>`).join('')}` : ''}`;
+}
+function adelCuotaModal(id) {
+  const a = PDV.per.datos.cuotas.find(x => x.id === id); if (!a) return;
+  modal(`<div class="row between"><h2 style="margin:0">✏️ Cambiar cuota</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted" style="margin:4px 0 8px"><b>${esc(a.nombre)}</b> · resta ${money(a.resta)} · cuota actual ${money(a.cuota)}</div>
+    <input type="hidden" id="acR" value="${a.resta}"><div id="acW"><label class="f">Nueva cuota</label><input class="i pdvNum" id="acC" inputmode="decimal" value="${a.cuota}" oninput="adelCuotaTxt('acR')"><div class="small" id="acX" style="margin-top:4px"></div></div>
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,async()=>{PDV.per.datos=await api('adelCuotaCambiar',{negocioId:S.negocio.id,id:'${id}',cuota:$('#acC').value});cerrarModal();toast('Cuota cambiada ✓');pintarCaja()})">Guardar</button></div>`);
+  adelCuotaTxt('acR');
+}
+function adelLiquidarModal(id) {
+  const a = PDV.per.datos.cuotas.find(x => x.id === id); if (!a) return;
+  modal(`<div class="row between"><h2 style="margin:0">💵 Liquidar adelanto</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted" style="margin:4px 0 8px"><b>${esc(a.nombre)}</b> te paga lo que resta: <b>${money(a.resta)}</b>. Ya no se le descontará en la nómina.</div>
+    <label class="f">¿Cómo te pagó?</label>${nomFormasHTML('S._liqF', S._liqF = 'efectivo')}
+    <div class="small muted" style="margin-top:6px">Si te lo pagó en efectivo en la caja, regístralo también como entrada de dinero en la caja.</div>
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,async()=>{PDV.per.datos=await api('adelCuotaCambiar',{negocioId:S.negocio.id,id:'${id}',liquidar:true,forma:S._liqF});cerrarModal();toast('Adelanto liquidado ✓');pintarCaja()})">Liquidar</button></div>`);
 }
 function adelAprobarModal(id) {
   const a = PDV.per.datos.pendientes.find(x => x.id === id); if (!a) return;
   const dia = a.para && a.para >= pdvHoy() ? a.para : pdvHoy();
   modal(`<div class="row between"><h2 style="margin:0">💵 Autorizar adelanto</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="muted" style="margin:4px 0 8px"><b>${esc(a.nombre)}</b> · lo pidió para el ${asisDiaTxt(a.para)}${a.nota ? ' · ' + esc(a.nota) : ''}</div>
-    <label class="f">Monto</label><input class="i pdvNum" id="aaM" inputmode="decimal" value="${a.monto}">
+    <label class="f">Monto</label><input class="i pdvNum" id="aaM" inputmode="decimal" value="${a.monto}" oninput="adelCuotaTxt('aaM')">
     <label class="f">¿Qué día se le entrega?</label><input class="i" id="aaF" type="date" value="${dia}" min="${pdvHoy()}">
     ${adelOrigenHTML('caja')}
-    <div class="small muted" style="margin-top:6px">Se descuenta de su nómina desde hoy.</div>
+    ${adelCuotaHTML('aaM')}
+    <div class="small muted" style="margin-top:6px">Se empieza a descontar en su siguiente nómina.</div>
     <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>adelDecidirOk('${id}',true))">Autorizar</button></div>`);
 }
+/** 3.7.11 · ¿Cómo se descuenta? Toda en esta nómina o en cuotas (monto por cuota → cuántas son). mId = input del monto. */
+function adelCuotaHTML(mId) {
+  return `<label class="f">¿Cómo se descuenta?</label>
+    <div class="pdvTipo" style="margin-top:0" id="acT"><button class="on" onclick="adelCuotaTipo(this,0,'${mId}')">En esta nómina</button><button onclick="adelCuotaTipo(this,1,'${mId}')">En cuotas</button></div>
+    <div id="acW" style="display:none"><label class="f">¿Cuánto por cuota?</label><input class="i pdvNum" id="acC" inputmode="decimal" placeholder="Ej. $500" oninput="adelCuotaTxt('${mId}')">
+      <div class="small" id="acX" style="margin-top:4px"></div></div>`;
+}
+function adelCuotaTipo(b, on, mId) { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#acW').style.display = on ? '' : 'none'; if (on) { $('#acC').focus(); adelCuotaTxt(mId); } }
+function adelCuotaTxt(mId) {
+  const m = Number(String(($('#' + mId) || {}).value || '').replace(/[^\d.]/g, '')), c = Number(String(($('#acC') || {}).value || '').replace(/[^\d.]/g, '')), x = $('#acX'); if (!x) return;
+  if (!(m > 0 && c > 0)) { x.textContent = 'Se descuenta una cuota en cada nómina hasta completar el adelanto.'; return; }
+  if (c >= m) { x.textContent = 'Es una sola cuota: se descuenta todo en esta nómina.'; return; }
+  const n = Math.ceil(m / c - 1e-9), ult = Math.round((m - c * (n - 1)) * 100) / 100;
+  x.innerHTML = `Son <b>${n} cuotas</b>: ${ult === c ? n + ' de ' + money(c) : (n - 1) + ' de ' + money(c) + ' y 1 de ' + money(ult)} · una en cada nómina`;
+}
+const adelCuotaVal = () => $('#acW') && $('#acW').style.display !== 'none' ? Number(String($('#acC').value || '').replace(/[^\d.]/g, '')) || 0 : 0;
+const adelCuotaTxtDe = a => a.cuota ? `en cuotas de ${money(a.cuota)} · ${a.abonos ? 'van ' + a.abonos + ' · ' : ''}resta ${money(a.resta)}` : '';
 /** 3.6.0 · ¿De dónde sale el dinero? (de la caja: ese día la caja lo entrega con el código de la persona) */
 function adelOrigenHTML(sel, turno) {
   return `<label class="f">¿De dónde sale el dinero?</label>
@@ -12834,6 +12891,7 @@ async function adelDecidirOk(id, aprobar) {
     o.monto = Number(String(($('#aaM') || {}).value || '').replace(/[^\d.]/g, '')) || undefined;
     o.origen = (document.querySelector('input[name=aaO]:checked') || {}).value || 'externo';
     o.pagar = ($('#aaF') || {}).value || pdvHoy(); o.turno = o.origen === 'caja' ? adelTurnoSel() : 0;
+    o.cuota = adelCuotaVal(); if ($('#acW') && $('#acW').style.display !== 'none' && !(o.cuota > 0)) throw new Error('¿Cuánto por cuota?');
   }
   const r = await api('adelDecidir', o);
   PDV.per.datos = r; cerrarModal(); toast(aprobar ? '✅ Autorizado · se entrega ' + (o.pagar === pdvHoy() ? 'hoy' : 'el ' + asisDiaTxt(o.pagar)) : 'Solicitud rechazada');
@@ -12852,13 +12910,14 @@ function adelManualModal() {
   const gente = (PDV.per && PDV.per.gente) || nominaGente().map(x => ({ usuarioId: x.uid, nombre: x.nombre }));
   modal(`<div class="row between"><h2 style="margin:0">✍️ Capturar adelanto</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <label class="f">Persona</label><select class="i" id="amU"><option value="">Elige…</option>${gente.map(p => `<option value="${p.usuarioId}">${esc(p.nombre)}</option>`).join('')}</select>
-    <label class="f">Monto</label><input class="i pdvNum" id="amM" inputmode="decimal" placeholder="$500">
+    <label class="f">Monto</label><input class="i pdvNum" id="amM" inputmode="decimal" placeholder="$500" oninput="adelCuotaTxt('amM')">
     <label class="f">¿Ya se le entregó?</label>
     <div class="pdvTipo" style="margin-top:0"><button class="on" onclick="adelManTipo(this,'ya')">✔️ Ya se le dio</button><button onclick="adelManTipo(this,'prog')">📅 Programar entrega</button></div>
     <div id="amYa"><label class="f">¿Cuándo se le dio?</label><input class="i" id="amF" type="date" value="${pdvHoy()}" max="${pdvHoy()}">
       <div class="small muted" style="margin-top:6px">No mueve la caja; solo queda para descontarse en la nómina.</div></div>
     <div id="amProg" style="display:none"><label class="f">¿Qué día se le entrega?</label><input class="i" id="amP" type="date" value="${pdvHoy()}" min="${pdvHoy()}">${adelOrigenHTML('caja')}
       <div class="small muted" style="margin-top:6px">Se descuenta de su nómina desde hoy.</div></div>
+    ${adelCuotaHTML('amM')}
     <label class="f">Nota (opcional)</label><input class="i" id="amN" maxlength="120" placeholder="Ej. Adelanto del día 8">
     <div class="btns"><button class="btn pri pill full" onclick="act(this,adelManualOk)">Guardar</button></div>`);
   if (!PDV.per.gente) api('personalLista', { negocioId: S.negocio.id }).then(d => { PDV.per.gente = d.equipo.filter(p => p.alta); const s = $('#amU'); if (s) s.innerHTML = '<option value="">Elige…</option>' + PDV.per.gente.map(p => `<option value="${p.usuarioId}">${esc(p.nombre)}</option>`).join(''); }).catch(() => { });
@@ -12866,7 +12925,8 @@ function adelManualModal() {
 function adelManTipo(b, t) { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#amYa').style.display = t === 'ya' ? '' : 'none'; $('#amProg').style.display = t === 'prog' ? '' : 'none'; }
 async function adelManualOk() {
   const monto = Number(String($('#amM').value || '').replace(/[^\d.]/g, '')), prog = $('#amProg').style.display !== 'none';
-  const o = { negocioId: S.negocio.id, usuarioId: $('#amU').value, monto, fecha: prog ? pdvHoy() : $('#amF').value, nota: $('#amN').value.trim() };
+  const o = { negocioId: S.negocio.id, usuarioId: $('#amU').value, monto, fecha: prog ? pdvHoy() : $('#amF').value, nota: $('#amN').value.trim(), cuota: adelCuotaVal() };
+  if ($('#acW').style.display !== 'none' && !(o.cuota > 0)) throw new Error('¿Cuánto por cuota?');
   if (prog) { o.pagar = $('#amP').value || pdvHoy(); o.origen = (document.querySelector('input[name=aaO]:checked') || {}).value || 'externo'; o.turno = o.origen === 'caja' ? adelTurnoSel() : 0; }
   PDV.per.datos = await api('adelManual', o);
   cerrarModal(); toast(prog ? '📅 Adelanto programado' : 'Adelanto guardado'); adelRevisar(true); if (prog) PDV._adelC = null; pintarCaja();
@@ -14393,6 +14453,7 @@ function etiqueta(e, p) {
 /** Texto de extras, "sin" y nota de un producto del pedido. */
 function detalleItem(it) {
   const p = [];
+  if (it.llevar) p.push('<b>🥡 PARA LLEVAR</b>'); // 3.7.11
   if (it.variante) p.push('<b>' + esc(it.variante) + '</b>');
   (it.mods || []).forEach(m => p.push(esc(m.grupo) + ': <b>' + juntarOpc(m.opciones || m.o || []).map(esc).join(', ') + '</b>'));
   (it.extras || []).forEach(e => p.push('+ ' + esc(e.nombre)));
