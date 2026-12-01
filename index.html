@@ -1258,7 +1258,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.18';
+const APP_VER = '3.7.19';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -4417,7 +4417,7 @@ function pdvSuscribir() {
   // cuentas abiertas (mesas, para llevar), comandas de hoy y mesas configuradas
   sub(pdvCol('ventas').where('estado', '==', 'abierta'), s => { PDV.cuentas = docs(s).filter(v => v.origen === 'cuenta'); });
   // metas del negocio y saldos de consumo del personal (2.30)
-  sub(pdvCol('metas'), s => { const l = docs(s); PDV.metasCfg = l.find(m => m.id === '_cfg') || {}; PDV.metas = l.filter(m => m.id !== '_cfg'); });
+  sub(pdvCol('metas'), s => { const l = docs(s); PDV.metasCfg = l.find(m => m.id === '_cfg') || {}; PDV.fichasCfg = l.find(m => m.id === '_fichas') || null; PDV.metas = l.filter(m => m.id[0] !== '_'); }); // 3.7.19: _fichas = textos de las fichas de nómina
   sub(pdvCol('consumo'), s => { PDV.consumo = docs(s).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')); consMonAuto(); });
   // monedero de clientes del dueño (2.32)
   PDV.monCfg = null; PDV.monCli = null;
@@ -12175,40 +12175,79 @@ function asisDetalleNom(uid) {
     <div class="btns"><button class="btn pill" onclick="asisRecibo('${uid}')">🖨️ Recibo</button><a class="btn pill" target="_blank" href="${esc('https://wa.me/?text=' + encodeURIComponent(asisTxtRecibo(d, p)))}">${ico('chat', 's')} WhatsApp</a></div>`);
 }
 const asisTxtRecibo = (d, p) => `💵 *Recibo de nómina · ${d.negocio}*\n${p.nombre}\nDel ${asisDiaTxt(d.desde)} al ${asisDiaTxt(d.hasta)}\n\nSueldo: ${nomSueldoTxt(p)}\nDías trabajados: ${p.trabajados}\nDescuento (${p.diasDescontados} día/s): −${money(p.descuento)}\n${p.bonoPunt ? 'Bono de puntualidad: +' + money(p.bonoPunt) + '\n' : ''}${p.prima ? 'Prima vacacional: +' + money(p.prima) + '\n' : ''}${p.adelantos ? 'Adelantos: −' + money(p.adelantos) + '\n' : ''}Horas extra (${p.horasExtra} h): +${money(p.pagoExtra)}${p.incentivos ? '\nIncentivos por metas: +' + money(p.incentivos) : ''}\n*Total: ${money(p.total)}*`;
-/** 3.7.18 · Fichas de pago: 9 por hoja carta (3 × 3, 6.8 × 8.8 cm) para recortar y entregar a cada quien. */
+/* ---------- 3.7.18 · Fichas de pago: 9 por hoja carta (3 × 3, 6.8 × 8.8 cm) para recortar y entregar a cada quien ----------
+ * 3.7.19: los textos y qué renglones se ven se personalizan por negocio (se guardan en Firebase, metas/_fichas). */
+const FICHAS_DEF = {
+  tit: 'Recibo de nómina', neg: true, per: true, firma: 'Recibí', linea: true,
+  r: {
+    dias: ['Días trabajados', true, 'Asistencia'], faltasN: ['Faltas', true, 'Asistencia'], retardos: ['Retardos', true, 'Asistencia'], dobles: ['Turnos dobles', true, 'Asistencia'], horas: ['Horas extra', true, 'Asistencia'], vac: ['Vacaciones', true, 'Asistencia'],
+    sueldo: ['Sueldo', true, 'Percepciones'], pExtra: ['Horas extra', true, 'Percepciones'], pDobles: ['Turnos dobles', true, 'Percepciones'], punt: ['Bono puntualidad', true, 'Percepciones'], ventas: ['Bono de ventas', true, 'Percepciones'], fer: ['Días feriados', true, 'Percepciones'], prima: ['Prima vacacional', true, 'Percepciones'],
+    dFaltas: ['Faltas', true, 'Descuentos'], adel: ['Adelantos', true, 'Descuentos'],
+    total: ['Total a pagar', true, 'Total'], arrastre: ['Quedan {monto} de adelantos para la siguiente nómina', true, 'Total'], pagado: ['Pagado', true, 'Total']
+  }
+};
+function fichasCfg() {
+  const c = PDV.fichasCfg || {}, o = { tit: c.tit != null ? c.tit : FICHAS_DEF.tit, neg: c.neg != null ? !!c.neg : true, per: c.per != null ? !!c.per : true, firma: c.firma != null ? c.firma : FICHAS_DEF.firma, linea: c.linea != null ? !!c.linea : true, r: {} };
+  Object.keys(FICHAS_DEF.r).forEach(k => { const x = (c.r || {})[k]; o.r[k] = [x && x[0] != null && String(x[0]).trim() ? String(x[0]) : FICHAS_DEF.r[k][0], x && x[1] != null ? !!x[1] : true]; });
+  return o;
+}
+const FICHAS_CSS = `*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .f{border:1px dashed #999;padding:3.2mm 3.6mm;display:flex;flex-direction:column;overflow:hidden;font-size:8pt;line-height:1.25;width:68mm;height:88mm}
+  .neg{font-weight:bold;font-size:8.5pt;text-transform:uppercase;letter-spacing:.3px}.tit{font-size:7pt;color:#555;margin-bottom:1.2mm}.nom{font-weight:bold;font-size:10.5pt;border-bottom:1px solid #111;padding-bottom:1mm;margin-bottom:.8mm}
+  .sec{border-bottom:1px solid #ccc;padding:.6mm 0}.r{display:flex;justify-content:space-between;gap:2mm}.r span{color:#333}
+  .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:1.2mm;font-size:9pt}.tot b{font-size:12.5pt}
+  .nota{font-size:6.5pt;color:#555;margin-top:.6mm}.firma{margin-top:auto;text-align:center;font-size:7pt;padding-top:.6mm;margin-left:8mm;margin-right:8mm}.firma.l{border-top:1px solid #111}`;
+function fichaHTML(p, C, negNom, per) {
+  const L = k => esc(C.r[k][0]), V = k => C.r[k][1], r = (k, v) => V(k) ? `<div class="r"><span>${L(k)}</span><b>${v}</b></div>` : '';
+  const asis = [r('dias', p.trabajados + (p.dias ? ' de ' + p.dias : '')), p.faltas ? r('faltasN', p.faltas) : '', p.retardos ? r('retardos', p.retardos) : '', p.doblesDia ? r('dobles', p.doblesDia) : '', p.horasExtra ? r('horas', p.horasExtra + ' h') : '', p.vacaciones ? r('vac', p.vacaciones + ' día' + (p.vacaciones === 1 ? '' : 's')) : ''].join('');
+  const mas = [V('sueldo') ? `<div class="r"><span>${L('sueldo')}${p.porDia ? ' (' + p.diasPagados + ' × ' + money(p.diario) + ')' : ''}</span><b>${money(p.sueldo)}</b></div>` : '', p.pagoExtra ? r('pExtra', '+' + money(p.pagoExtra)) : '', p.pagoDobles ? r('pDobles', '+' + money(p.pagoDobles)) : '', p.bonoPunt ? r('punt', '+' + money(p.bonoPunt)) : '', p.incentivos ? r('ventas', '+' + money(p.incentivos)) : '', p.pagoFeriado ? r('fer', '+' + money(p.pagoFeriado)) : '', p.prima ? r('prima', '+' + money(p.prima)) : ''].join('');
+  const menos = [p.descuento && V('dFaltas') ? `<div class="r"><span>${L('dFaltas')} (${p.diasDescontados} día${p.diasDescontados === 1 ? '' : 's'})</span><b>−${money(p.descuento)}</b></div>` : '', p.adelantos ? r('adel', '−' + money(p.adelantos)) : ''].join('');
+  return `<div class="f">${C.neg ? `<div class="neg">${esc(negNom)}</div>` : ''}${C.tit || C.per ? `<div class="tit">${esc(C.tit)}${C.tit && C.per ? ' · ' : ''}${C.per ? per : ''}</div>` : ''}<div class="nom">${esc(p.nombre)}</div>
+    ${asis ? `<div class="sec">${asis}</div>` : ''}${mas ? `<div class="sec">${mas}</div>` : ''}${menos ? `<div class="sec">${menos}</div>` : ''}
+    ${V('total') ? `<div class="tot"><span>${L('total')}</span><b>${money(p.total)}</b></div>` : ''}
+    ${p.arrastre && V('arrastre') ? `<div class="nota">${esc(C.r.arrastre[0]).replace('{monto}', money(p.arrastre))}</div>` : ''}
+    ${p.pagado && V('pagado') ? `<div class="nota">${L('pagado')} ${fechaCorta(p.pagado.fecha)} · ${esc(p.pagado.forma || '')}</div>` : ''}
+    ${C.firma || C.linea ? `<div class="firma ${C.linea ? 'l' : ''}">${esc(C.firma)}</div>` : ''}</div>`;
+}
+function nomFichasPer(d) { const fd = f => { const x = new Date(f + 'T12:00:00'); return x.getDate() + ' ' + x.toLocaleDateString('es-MX', { month: 'short' }).replace('.', ''); }; return fd(d.desde) + ' – ' + fd(d.hasta) + ' ' + d.hasta.slice(0, 4); }
+/** Abre "Personalizar fichas": textos, qué se ve y vista previa; desde ahí se imprime. */
 function nomFichas() {
   const d = PDV.per && PDV.per.datos; if (!d || !d.personas.length) { toast('No hay personas en este periodo', 'err'); return; }
-  const n = S.negocio || {}, l = d.personas.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
-  const fd = f => { const x = new Date(f + 'T12:00:00'); return x.getDate() + ' ' + x.toLocaleDateString('es-MX', { month: 'short' }).replace('.', ''); };
-  const per = fd(d.desde) + ' – ' + fd(d.hasta) + ' ' + d.hasta.slice(0, 4);
-  const r = (t, v, cls) => `<div class="r ${cls || ''}"><span>${t}</span><b>${v}</b></div>`;
-  const ficha = p => {
-    const asis = [r('Días trabajados', p.trabajados + (p.dias ? ' de ' + p.dias : ''))]
-      .concat(p.faltas ? [r('Faltas', p.faltas)] : []).concat(p.retardos ? [r('Retardos', p.retardos)] : [])
-      .concat(p.doblesDia ? [r('Turnos dobles', p.doblesDia)] : []).concat(p.horasExtra ? [r('Horas extra', p.horasExtra + ' h')] : []).concat(p.vacaciones ? [r('Vacaciones', p.vacaciones + ' día' + (p.vacaciones === 1 ? '' : 's'))] : []);
-    const mas = [r(p.porDia ? 'Sueldo (' + p.diasPagados + ' × ' + money(p.diario) + ')' : 'Sueldo', money(p.sueldo))]
-      .concat(p.pagoExtra ? [r('Horas extra', '+' + money(p.pagoExtra))] : []).concat(p.pagoDobles ? [r('Turnos dobles', '+' + money(p.pagoDobles))] : [])
-      .concat(p.bonoPunt ? [r('Bono puntualidad', '+' + money(p.bonoPunt))] : []).concat(p.incentivos ? [r('Bono de ventas', '+' + money(p.incentivos))] : [])
-      .concat(p.pagoFeriado ? [r('Días feriados', '+' + money(p.pagoFeriado))] : []).concat(p.prima ? [r('Prima vacacional', '+' + money(p.prima))] : []);
-    const menos = [].concat(p.descuento ? [r('Faltas (' + p.diasDescontados + ' día' + (p.diasDescontados === 1 ? '' : 's') + ')', '−' + money(p.descuento))] : [])
-      .concat(p.adelantos ? [r('Adelantos', '−' + money(p.adelantos))] : []);
-    return `<div class="f"><div class="neg">${esc(n.nombre || d.negocio || '')}</div><div class="tit">Recibo de nómina · ${per}</div><div class="nom">${esc(p.nombre)}</div>
-      <div class="sec">${asis.join('')}</div><div class="sec">${mas.join('')}</div>${menos.length ? `<div class="sec">${menos.join('')}</div>` : ''}
-      <div class="tot"><span>Total a pagar</span><b>${money(p.total)}</b></div>
-      ${p.arrastre ? `<div class="nota">Quedan ${money(p.arrastre)} de adelantos para la siguiente nómina</div>` : ''}
-      ${p.pagado ? `<div class="nota">Pagado ${fechaCorta(p.pagado.fecha)} · ${esc(p.pagado.forma || '')}</div>` : ''}
-      <div class="firma">Recibí</div></div>`;
-  };
+  S._fc = JSON.parse(JSON.stringify(fichasCfg()));
+  const C = S._fc, grupos = {};
+  Object.keys(FICHAS_DEF.r).forEach(k => { const g = FICHAS_DEF.r[k][2]; (grupos[g] = grupos[g] || []).push(k); });
+  const fila = k => `<div class="row" style="gap:8px;align-items:center;margin:4px 0"><input type="checkbox" ${C.r[k][1] ? 'checked' : ''} aria-label="Mostrar ${esc(FICHAS_DEF.r[k][0])}" onchange="S._fc.r['${k}'][1]=this.checked;nomFichasPrev()" style="width:22px;height:22px;accent-color:var(--pri)"><input class="i" style="flex:1;margin:0" value="${esc(C.r[k][0])}" placeholder="${esc(FICHAS_DEF.r[k][0])}" aria-label="Texto de ${esc(FICHAS_DEF.r[k][0])}" oninput="S._fc.r['${k}'][0]=this.value;nomFichasPrev()"></div>`;
+  modal(`<div class="row between"><h2 style="margin:0">🧾 Personalizar fichas</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="small muted">Cambia los textos y palomea lo que quieres que se vea. Se guarda para este negocio.</div>
+    <div style="display:flex;justify-content:center;margin:10px 0"><iframe id="fcPrev" title="Vista previa de la ficha" style="width:262px;height:338px;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15)"></iframe></div>
+    <h3 style="margin:10px 0 4px">Encabezado</h3>
+    <label class="f">Título</label><input class="i" value="${esc(C.tit)}" placeholder="Recibo de nómina" oninput="S._fc.tit=this.value;nomFichasPrev()">
+    <label class="pdvChk"><input type="checkbox" ${C.neg ? 'checked' : ''} onchange="S._fc.neg=this.checked;nomFichasPrev()"> Mostrar el nombre del negocio</label>
+    <label class="pdvChk"><input type="checkbox" ${C.per ? 'checked' : ''} onchange="S._fc.per=this.checked;nomFichasPrev()"> Mostrar el periodo</label>
+    ${Object.keys(grupos).map(g => `<h3 style="margin:12px 0 2px">${g}</h3>${g === 'Total' ? '<div class="small muted">En el aviso de adelantos, {monto} se cambia por la cantidad.</div>' : ''}${grupos[g].map(fila).join('')}`).join('')}
+    <h3 style="margin:12px 0 4px">Firma</h3>
+    <label class="f">Texto de la firma</label><input class="i" value="${esc(C.firma)}" placeholder="Recibí" oninput="S._fc.firma=this.value;nomFichasPrev()">
+    <label class="pdvChk"><input type="checkbox" ${C.linea ? 'checked' : ''} onchange="S._fc.linea=this.checked;nomFichasPrev()"> Línea para firmar</label>
+    <div class="small muted" style="margin-top:8px">Si ocultas un renglón con dinero, el total sigue siendo el real; solo deja de verse el desglose.</div>
+    <div class="btns"><button class="btn pill" onclick="nomFichasReset()">Restablecer textos</button><button class="btn pri pill" style="flex:1" onclick="act(this,nomFichasImprimir)">🖨️ Imprimir ${d.personas.length} ficha${d.personas.length === 1 ? '' : 's'}</button></div>`);
+  nomFichasPrev();
+}
+function nomFichasPrev() {
+  const f = $('#fcPrev'), d = PDV.per && PDV.per.datos; if (!f || !d) return;
+  const p = d.personas.slice().sort((a, b) => (b.faltas + b.adelantos + b.pagoExtra) - (a.faltas + a.adelantos + a.pagoExtra))[0];
+  f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>${FICHAS_CSS}html,body{overflow:hidden}</style></head><body>${fichaHTML(p, S._fc, (S.negocio || {}).nombre || d.negocio || '', nomFichasPer(d))}</body></html>`;
+}
+function nomFichasReset() { PDV.fichasCfg = null; nomFichas(); toast('Textos restablecidos (se guardan al imprimir)'); }
+/** Guarda los textos del negocio e imprime todas las fichas del periodo. */
+async function nomFichasImprimir() {
+  const d = PDV.per && PDV.per.datos, C = S._fc; if (!d) return;
+  try { PDV.fichasCfg = JSON.parse(JSON.stringify(C)); if (PDV.db) pdvGuardar(pdvCol('metas').doc('_fichas').set(Object.assign({}, C, { ts: Date.now(), por: pdvYo() }))); } catch (e) { console.warn('fichas cfg', e); }
+  const n = S.negocio || {}, l = d.personas.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true })), per = nomFichasPer(d);
   const hojas = []; for (let i = 0; i < l.length; i += 9) hojas.push(l.slice(i, i + 9));
   imprimirNavegador(`<!doctype html><html><head><meta charset="utf-8"><title>Fichas de nómina ${d.desde} a ${d.hasta}</title><style>
-    @page{size:letter;margin:5mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:letter;margin:5mm}${FICHAS_CSS}
     .h{display:grid;grid-template-columns:repeat(3,68mm);grid-auto-rows:88mm;justify-content:center;align-content:start;page-break-after:always;break-after:page}.h:last-child{page-break-after:auto;break-after:auto}
-    .f{border:1px dashed #999;padding:3.2mm 3.6mm;display:flex;flex-direction:column;overflow:hidden;font-size:8pt;line-height:1.25}
-    .neg{font-weight:bold;font-size:8.5pt;text-transform:uppercase;letter-spacing:.3px}.tit{font-size:7pt;color:#555;margin-bottom:1.2mm}.nom{font-weight:bold;font-size:10.5pt;border-bottom:1px solid #111;padding-bottom:1mm;margin-bottom:.8mm}
-    .sec{border-bottom:1px solid #ccc;padding:.6mm 0}.r{display:flex;justify-content:space-between;gap:2mm}.r span{color:#333}
-    .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:1.2mm;font-size:9pt}.tot b{font-size:12.5pt}
-    .nota{font-size:6.5pt;color:#555;margin-top:.6mm}.firma{margin-top:auto;border-top:1px solid #111;text-align:center;font-size:7pt;padding-top:.6mm;margin-left:8mm;margin-right:8mm}
-  </style></head><body>${hojas.map(h => `<div class="h">${h.map(ficha).join('')}</div>`).join('')}</body></html>`);
+  </style></head><body>${hojas.map(h => `<div class="h">${h.map(p => fichaHTML(p, C, n.nombre || d.negocio || '', per)).join('')}</div>`).join('')}</body></html>`);
 }
 function asisRecibo(uid) {
   const d = PDV.per.datos, p = d.personas.find(x => x.usuarioId === uid); if (!p) return;
