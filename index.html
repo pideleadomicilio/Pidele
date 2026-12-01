@@ -1258,7 +1258,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.21';
+const APP_VER = '3.7.22';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -8753,6 +8753,30 @@ function equipoId() {
 }
 const equipoNombreSug = () => /iPad|Tablet/i.test(navigator.userAgent) || (/Android/i.test(navigator.userAgent) && !/Mobile/i.test(navigator.userAgent)) ? 'Tableta de caja' : pdvEsTelefono() ? 'Celular' : 'Computadora de caja';
 /* ---------- pantalla del negocio: QR que cambia cada 30 s ---------- */
+/* ---------- 3.7.22 · La tableta del checador confirma cada marca (y avisa si alguien no pudo) ---------- */
+async function chkEscuchar(nid) {
+  chkParar();
+  try { await pdvConectar(); } catch (e) { return; }
+  if (!PDV.db || !$('#asisQR')) return;
+  S._chkPrim = true;
+  S._chkOff = PDV.db.collection('negocios').doc(nid).collection('avisos').doc('checador').onSnapshot(sn => {
+    if (!$('#asisQR')) { chkParar(); return; }
+    let d = {}; try { d = sn.exists ? JSON.parse(sn.data().j || '{}') : {}; } catch (e) { }
+    const l = d.dia === pdvHoy() ? (d.l || []) : [], ult = S._chkUlt || 0;
+    const nuevos = S._chkPrim ? l.filter(x => Date.now() - x.ts < 15000) : l.filter(x => x.ts > ult);
+    S._chkPrim = false; if (l.length) S._chkUlt = Math.max(ult, l[0].ts);
+    const txt = x => x.k === 'error' ? `⚠️ <b>${esc(x.n)}</b> no pudo checar: ${esc(x.m || '')}` : `${x.k === 'entrada' ? '✅' : '👋'} <b>${esc(x.n)}</b> · ${x.k === 'entrada' ? 'Entrada' : 'Salida'}${x.s ? ' (2º turno)' : ''} ${esc(x.h || '')}`;
+    const f = $('#chkFlash'), x = nuevos[0];
+    if (f && x) {
+      f.innerHTML = `<div style="padding:14px;border-radius:16px;font-size:20px;background:${x.k === 'error' ? 'var(--warn-s,#fbefd5)' : '#e5f2dc'};border:2px solid ${x.k === 'error' ? 'var(--warn,#9a6206)' : 'var(--pri)'}">${txt(x)}${x.k === 'error' ? '<div class="small">Que lo intente otra vez, o márcalo a mano en Personal.</div>' : '<div class="small">Quedó registrada ✓</div>'}</div>`;
+      try { beep(); } catch (e) { }
+      clearTimeout(S._chkT); S._chkT = setTimeout(() => { const g = $('#chkFlash'); if (g) g.innerHTML = ''; }, 8000);
+    }
+    const li = $('#chkLista');
+    if (li) li.innerHTML = l.length ? `<div class="small" style="font-weight:800;margin-bottom:4px">Checaron hoy</div>${l.slice(0, 8).map(x => `<div class="small" style="padding:4px 0;border-top:1px solid var(--ln)">${txt(x)}</div>`).join('')}` : '';
+  }, () => { });
+}
+function chkParar() { if (S._chkOff) { try { S._chkOff(); } catch (e) { } } S._chkOff = null; }
 async function asisMostrarQR() {
   const nid = S.negocio && S.negocio.id; if (!nid) return;
   let k = ls('asisClave_' + nid);
@@ -8762,13 +8786,16 @@ async function asisMostrarQR() {
   }
   if (!k) throw new Error('Necesitas internet la primera vez para mostrar el QR de asistencia');
   await cargarQR();
-  modal(`<div style="text-align:center"><div class="row between"><h2 style="margin:0">🕒 Asistencia · ${esc(k.negocio || S.negocio.nombre)}</h2><button class="redondo" onclick="clearInterval(S._qrT);cerrarModal()" aria-label="Cerrar">✕</button></div>
+  modal(`<div style="text-align:center"><div class="row between"><h2 style="margin:0">🕒 Asistencia · ${esc(k.negocio || S.negocio.nombre)}</h2><button class="redondo" onclick="clearInterval(S._qrT);chkParar();cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="muted" style="margin:6px 0 10px">Abre Pídele en tu celular → <b>Marcar asistencia</b> y escanea este código.</div>
     <div id="asisQR" style="display:inline-block;padding:14px;background:#fff;border-radius:18px"></div>
     <div class="asisBarra"><i id="asisT"></i></div>
-    <div class="small muted">¿Tu cámara no lee? Escribe este código: <b id="asisCod" style="font-size:20px;letter-spacing:2px;color:var(--tx)"></b></div></div>`);
+    <div class="small muted">¿Tu cámara no lee? Escribe este código: <b id="asisCod" style="font-size:20px;letter-spacing:2px;color:var(--tx)"></b></div>
+    <div id="chkFlash" aria-live="assertive" style="margin-top:12px"></div>
+    <div id="chkLista" style="margin-top:8px;text-align:left"></div></div>`);
+  chkEscuchar(nid); // 3.7.22: confirmación en esta pantalla de cada quien que checa
   const pintarQR = async () => {
-    const el = $('#asisQR'); if (!el) { clearInterval(S._qrT); return; }
+    const el = $('#asisQR'); if (!el) { clearInterval(S._qrT); chkParar(); return; }
     const v = Math.floor(Date.now() / 30000), c = await asisCodigoLocal(k.clave, v);
     if (el.dataset.v !== String(v)) {
       el.dataset.v = String(v); el.innerHTML = '';
@@ -8839,7 +8866,7 @@ async function asisMarcarFlujo(nid) {
       modal(`<div style="text-align:center"><div style="font-size:44px">📴</div><h2 style="margin:4px 0">Guardado sin internet</h2><div class="muted">Tu marca de las ${hora(datos.ts)} se enviará sola en cuanto tengas señal.</div><div class="btns"><button class="btn pri pill full" onclick="cerrarModal()">Entendido</button></div></div>`);
       return;
     }
-    throw e;
+    asisFallo(nid, e.message); return; // 3.7.22: el motivo claro y qué hacer
   }
   asisResultado(r);
   pintarMiAsis();
@@ -8851,11 +8878,23 @@ async function asisMarcarFlujo(nid) {
     if (x && x.captura && x.captura.estado === 'pendiente' && cj && !r.preguntaDoble) cj.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:10px;border:2px solid var(--pri);text-align:left"><b>🧱 Hoy te tocan ${x.captura.total} insumos del inventario</b><div class="small muted">${x.captura.metaN} nuevos y ${x.captura.metaE} existentes · cuenta en tus actividades del día y en tus bonos.</div><div class="btns"><button class="btn pill" onclick="cerrarModal()">Hacerlo después</button><button class="btn pri pill" style="flex:1" onclick="act(this,()=>invCapModal('${r.negocioId}',true))">Hacerlo ahora</button></div></div>`);
   }).catch(() => { });
 }
+function asisFallo(nid, msg) {
+  const m = String(msg || ''), tip = /ubicaci/i.test(m) ? 'Activa la ubicación de tu celular (GPS) y vuelve a intentarlo.'
+    : /Estás a \d+ m/.test(m) ? 'Acércate a la caja; si ya estás aquí, sal un momento a donde el GPS agarre mejor y vuelve a intentarlo.'
+    : /venci|no es válido/i.test(m) ? 'El código cambia cada 30 segundos. Vuelve a leer el QR que está en la pantalla ahora.'
+    : /teléfono registrado/i.test(m) ? 'Pídele al encargado que libere tu celular en Personal, o que te marque a mano.'
+    : 'Vuelve a intentarlo. Si sigue fallando, pídele al encargado que te marque a mano.';
+  modal(`<div style="text-align:center"><div style="font-size:48px">⚠️</div><h2 style="margin:4px 0">No se registró</h2>
+    <div class="aviso warn" style="text-align:left;margin:8px 0">${esc(m)}</div><div>${tip}</div>
+    <div class="small muted" style="margin-top:8px">El encargado también lo ve en la pantalla del checador.</div>
+    <div class="btns"><button class="btn pri pill full" onclick="cerrarModal();act(null,()=>asisMarcarFlujo('${nid}'))">📷 Intentar otra vez</button></div>
+    <div class="btns"><button class="btn pill full" onclick="cerrarModal()">Cerrar</button></div></div>`);
+}
 function asisResultado(r) {
   if (r.preguntaDoble) return asisPreguntaDoble(r.negocioId, r.fecha, r.preguntaDoble, r.horario, null, r);
   const ent = r.tipo === 'entrada';
   modal(`<div style="text-align:center"><div style="font-size:50px">${ent ? (r.estado === 'retardo' ? '⏰' : '✅') : '👋'}</div>
-    <h2 style="margin:4px 0">${ent ? 'Entrada' : 'Salida'} · ${esc(r.hora)}</h2>
+    <h2 style="margin:4px 0">${ent ? 'Entrada' : 'Salida'} · ${esc(r.hora)}</h2><div style="font-weight:800;color:var(--pri)">Quedó registrada ✓ · también aparece en la pantalla del checador</div>
     <div class="muted">${esc(r.negocio)}${ent ? (r.estado === 'retardo' ? ' · llegaste ' + r.minRetardo + ' min tarde' : ' · a tiempo') : ' · ' + r.horas + ' h trabajadas' + (r.extraMin ? ' · ' + r.extraMin + ' min extra' : '')}</div>
     <div class="btns"><button class="btn pri pill full" onclick="cerrarModal()">Listo</button></div></div>`);
 }
@@ -11266,6 +11305,7 @@ function asisVistaHoy(d) {
     ${d.adelPendientes ? `<div class="aviso info row between" style="gap:8px"><span>💸 ${d.adelPendientes} adelanto${d.adelPendientes > 1 ? 's' : ''} por aprobar</span><button class="btn sm pri" onclick="PDV.per.sub='adel';PDV.per.datos=null;pintarCaja()">Ver</button></div>` : ''}
     ${d.vacPendientes ? `<div class="aviso info row between" style="gap:8px"><span>🏖️ ${d.vacPendientes} solicitud${d.vacPendientes > 1 ? 'es' : ''} de vacaciones por aprobar</span><button class="btn sm pri" onclick="PDV.per.sub='vac';PDV.per.datos=null;pintarCaja()">Ver</button></div>` : ''}
     ${tabDeudasHTML(d.deudas)}
+    ${(d.intentos || []).length ? `<details class="aviso warn" style="margin:8px 0"><summary><b>⚠️ ${d.intentos.length} intento${d.intentos.length === 1 ? '' : 's'} de checar que no pasaron</b></summary>${d.intentos.map(x => `<div class="small" style="padding:4px 0;border-top:1px solid var(--ln)"><b>${esc(x.nombre)}</b> · ${hora(x.ts)} · ${esc(x.motivo)}</div>`).join('')}<div class="small muted" style="margin-top:4px">Si sí estuvieron, márcalos a mano desde su tarjeta.</div></details>` : ''}
     ${(d.rotPendientes || []).length ? `<div class="aviso warn row between" style="gap:8px"><span>🗓️ Falta definir el descanso de la próxima semana de <b>${d.rotPendientes.map(esc).join(', ')}</b>.</span><button class="btn sm pri" onclick="act(this,asisDescansosModal)">Definir</button></div>` : ''}
     ${P.slice().sort((a, b) => orden(a) - orden(b) || ((a.horario || {}).e || '99').localeCompare((b.horario || {}).e || '99')).map(tarjeta).join('')}
     <button class="lnk" style="display:block;margin:4px auto" onclick="PDV.per.sub='semana';PDV.per.datos=null;pintarCaja()">📅 Ver la semana completa ›</button>`;
