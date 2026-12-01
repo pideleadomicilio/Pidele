@@ -1258,7 +1258,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.20';
+const APP_VER = '3.7.21';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -6371,7 +6371,8 @@ function pdvVistaGastos() {
   const otros = (PDV.gastosDia || []).filter(g => !l.some(x => x.id === g.id)).sort((a, b) => b.ts - a.ts);
   const deTurno = pdvR(l.reduce((s, g) => s + (g.monto || 0), 0)), delDia = pdvGastosHoy();
   const origen = g => { const c = (PDV.cajasHoy || []).find(x => x.id === g.cajaId); return c ? esc(pdvCajaNom(c)) + ' · ' + esc((c.abre.nombre || '').split(' ')[0]) : g.cajaId ? 'Otro turno' : 'Sin caja'; };
-  const tarj = (g, otro) => `<div class="card" ${otro ? '' : `onclick="pdvVerGasto('${g.id}')" style="cursor:pointer"`}${otro ? ' style="opacity:.85"' : ''}><div class="row between"><div><b>${esc(g.concepto)}</b> <span class="tag">${esc(g.categoria)}</span></div><b>${money(g.monto)}</b></div>
+  // 3.7.21: también los de otro turno o de otra caja se abren para ver su desglose
+  const tarj = (g, otro) => `<div class="card" role="button" tabindex="0" onclick="pdvVerGasto('${g.id}')" style="cursor:pointer${otro ? ';opacity:.92' : ''}"><div class="row between"><div><b>${esc(g.concepto)}</b> <span class="tag">${esc(g.categoria)}</span></div><b>${money(g.monto)}</b></div>
       <div class="small muted">${otro ? '🗂️ ' + origen(g) + ' · ' : ''}${hora(g.ts)} · ${gPagoTxt(g)}
         · ${(g.comprobante || {}).tipo === 'sin' ? '⚠️ Sin comprobante' : ((g.comprobante || {}).fotoId ? '📎 ' : (g.comprobante || {}).pendiente ? '⏳ ' : '') + esc((g.comprobante || {}).tipo || '')}</div></div>`;
   return `<div class="row" style="gap:8px;margin-bottom:10px"><button class="btn pri pill" style="flex:1" onclick="pdvFormGasto()">➕ Nuevo gasto</button>
@@ -6588,13 +6589,14 @@ async function pdvSubirFotos() {
 window.addEventListener('online', () => { pdvSubirFotos(); if (S.vista === 'caja') pintarCaja(); });
 window.addEventListener('offline', () => { if (S.vista === 'caja') pintarCaja(); });
 async function pdvVerGasto(id) {
-  const g = PDV.gastos.find(x => x.id === id); if (!g) return;
+  const g = PDV.gastos.find(x => x.id === id) || (PDV.gastosDia || []).find(x => x.id === id); if (!g) return; // 3.7.21: también de otro turno o caja
+  const c = g.cajaId && !PDV.gastos.some(x => x.id === id) ? (PDV.cajasHoy || []).find(x => x.id === g.cajaId) : null;
   modal(`<div class="row between"><h2 style="margin:0">${esc(g.concepto)}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
-    <div class="muted small">${fechaCorta(g.ts)} · ${esc(g.categoria)} · ${esc(g.por.nombre)}</div><h2 style="margin:8px 0">${money(g.monto)}</h2>
+    <div class="muted small">${fechaCorta(g.ts)} · ${esc(g.categoria)} · registró ${esc((g.por || {}).nombre || '')}${c ? ' · 🗂️ ' + esc(pdvCajaNom(c)) : ''}</div><h2 style="margin:8px 0">${money(g.monto)}</h2>
     <div>${gPagoTxt(g)}${g.vence && g.saldo > 0 ? ' · <b>' + (g.vence < Date.now() ? '⚠️ vencido desde el ' : 'se paga el ') + fechaCorta(g.vence).split(',')[0] + '</b>' : ''}</div>
     ${(g.desglose || []).length ? `<div class="card" style="box-shadow:none;border:1.5px solid var(--ln);padding:8px 10px;margin-top:8px"><b class="small">🧾 Desglose</b>${g.desglose.map(x => `<div class="row between small" style="padding:3px 0;border-top:1px solid var(--ln)"><span>${x.t === 'r' ? '🛵 Pago de repartidor' : esc(x.cant + ' ' + x.pres + ' · ' + x.nombre) + (x.pres !== x.u ? ' <span class="muted">(' + x.cont + ' ' + esc(x.u) + ' c/u)</span>' : '') + (x.v ? ' <span class="muted">· caduca ' + esc(x.v.slice(8) + '/' + x.v.slice(5, 7)) + '</span>' : '')}</span><b>${money(x.t === 'r' ? x.monto : x.cant * x.costo)}</b></div>`).join('')}</div>` : ''}
-    <div id="gFoto" style="margin-top:10px">${g.comprobante.tipo === 'sin' ? '⚠️ Sin comprobante' : g.comprobante.fotoId ? '<div class="cargando">Cargando foto…</div>' : '⏳ La foto se sube cuando haya internet'}</div>`);
-  if (g.comprobante.fotoId) { try { const img = await api('pdvVerComprobante', { fileId: g.comprobante.fotoId }); const e = $('#gFoto'); if (e) e.innerHTML = `<img src="${img}" alt="" style="width:100%;border-radius:12px">`; } catch (e) { const el = $('#gFoto'); if (el) el.textContent = e.message; } }
+    <div id="gFoto" style="margin-top:10px">${(g.comprobante || {}).tipo === 'sin' || !g.comprobante ? '⚠️ Sin comprobante' : g.comprobante.fotoId ? '<div class="cargando">Cargando foto…</div>' : '⏳ La foto se sube cuando haya internet'}</div>`);
+  if ((g.comprobante || {}).fotoId) { try { const img = await api('pdvVerComprobante', { fileId: g.comprobante.fotoId }); const e = $('#gFoto'); if (e) e.innerHTML = `<img src="${img}" alt="" style="width:100%;border-radius:12px">`; } catch (e) { const el = $('#gFoto'); if (el) el.textContent = e.message; } }
 }
 /*
  * 3.6.2 · Proveedores: cualquiera que registra gastos puede comprar a crédito; solo el dueño paga.
