@@ -497,7 +497,7 @@ body.cajaFacil{padding-bottom:0}
 .fCab{position:relative;background:var(--pri);color:#fff;margin:0 calc(50% - 50vw) 12px;padding:calc(8px + env(safe-area-inset-top)) calc(50vw - 50% + 0px) 16px;border-radius:0 0 26px 26px}
 .fCab .tLuces{margin:0 0 2px;width:100%}
 .fCab .fFila{display:flex;align-items:center;gap:10px;padding:0 16px}
-.fCab .fHola{display:block;font-size:15px;font-weight:800;opacity:.92}
+.fCab .fHola{display:block;font-size:15px;font-weight:800;opacity:.92}.fCab .fHola svg{vertical-align:-4px}
 .fCab h1{margin:0;font-size:24px;line-height:1.15;color:#fff;letter-spacing:-.3px}
 .fCab .fTurno{flex:none;background:rgba(255,255,255,.16);border-radius:14px;padding:7px 11px;font-weight:900;font-size:13px;border:0;color:#fff;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fNav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:61;height:68px;max-width:640px;margin:0 auto;border-radius:24px;background:var(--card);box-shadow:0 10px 26px rgba(60,44,20,.22);display:grid;grid-template-columns:1fr 1.35fr 1fr;align-items:center;gap:6px;padding:0 8px}
@@ -1014,6 +1014,8 @@ nav .navMon .navMonT{display:flex;flex-direction:column;align-items:center;font-
 #tVilla{display:none}
 body.tNav #tVilla{display:block;position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));height:72px;z-index:-1;pointer-events:none;opacity:.55;background-repeat:repeat-x;background-position:center bottom;background-size:auto 72px}
 body.tNav.sinNav #tVilla{bottom:env(safe-area-inset-bottom)}
+body.tNav.cajaFacil #tVilla{bottom:calc(84px + env(safe-area-inset-bottom))}
+html.cocFacil body.tNav #tVilla{opacity:.45}
 body.tNav{background:transparent}
 body.tNav main{padding-bottom:96px}
 .tLuces{display:block;width:calc(100% + 32px);height:30px;margin:-14px -16px 2px}
@@ -1383,7 +1385,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.26';
+const APP_VER = '3.7.27';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2662,7 +2664,7 @@ function tCabInicio() {
 }
 function tAplicar() {
   let on = false;
-  try { on = esCliente() && S.vista !== 'entrar' && temporadaActiva() === 'navidad'; } catch (e) { }
+  try { on = temporadaActiva() === 'navidad' && ((esCliente() && S.vista !== 'entrar') || (vistaFacil() && ['caja', 'cocina', 'tablero', 'rolDia'].includes(S.vista))); } catch (e) { } // 3.7.27: también el equipo en vista fácil
   document.body.classList.toggle('tNav', on);
   if (on && !$('#tVilla')) { const d = document.createElement('div'); d.id = 'tVilla'; d.setAttribute('aria-hidden', 'true'); d.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(T_VILLA) + '")'; document.body.appendChild(d); }
 }
@@ -4822,7 +4824,7 @@ function pintarCajaFacil(tabs, vst) {
   const nav = (k, e, txt, on, fn, badge) => `<button class="${k} ${on ? 'on' : ''}" onclick="${fn}">${e ? '<span>' + e + '</span>' : ''}${txt}${badge ? '<i>' + badge + '</i>' : ''}</button>`;
   const y = window.scrollY;
   html(`<div class="pdv fCaja ${pdvVeCuentas() ? '' : 'ciego'}">
-    <div class="fCab">${temporadaActiva() === 'navidad' ? tLuces() : '<div style="height:6px"></div>'}<div class="fFila"><div class="grow"><span class="fHola">Hola 👋🏽 ${esc(nom)}</span><h1>${tit}</h1></div>
+    <div class="fCab">${temporadaActiva() === 'navidad' ? tLuces() : '<div style="height:6px"></div>'}<div class="fFila"><div class="grow"><span class="fHola">${temporadaActiva() === 'navidad' ? tNochebuena(18) + ' ¡Felices fiestas, ' + esc(nom) + '!' : 'Hola 👋🏽 ' + esc(nom)}</span><h1>${tit}</h1></div>
       <button class="fTurno" ${pdvMulti() && (PDV.cajasAbiertas || []).length ? 'onclick="pdvVerOtraCaja()"' : ''}>${c ? '● ' + esc(pdvCajaNom(c)) : '○ Caja cerrada'}</button></div></div>
     ${!navigator.onLine ? '<div class="aviso warn" style="margin:0 0 10px">📴 Sin internet: todo se guarda en este equipo y se sube solo al volver la señal.</div>' : ''}
     ${adelCajaAviso()}${volver}${cuerpo}
@@ -14465,7 +14467,7 @@ function cocAntiMarca() {
 function cocCabFacil(reloj) {
   const nom = String((S._oper && Date.now() - S._oper.ts < 4 * 3600e3 ? S._oper.nombre : S.user.nombre) || '').split(' ')[0];
   const b = (e, t, fn) => `<button onclick="${fn}"><span>${e}</span>${t}</button>`;
-  return `<div class="fkCab">${temporadaActiva() === 'navidad' ? tLuces() : ''}<div class="fkFila"><span class="fkHola">¡A darle${esDisp() ? '' : ', ' + esc(nom)}!</span><span class="fkNeg">${esc(S.negocio ? S.negocio.nombre : '')} · ${esBarra() ? 'Barra' : 'Cocina'}</span><span class="fkReloj">${reloj}</span></div>
+  return `<div class="fkCab">${temporadaActiva() === 'navidad' ? tLuces() : ''}<div class="fkFila">${temporadaActiva() === 'navidad' ? tNochebuena(26) : ''}<span class="fkHola">¡A darle${esDisp() ? '' : ', ' + esc(nom)}!</span><span class="fkNeg">${esc(S.negocio ? S.negocio.nombre : '')} · ${esBarra() ? 'Barra' : 'Cocina'}</span><span class="fkReloj">${reloj}</span></div>
     <div class="fkBtns">${funOn('personal', 'asistencia') ? b('🕒', 'Checar', 'act(this,async()=>{await pdvConectar();await asisMenu()})') : ''}${S.negocio && funOn('inventario', 'produccion') && modDisp('inventario') ? b('🥣', 'Preparar', "S._iv={lugar:S.negocio.id,tab:'prod',q:'',f:''};ir('inventario')") : ''}${b('⚙️', 'Ajustes', 'cocAjustes()')}${b('🙋', 'Perfil', 'cocPerfilFacil()')}</div></div>`;
 }
 function cocPerfilFacil() {
