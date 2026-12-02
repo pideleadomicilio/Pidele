@@ -907,6 +907,28 @@ input.i,select.i,textarea.i{min-width:0;max-width:100%}
 /* 3.0.1 · Mi monedero */
 nav .navMon .fab{font-size:30px;line-height:1}
 nav .navMon .navMonT{display:flex;flex-direction:column;align-items:center;font-size:11.5px;line-height:1.1}nav .navMon .navMonT b{font-size:12px;color:var(--ok)}
+/* 3.7.24 · Temporada (Navidad) en la app del cliente: solo cambia cómo se ve */
+#tVilla{display:none}
+body.tNav #tVilla{display:block;position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));height:72px;z-index:-1;pointer-events:none;opacity:.55;background-repeat:repeat-x;background-position:center bottom;background-size:auto 72px}
+body.tNav.sinNav #tVilla{bottom:env(safe-area-inset-bottom)}
+body.tNav{background:transparent}
+body.tNav main{padding-bottom:96px}
+.tLuces{display:block;width:calc(100% + 32px);height:30px;margin:-14px -16px 2px}
+.tSal{display:flex;align-items:center;gap:6px;margin:6px 0 -4px;font-weight:900;font-size:17px;color:#B81D30;font-style:italic}
+.tSal svg{flex:none}
+body.tNav .cat{position:relative;padding-top:20px}
+body.tNav .cat::before{content:'';position:absolute;top:0;left:-6px;width:78px;height:16px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2278%22%20height%3D%2216%22%20viewBox%3D%220%200%2078%2016%22%3E%3Cpath%20d%3D%22M0%203%20Q39%2017%2078%203%22%20fill%3D%22none%22%20stroke%3D%22%232F7D46%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%203%20Q39%2017%2078%203%22%20fill%3D%22none%22%20stroke%3D%22%235C9E4E%22%20stroke-width%3D%221.2%22%20stroke-dasharray%3D%222%205%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%228.6%22%20r%3D%221.8%22%20fill%3D%22%23C8202F%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%228.6%22%20r%3D%221.8%22%20fill%3D%22%23C8202F%22%2F%3E%3C%2Fsvg%3E") no-repeat}
+body.tNav .cat .cu{position:relative;border-radius:50%;border:0;--e1:#F28C8C;--e2:#C8202F;background:radial-gradient(circle at 34% 28%,#FFFFFF 0,#FFF3F0 10%,var(--e1) 45%,var(--e2) 100%);box-shadow:0 6px 12px rgba(60,20,20,.22)}
+body.tNav .cat .cu::before{content:'';position:absolute;top:-6px;left:50%;width:18px;height:8px;margin-left:-9px;border-radius:3px;background:linear-gradient(#F7D774,#C9A23A)}
+body.tNav .cat .cu::after{content:'';position:absolute;top:-14px;left:50%;width:2px;height:9px;margin-left:-1px;background:#C9A23A}
+body.tNav .cat:nth-child(4n+2) .cu{--e1:#9FD3A8;--e2:#2F7D46}
+body.tNav .cat:nth-child(4n+3) .cu{--e1:#F9DC8A;--e2:#D9A21B}
+body.tNav .cat:nth-child(4n+4) .cu{--e1:#A9CDEB;--e2:#2C6FB0}
+body.tNav .cat.on .cu{box-shadow:0 0 0 3px var(--card),0 0 0 6px #F2C14E,0 8px 16px rgba(60,20,20,.3)}
+body.tNav .nCard .img::after{content:'';position:absolute;bottom:4px;right:4px;width:40px;height:34px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%2234%22%20viewBox%3D%220%200%2040%2034%22%3E%3Cpath%20d%3D%22M18%2015%20L9%2031%20L13%2030%20L15%2033%20L20%2017Z%20M22%2015%20L31%2031%20L27%2030%20L25%2033%20L20%2017Z%22%20fill%3D%22%23A3172A%22%2F%3E%3Cpath%20d%3D%22M20%2014%20C12%202%202%204%203%2011%20C4%2018%2014%2017%2020%2014Z%20M20%2014%20C28%202%2038%204%2037%2011%20C36%2018%2026%2017%2020%2014Z%22%20fill%3D%22%23D7263D%22%20stroke%3D%22%23F2C14E%22%20stroke-width%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M9%2010%20Q14%209%2017%2013%20M31%2010%20Q26%209%2023%2013%22%20fill%3D%22none%22%20stroke%3D%22%238A1320%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Cellipse%20cx%3D%2220%22%20cy%3D%2214.5%22%20rx%3D%224%22%20ry%3D%223.6%22%20fill%3D%22%23B81D30%22%20stroke%3D%22%23F2C14E%22%20stroke-width%3D%221.2%22%2F%3E%3C%2Fsvg%3E") no-repeat;z-index:2;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+body.tNav nav .navMon .fab{background:radial-gradient(circle at 34% 28%,#FFF6CC 0,#F7D774 35%,#E0A82E 75%,#B8862A);box-shadow:0 6px 16px rgba(160,110,20,.45)}
+body.tNav nav .navMon .navMonT{color:#9A6B12}
+@media (min-width:1024px){body.tNav #tVilla{left:104px;bottom:0}body.tNav main{padding-bottom:110px}}
 .monRegla{font-size:14px;font-weight:700;margin:8px 0 0;padding:8px 10px;border-radius:12px;background:var(--bg)}
 .monAlta{max-width:440px;margin:0 auto;padding-top:8px}
 .vtLista{max-height:60vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
@@ -1258,7 +1280,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.23';
+const APP_VER = '3.7.24';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2440,6 +2462,39 @@ function nCarrito() { return itemsCarrito().reduce((s, x) => s + x.cant, 0); }
 
 // logo de Pídele (la campana de servir con líneas de velocidad), en trazo crema
 const LOGO_PIDELE = '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#F4EBD6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h8M6 23h7M8 28h5"/><path d="M15 33a12.5 12.5 0 0 1 25 0z"/><circle cx="27.5" cy="17.5" r="2"/><path d="M12 36h31"/></svg>';
+/* ============ 3.7.24 · TEMPORADA: adorno de la app del cliente (lo controla el ajuste "temporada": auto · navidad · no) ============ */
+function temporadaActiva() {
+  const v = String((S.conf || {}).temporada || 'auto').toLowerCase();
+  if (v === 'no' || v === 'apagado' || v === '0') return '';
+  if (v === 'navidad') return 'navidad';
+  const d = new Date(), m = d.getMonth();
+  return m === 11 || (m === 0 && d.getDate() <= 6) ? 'navidad' : ''; // auto: del 1 de diciembre al 6 de enero
+}
+const T_VILLA = '<svg xmlns="http://www.w3.org/2000/svg" width="390" height="110" viewBox="0 0 390 110"><g transform="translate(0 0)" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><g stroke="#C8202F"><path d="M10 104 V72.1 M62 104 V72.1"/><path d="M5 76 L36 52 L67 76"/><path d="M48 61.3 V50 H54 V65.9"/><rect x="16" y="80" width="13" height="12" rx="1"/><path d="M22.5 80 V92 M16 86 H29"/><path d="M39 104 V86 H52 V104"/><circle cx="49" cy="95.5" r="0.9" fill="#C8202F"/></g><path d="M51 46 c-3 -3 3 -5 0 -8 c-3 -3 3 -5 0 -8" stroke="#1F2A1C" stroke-width="1.2" opacity=".55"/><path d="M79 66 L75 77.5 L77.2 77.5 L72.9 87.8 L75.9 87.8 L70 98 L88 98 L82.1 87.8 L85.1 87.8 L80.8 77.5 L83 77.5 Z" stroke="#2F7D46"/><path d="M76 98 V104 M82 98 V104" stroke="#2F7D46"/><path d="M99 74 L96.1 82.6 L97.7 82.6 L94.6 90.3 L96.8 90.3 L92.5 98 L105.5 98 L101.2 90.3 L103.4 90.3 L100.3 82.6 L101.9 82.6 Z" stroke="#2F7D46"/><path d="M96 98 V104 M102 98 V104" stroke="#2F7D46"/><g stroke="#2C6FB0"><path d="M114 104 V69 M154 104 V69"/><path d="M110 72 L134 54 L158 72"/><path d="M154 104 V42 M174 104 V42 M151 42 H177"/><path d="M152 42 L164 22 L176 42"/><path d="M164 22 V11 M160.5 14.5 H167.5"/><path d="M159.5 62 V54 a4.5 4.5 0 0 1 9 0 V62 Z"/><path d="M164 49.5 v3"/><circle cx="134" cy="63" r="3.6"/><path d="M127 104 V93 a7 7 0 0 1 14 0 V104"/><path d="M134 86 V104"/><rect x="159" y="76" width="10" height="12" rx="5"/></g><g stroke="#2F7D46"><path d="M196 104 V66.6 M258 104 V66.6"/><path d="M190 71 L227 44 L264 71"/><rect x="203" y="76" width="13" height="12" rx="1"/><path d="M209.5 76 V88 M203 82 H216"/><rect x="238" y="76" width="13" height="12" rx="1"/><path d="M244.5 76 V88 M238 82 H251"/><path d="M221 104 V87 H233 V104"/><circle cx="230.5" cy="96" r="0.9" fill="#2F7D46"/></g><g stroke="#C8202F"><circle cx="227" cy="58.5" r="5"/><path d="M224.5 64.5 L227 61.5 L229.5 64.5"/></g><path d="M258 69 Q277 80 296 70" stroke="#1F2A1C" stroke-width="1.1"/><path d="M265 75.1 v2.2" stroke="#1F2A1C" stroke-width="1"/><ellipse cx="265" cy="80.1" rx="2" ry="2.8" stroke="#C8202F" stroke-width="1.3"/><path d="M272 78.4 v2.2" stroke="#1F2A1C" stroke-width="1"/><ellipse cx="272" cy="83.4" rx="2" ry="2.8" stroke="#2F7D46" stroke-width="1.3"/><path d="M279 79 v2.2" stroke="#1F2A1C" stroke-width="1"/><ellipse cx="279" cy="84" rx="2" ry="2.8" stroke="#2C6FB0" stroke-width="1.3"/><path d="M286 76.8 v2.2" stroke="#1F2A1C" stroke-width="1"/><ellipse cx="286" cy="81.8" rx="2" ry="2.8" stroke="#C8202F" stroke-width="1.3"/><path d="M310 38 L301.2 59.6 L306 59.6 L296.4 78.8 L303.2 78.8 L290 98 L330 98 L316.8 78.8 L323.6 78.8 L314 59.6 L318.8 59.6 Z" stroke="#2F7D46"/><path d="M307 98 V104 M313 98 V104" stroke="#2F7D46"/><circle cx="305.2" cy="69.2" r="1.8" stroke="#C8202F" stroke-width="1.4"/><circle cx="315.6" cy="75.2" r="1.8" stroke="#2C6FB0" stroke-width="1.4"/><circle cx="302" cy="89.6" r="1.8" stroke="#2C6FB0" stroke-width="1.4"/><circle cx="318" cy="92" r="1.8" stroke="#C8202F" stroke-width="1.4"/><circle cx="310.8" cy="84.8" r="1.8" stroke="#C8202F" stroke-width="1.4"/><polygon points="310,29 311.3,32.2 314.8,32.5 312.1,34.7 312.9,38 310,36.2 307.1,38 307.9,34.7 305.2,32.5 308.7,32.2" stroke="#C8202F" stroke-width="1.4"/><g stroke="#2C6FB0"><circle cx="358" cy="93" r="11"/><circle cx="358" cy="74.5" r="7.5"/><path d="M350 67 H366"/><path d="M352.5 67 V58.5 H363.5 V67"/><path d="M348 88 L338 81 M341 83.5 l-3 -1.5 M368 88 L378 81 M375 83.5 l3 -1.5"/></g><g stroke="#1F2A1C"><circle cx="355.5" cy="73" r="0.6" fill="#1F2A1C"/><circle cx="360.5" cy="73" r="0.6" fill="#1F2A1C"/><circle cx="358" cy="90" r="0.6" fill="#1F2A1C"/><circle cx="358" cy="96" r="0.6" fill="#1F2A1C"/></g><path d="M358 76 l5 1.2 -5 0.8" stroke="#C8202F" stroke-width="1.3"/><path d="M351.5 81.5 Q358 84.5 364.5 81.5 M362 82.5 l1.5 6" stroke="#C8202F" stroke-width="1.4"/><g stroke="#2C6FB0" stroke-width="1.1" stroke-linecap="round"><line x1="19.5" y1="22" x2="28.5" y2="22"/><line x1="26.5" y1="22" x2="25.2" y2="21.1"/><line x1="26.5" y1="22" x2="25.2" y2="22.9"/><line x1="21.5" y1="22" x2="22.8" y2="22.9"/><line x1="21.5" y1="22" x2="22.8" y2="21.1"/><line x1="21.8" y1="18.1" x2="26.2" y2="25.9"/><line x1="25.2" y1="24.1" x2="25.4" y2="22.6"/><line x1="25.2" y1="24.1" x2="23.8" y2="23.5"/><line x1="22.8" y1="19.9" x2="22.6" y2="21.4"/><line x1="22.8" y1="19.9" x2="24.2" y2="20.5"/><line x1="26.2" y1="18.1" x2="21.8" y2="25.9"/><line x1="22.8" y1="24.1" x2="24.2" y2="23.5"/><line x1="22.8" y1="24.1" x2="22.6" y2="22.6"/><line x1="25.2" y1="19.9" x2="23.8" y2="20.5"/><line x1="25.2" y1="19.9" x2="25.4" y2="21.4"/></g><g stroke="#7FB3D9" stroke-width="1.1" stroke-linecap="round"><line x1="66.5" y1="12" x2="73.5" y2="12"/><line x1="71.9" y1="12" x2="70.9" y2="11.3"/><line x1="71.9" y1="12" x2="70.9" y2="12.7"/><line x1="68.1" y1="12" x2="69.1" y2="12.7"/><line x1="68.1" y1="12" x2="69.1" y2="11.3"/><line x1="68.2" y1="9" x2="71.8" y2="15"/><line x1="71" y1="13.7" x2="71.1" y2="12.4"/><line x1="71" y1="13.7" x2="69.9" y2="13.1"/><line x1="69" y1="10.3" x2="68.9" y2="11.6"/><line x1="69" y1="10.3" x2="70.1" y2="10.9"/><line x1="71.8" y1="9" x2="68.2" y2="15"/><line x1="69" y1="13.7" x2="70.1" y2="13.1"/><line x1="69" y1="13.7" x2="68.9" y2="12.4"/><line x1="71" y1="10.3" x2="69.9" y2="10.9"/><line x1="71" y1="10.3" x2="71.1" y2="11.6"/></g><g stroke="#2C6FB0" stroke-width="1.1" stroke-linecap="round"><line x1="98" y1="34" x2="106" y2="34"/><line x1="104.2" y1="34" x2="103.1" y2="33.2"/><line x1="104.2" y1="34" x2="103.1" y2="34.8"/><line x1="99.8" y1="34" x2="100.9" y2="34.8"/><line x1="99.8" y1="34" x2="100.9" y2="33.2"/><line x1="100" y1="30.5" x2="104" y2="37.5"/><line x1="103.1" y1="35.9" x2="103.2" y2="34.5"/><line x1="103.1" y1="35.9" x2="101.8" y2="35.3"/><line x1="100.9" y1="32.1" x2="100.8" y2="33.5"/><line x1="100.9" y1="32.1" x2="102.2" y2="32.7"/><line x1="104" y1="30.5" x2="100" y2="37.5"/><line x1="100.9" y1="35.9" x2="102.2" y2="35.3"/><line x1="100.9" y1="35.9" x2="100.8" y2="34.5"/><line x1="103.1" y1="32.1" x2="101.8" y2="32.7"/><line x1="103.1" y1="32.1" x2="103.2" y2="33.5"/></g><g stroke="#7FB3D9" stroke-width="1.1" stroke-linecap="round"><line x1="136.5" y1="12" x2="143.5" y2="12"/><line x1="141.9" y1="12" x2="140.9" y2="11.3"/><line x1="141.9" y1="12" x2="140.9" y2="12.7"/><line x1="138.1" y1="12" x2="139.1" y2="12.7"/><line x1="138.1" y1="12" x2="139.1" y2="11.3"/><line x1="138.2" y1="9" x2="141.8" y2="15"/><line x1="141" y1="13.7" x2="141.1" y2="12.4"/><line x1="141" y1="13.7" x2="139.9" y2="13.1"/><line x1="139" y1="10.3" x2="138.9" y2="11.6"/><line x1="139" y1="10.3" x2="140.1" y2="10.9"/><line x1="141.8" y1="9" x2="138.2" y2="15"/><line x1="139" y1="13.7" x2="140.1" y2="13.1"/><line x1="139" y1="13.7" x2="138.9" y2="12.4"/><line x1="141" y1="10.3" x2="139.9" y2="10.9"/><line x1="141" y1="10.3" x2="141.1" y2="11.6"/></g><g stroke="#2C6FB0" stroke-width="1.1" stroke-linecap="round"><line x1="191.5" y1="26" x2="200.5" y2="26"/><line x1="198.5" y1="26" x2="197.2" y2="25.1"/><line x1="198.5" y1="26" x2="197.2" y2="26.9"/><line x1="193.5" y1="26" x2="194.8" y2="26.9"/><line x1="193.5" y1="26" x2="194.8" y2="25.1"/><line x1="193.8" y1="22.1" x2="198.2" y2="29.9"/><line x1="197.2" y1="28.1" x2="197.4" y2="26.6"/><line x1="197.2" y1="28.1" x2="195.8" y2="27.5"/><line x1="194.8" y1="23.9" x2="194.6" y2="25.4"/><line x1="194.8" y1="23.9" x2="196.2" y2="24.5"/><line x1="198.2" y1="22.1" x2="193.8" y2="29.9"/><line x1="194.8" y1="28.1" x2="196.2" y2="27.5"/><line x1="194.8" y1="28.1" x2="194.6" y2="26.6"/><line x1="197.2" y1="23.9" x2="195.8" y2="24.5"/><line x1="197.2" y1="23.9" x2="197.4" y2="25.4"/></g><g stroke="#7FB3D9" stroke-width="1.1" stroke-linecap="round"><line x1="248" y1="22" x2="256" y2="22"/><line x1="254.2" y1="22" x2="253.1" y2="21.2"/><line x1="254.2" y1="22" x2="253.1" y2="22.8"/><line x1="249.8" y1="22" x2="250.9" y2="22.8"/><line x1="249.8" y1="22" x2="250.9" y2="21.2"/><line x1="250" y1="18.5" x2="254" y2="25.5"/><line x1="253.1" y1="23.9" x2="253.2" y2="22.5"/><line x1="253.1" y1="23.9" x2="251.8" y2="23.3"/><line x1="250.9" y1="20.1" x2="250.8" y2="21.5"/><line x1="250.9" y1="20.1" x2="252.2" y2="20.7"/><line x1="254" y1="18.5" x2="250" y2="25.5"/><line x1="250.9" y1="23.9" x2="252.2" y2="23.3"/><line x1="250.9" y1="23.9" x2="250.8" y2="22.5"/><line x1="253.1" y1="20.1" x2="251.8" y2="20.7"/><line x1="253.1" y1="20.1" x2="253.2" y2="21.5"/></g><g stroke="#2C6FB0" stroke-width="1.1" stroke-linecap="round"><line x1="278.5" y1="46" x2="285.5" y2="46"/><line x1="283.9" y1="46" x2="282.9" y2="45.3"/><line x1="283.9" y1="46" x2="282.9" y2="46.7"/><line x1="280.1" y1="46" x2="281.1" y2="46.7"/><line x1="280.1" y1="46" x2="281.1" y2="45.3"/><line x1="280.2" y1="43" x2="283.8" y2="49"/><line x1="283" y1="47.7" x2="283.1" y2="46.4"/><line x1="283" y1="47.7" x2="281.9" y2="47.1"/><line x1="281" y1="44.3" x2="280.9" y2="45.6"/><line x1="281" y1="44.3" x2="282.1" y2="44.9"/><line x1="283.8" y1="43" x2="280.2" y2="49"/><line x1="281" y1="47.7" x2="282.1" y2="47.1"/><line x1="281" y1="47.7" x2="280.9" y2="46.4"/><line x1="283" y1="44.3" x2="281.9" y2="44.9"/><line x1="283" y1="44.3" x2="283.1" y2="45.6"/></g><g stroke="#7FB3D9" stroke-width="1.1" stroke-linecap="round"><line x1="335.5" y1="20" x2="344.5" y2="20"/><line x1="342.5" y1="20" x2="341.2" y2="19.1"/><line x1="342.5" y1="20" x2="341.2" y2="20.9"/><line x1="337.5" y1="20" x2="338.8" y2="20.9"/><line x1="337.5" y1="20" x2="338.8" y2="19.1"/><line x1="337.8" y1="16.1" x2="342.2" y2="23.9"/><line x1="341.2" y1="22.1" x2="341.4" y2="20.6"/><line x1="341.2" y1="22.1" x2="339.8" y2="21.5"/><line x1="338.8" y1="17.9" x2="338.6" y2="19.4"/><line x1="338.8" y1="17.9" x2="340.2" y2="18.5"/><line x1="342.2" y1="16.1" x2="337.8" y2="23.9"/><line x1="338.8" y1="22.1" x2="340.2" y2="21.5"/><line x1="338.8" y1="22.1" x2="338.6" y2="20.6"/><line x1="341.2" y1="17.9" x2="339.8" y2="18.5"/><line x1="341.2" y1="17.9" x2="341.4" y2="19.4"/></g><g stroke="#2C6FB0" stroke-width="1.1" stroke-linecap="round"><line x1="376.5" y1="44" x2="383.5" y2="44"/><line x1="381.9" y1="44" x2="380.9" y2="43.3"/><line x1="381.9" y1="44" x2="380.9" y2="44.7"/><line x1="378.1" y1="44" x2="379.1" y2="44.7"/><line x1="378.1" y1="44" x2="379.1" y2="43.3"/><line x1="378.2" y1="41" x2="381.8" y2="47"/><line x1="381" y1="45.7" x2="381.1" y2="44.4"/><line x1="381" y1="45.7" x2="379.9" y2="45.1"/><line x1="379" y1="42.3" x2="378.9" y2="43.6"/><line x1="379" y1="42.3" x2="380.1" y2="42.9"/><line x1="381.8" y1="41" x2="378.2" y2="47"/><line x1="379" y1="45.7" x2="380.1" y2="45.1"/><line x1="379" y1="45.7" x2="378.9" y2="44.4"/><line x1="381" y1="42.3" x2="379.9" y2="42.9"/><line x1="381" y1="42.3" x2="381.1" y2="43.6"/></g><path d="M106 104 q4 -3 8 0 M266 104 q7 -4 14 0" stroke="#7FB3D9" stroke-width="1.4"/></g><path d="M0 104 H390" fill="none" stroke="#1F2A1C" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const T_COLS = ['#E8463C', '#F2C14E', '#4FB36B', '#5AA9E6', '#FFF4DA'];
+function tLuces() {
+  let f = '';
+  T_COLS.forEach((c, i) => { const x = 15 + i * 30; f += `<ellipse cx="${x}" cy="18" rx="8" ry="10" fill="${c}" opacity=".28"/><rect x="${x - 3}" y="7" width="6" height="4" rx="1" fill="#0E2A1B"/><ellipse cx="${x}" cy="18" rx="4.5" ry="6.5" fill="${c}"/><ellipse cx="${x - 1.5}" cy="16" rx="1.3" ry="2" fill="#fff" opacity=".7"/>`; });
+  return `<svg class="tLuces" aria-hidden="true" height="30"><defs><pattern id="tLz" width="150" height="30" patternUnits="userSpaceOnUse"><path d="M0 3 Q15 11 30 3 T60 3 T90 3 T120 3 T150 3" stroke="#0E2A1B" stroke-width="1.6" fill="none"/>${f}</pattern></defs><rect width="100%" height="30" fill="url(#tLz)"/></svg>`;
+}
+function tNochebuena(sz) {
+  let p = [30, 150, 270].map(a => `<ellipse cx="0" cy="-9" rx="4" ry="9" fill="#5C9E4E" transform="rotate(${a})"/>`).join('');
+  p += [0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="0" cy="-9" rx="4.6" ry="9.5" fill="#D7263D" transform="rotate(${a})"/>`).join('');
+  return `<svg width="${sz}" height="${sz}" viewBox="-20 -20 40 40" aria-hidden="true">${p}<circle r="3.2" fill="#F2C14E"/><circle cx="2" cy="-1" r="1.2" fill="#3C7A3A"/></svg>`;
+}
+/** Encabezado de temporada del inicio del cliente: luces + nochebuena + saludo. Vacío fuera de temporada. */
+function tCabInicio() {
+  if (temporadaActiva() !== 'navidad') return '';
+  const n = S.user && S.user.nombre ? String(S.user.nombre).trim().split(' ')[0] : '';
+  return tLuces() + `<div class="tSal">${tNochebuena(26)}<span>¡Felices fiestas${n ? ', ' + esc(n) : ''}!</span></div>`;
+}
+function tAplicar() {
+  let on = false;
+  try { on = esCliente() && S.vista !== 'entrar' && temporadaActiva() === 'navidad'; } catch (e) { }
+  document.body.classList.toggle('tNav', on);
+  if (on && !$('#tVilla')) { const d = document.createElement('div'); d.id = 'tVilla'; d.setAttribute('aria-hidden', 'true'); d.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(T_VILLA) + '")'; document.body.appendChild(d); }
+}
+
 function pintarNav() {
   if (window.revisarTeclado) revisarTeclado();
   const rol = rolActual();
@@ -2450,6 +2505,7 @@ function pintarNav() {
   document.body.classList.toggle('enCaja', S.vista === 'caja');
   document.body.classList.toggle('enCocina', S.vista === 'cocina'); document.documentElement.classList.toggle('enCocina', S.vista === 'cocina');
   document.body.dataset.rol = rol;
+  tAplicar(); // 3.7.24
   const u = S.user;
   const varios = rol === 'negocio' && (S.negocios || []).length > 1 && S.negocio;
   $('#yo').innerHTML = !u ? '' : varios ? `<button class="selNeg" onclick="menuNegocios()" aria-label="Cambiar de negocio">${esc(S.negocio.nombre)} ▾${S.porNeg && Object.keys(S.porNeg).some(k => k !== S.negActivo && S.porNeg[k]) ? ' <i class="punto"></i>' : ''}</button><br><span style="opacity:.8">${esc(u.nombre.split(' ')[0])}${S.negocio.dueno === false ? ' · colaborador' : ''}</span>`
@@ -4103,6 +4159,14 @@ function horaTxt(hhmm) { const [h, m] = String(hhmm).split(':').map(Number); ret
 
 /* ---------- editores de Ajustes: tabuladores y zonas (también los usa el administrador local) ---------- */
 function campoEspecial(c) {
+  if (c.clave === 'temporada') { // 3.7.24
+    const v = String(c.valor || 'auto');
+    return `<div class="cfgF" data-txt="temporada navidad adorno luces villa esferas fiestas">
+      <label class="f">Adorno de temporada (app del cliente)</label>
+      <div class="muted small">Luces, nochebuena, esferas y la villa navideña en la app del cliente. Solo cambia cómo se ve.</div>
+      <select class="i cfg" data-k="temporada" onchange="cfgCambio()">${[['auto', '📅 Automática (Navidad del 1 de dic al 6 de ene)'], ['navidad', '🎄 Navidad siempre'], ['no', '⏸️ Apagada']].map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <div class="muted" style="font-size:11px;margin-top:2px">temporada</div></div>`;
+  }
   if (c.clave === 'operacionModo') {
     const v = String(c.valor || 'apagado');
     return `<div class="cfgF" data-txt="operacion tareas limpiezas fallas pedidos almacen inventario recetas interruptor activar">
@@ -17052,7 +17116,7 @@ async function vInicio(p, silencioso) {
   if (S.vista !== 'inicio') return;
   if (silencioso && $('#listaNeg')) { pintarInicioDatos(); return; }
   const u = S.user;
-  html(`<div class="ubicTop">
+  html(`${tCabInicio()}<div class="ubicTop">
       <div class="u" onclick="${u ? "ir('perfil')" : "ir('entrar')"}">
         <b>${ico('pin', 's')} Tu ubicación ${ico('abajo', 's')}</b>
         <small>${u && u.direccion ? esc(u.direccion) : u ? 'Toca para guardar tu dirección' : esc(PUEBLO.nombre) + ', Sin.'}</small></div>
@@ -21589,7 +21653,8 @@ const GRUPOS_CFG = [
   ['📈 Avisos de pedidos a repartidores', ['rankingPrioridad', 'ofertaGrupo', 'ofertaSegundos']],
   ['🏆 Concurso semanal de repartidores', ['concursoActivo', 'concursoModo', 'premioSemana', 'premio2Semana', 'premio3Semana']],
   ['💬 WhatsApp y soporte', ['soporteWhatsApp', 'whatsappPidele', 'whatsappResponde']],
-  ['✅ Funciones de operación', ['operacionModo', 'operacionNegocios']]
+  ['✅ Funciones de operación', ['operacionModo', 'operacionNegocios']],
+  ['🎄 Temporada', ['temporada']]
 ];
 async function vAdminConfig() {
   [400, 1200, 2500].forEach(ms => setTimeout(() => { const q = $('#cfgQ'); if (q && /^\+?\d[\d\s-]{8,}$/.test(q.value.trim())) filtrarCfg(); }, ms)); // 3.5.5: autollenado del navegador
