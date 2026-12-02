@@ -1258,7 +1258,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.22';
+const APP_VER = '3.7.23';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -5105,6 +5105,7 @@ function pdvPintarCobro() {
     <div class="pdvSaldo"><span>Total ${money(k.total)}</span><b>${saldo > 0 ? 'Falta ' + money(saldo) : '✓ Pagado'}</b></div>
     ${!k.app ? (pr => pr.total ? `<div class="pdvPromoBox">${pdvPromoLineas(pr)}${k.pagos.length ? '' : `<button class="lnk small" onclick="pdvQuitarPromo()">Quitar promoción</button>`}</div>` : PDV.venta.sinPromo ? `<div class="small muted" style="margin:-4px 0 6px">🏷️ Promoción quitada por ${esc(PDV.venta.sinPromo.nombre.split(' ')[0])} · <button class="lnk small" onclick="PDV.venta.sinPromo=null;PDV.cobro.total=pdvTotal();pdvPintarCobro()">Volver a aplicarla</button></div>` : '')(pdvPromoVenta()) : ''}
     ${k.app && k.app.anticipo ? `<div class="aviso info small pvCobro" style="margin:0 0 6px">🎟️ Preventa · anticipo pagado <b>${money(k.app.anticipo)}</b> · resta <b>${money(Math.max(0, k.total - k.app.anticipo))}</b></div>` : ''}
+    ${k.app && k.app.efe && k.app.envio > 0 ? `<div class="aviso warn small" style="margin:0 0 6px">🛵 El envío (${money(k.app.envio)}) lo cobra el repartidor. <b>No lo cobres aquí.</b></div>` : ''}
     ${k.app && k.app.envio > 0 && (k.app.cobraNeg || k.app.incl) && !k.pagos.filter(x => !x.anticipo).length ? `<label class="pdvChk pdvEnvChk"><input type="checkbox" ${k.app.incl ? 'checked' : ''} onchange="pdvAppEnvio(this.checked)"> 🛵 Incluir envío en el cobro (${money(k.app.envio)})</label>` : ''}
     ${k.pagos.length || k.app ? '' : pdvEntregaHTML(k.ent, false)}
     ${empReqCobro() ? (S._empVolver = pdvPintarCobro, empHTML(k.emp, 'pdvEmpCobro', true)) : ''}
@@ -7418,7 +7419,9 @@ function pdvCobrarApp(id, despues) {
   if (pdvPideCaja(() => pdvCobrarApp(id, despues))) return;
   const nid = S.negocio.id;
   PDV._appStash = PDV._appStash || { car: S.carritos[nid], venta: PDV.venta };
-  const incl = p.envio > 0 && (p.envioEn === 'negocio' || p.propio);
+  // 3.7.23: pedido en efectivo: la caja cobra solo la comida; el envío lo cobra el repartidor (también el propio, por ahora)
+  const efe = (p.metodoPago || 'efectivo') === 'efectivo' && !pdvAppPagado(p);
+  const incl = !efe && p.envio > 0 && (p.envioEn === 'negocio' || p.propio);
   pdvAppArmar(p, incl);
   const ant = p.preventa && p.pagoConfirmado ? pdvR(p.preventa.anticipo) : 0; // 2.64: el anticipo de la preventa ya se pagó
   // 2.66.1: ya pagado en la app (transferencia/CoDi) o con su monedero: entra como pago hecho
@@ -7426,7 +7429,7 @@ function pdvCobrarApp(id, despues) {
     : pdvAppPagado(p) ? { metodo: p.metodoPago === 'mp' ? 'tarjeta' : 'transferencia', monto: Math.min(pdvAppMontoPagado(p), pdvTotal()), ts: Date.now(), por: pdvYo(), anticipo: true, etq: '✅ Pagado en la app (' + PAGO_TXT[p.metodoPago] + ')' }
     : p.metodoPago === 'monedero' && p.monTel ? { metodo: 'monedero', monto: Math.min(pdvAppMontoPagado(p), pdvTotal()), ts: Date.now(), por: pdvYo(), anticipo: true, etq: '👛 Su monedero', monTel: p.monTel, monNombre: appNombre(p), monPedido: p.id } : null;
   PDV.cobro = { total: pdvTotal(), pagos: ant ? [{ metodo: 'transferencia', monto: ant, ts: Date.now(), por: pdvYo(), anticipo: true }] : ya ? [ya] : [], met: ant ? 'efectivo' : p.metodoPago === 'transferencia' || p.metodoPago === 'codi' ? 'transferencia' : 'efectivo', ent: null,
-    app: { id: p.id, folio: p.folio, canal: p.porTelefono ? 'tel' : 'app', envio: pdvR((p.envio || 0) + (p.envioExtra || 0)), envRep: pdvEnvRep(p), incl, cobraNeg: p.envioEn === 'negocio' || !!p.propio, despues: despues || null, anticipo: ant, ya: !!ya } };
+    app: { id: p.id, folio: p.folio, canal: p.porTelefono ? 'tel' : 'app', envio: pdvR((p.envio || 0) + (p.envioExtra || 0)), envRep: pdvEnvRep(p), incl, efe, cobraNeg: !efe && (p.envioEn === 'negocio' || !!p.propio), despues: despues || null, anticipo: ant, ya: !!ya } };
   PDV.cobro.emp = Object.assign({}, p.empaques || {}); // 3.5.9: lo que eligió la caja al aceptarlo
   // si ya quedó cubierto, se registra solo (sin pantalla de cobro) y sigue la entrega
   if (ya && pdvR(PDV.cobro.total - pdvPagado()) <= 0 && (!empReqCobro() || empElegido(PDV.cobro.emp))) return pdvAppAuto(ya);
@@ -7455,7 +7458,7 @@ function pdvAppArmar(p, incl) {
   PDV.venta = { tipo: 'llevar', cocina: false, tel: '', nombre: appNombre(p), recoge: '', cliPreg: true };
 }
 function pdvAppEnvio(on) {
-  const k = PDV.cobro, p = ((PDV.app && PDV.app.pedidos) || []).find(x => x.id === k.app.id); if (!p || k.pagos.some(x => !x.anticipo)) return;
+  const k = PDV.cobro, p = ((PDV.app && PDV.app.pedidos) || []).find(x => x.id === k.app.id); if (!p || k.app.efe || k.pagos.some(x => !x.anticipo)) return;
   k.app.incl = !!on; pdvAppArmar(p, k.app.incl); k.total = pdvTotal(); pdvPintarCobro();
 }
 function pdvAppRestaurar() {
@@ -8197,9 +8200,9 @@ function pdvVistaHoy() {
   });
   const dEnt = sumP(entregados); totalDia = pdvR(totalDia + dEnt);
   const porTipo = {};
-  dir.forEach(v => { const t = v.canal === 'app' ? '📱 App (cobrado en caja)' : v.canal === 'tel' ? '☎️ Teléfono (cobrado en caja)' : v.tipo === 'llevar' ? '🥡 Para llevar (mostrador)' : '🧾 Mostrador'; porTipo[t] = pdvR((porTipo[t] || 0) + v.total); });
-  pagos.forEach(p => { const v = PDV.ventasDia.find(x => x.id === p.ventaId) || {}; const t = v.tipo === 'llevar' ? '🥡 Para llevar (cuentas)' : '🍽️ Mesas'; porTipo[t] = pdvR((porTipo[t] || 0) + p.monto); });
-  if (dEnt) porTipo['🛵 Domicilio entregado (app)'] = dEnt;
+  dir.forEach(v => { const t = pdvOrigen(v.canal, v.tipo, false); porTipo[t] = pdvR((porTipo[t] || 0) + v.total); });
+  pagos.forEach(p => { const v = PDV.ventasDia.find(x => x.id === p.ventaId) || {}; const t = pdvOrigen(v.canal, v.tipo, true); porTipo[t] = pdvR((porTipo[t] || 0) + p.monto); });
+  if (dEnt) porTipo['📱 App'] = pdvR((porTipo['📱 App'] || 0) + dEnt);
   const cobrado = pdvR(dir.reduce((s, v) => s + v.total, 0) + pagos.reduce((s, p) => s + p.monto, 0) + dEnt);
   const abMonto = pdvR(PDV.cuentas.reduce((s, x) => s + pdvSaldo(x), 0));
   const nTickets = dir.length + new Set(pagos.map(p => p.ventaId)).size;
@@ -8402,6 +8405,7 @@ async function pdvCargarReporte(rg, negs, clave) {
   pon({ por, app: prev && !prev._error && !prev._cargando ? prev : navigator.onLine ? { _cargando: true } : null, negs });
   pon({ por, app: await appP, negs }, true);
 }
+const pdvOrigen = (canal, tipoCuenta, esCuenta) => canal === 'app' ? '📱 App' : canal === 'tel' ? '☎️ Teléfono' : esCuenta && tipoCuenta !== 'llevar' ? '🍽️ Mesas' : '🥡 Mostrador y para llevar'; // 3.7.23: 4 orígenes
 /** Junta los números de uno o varios negocios. */
 function pdvCalcReporte(D) {
   const r = { ventasCaja: 0, ventasApp: 0, tickets: 0, propinas: 0, gastos: 0, gastosSinProp: 0, porMet: {}, porTipo: {}, porDia: {}, porHora: {}, prods: {}, gente: {}, porNeg: [], cortes: [], cancel: [], quitados: [], corr: [], promos: {}, gastosL: [], porCat: {}, porPago: { caja: 0, fuera: 0, credito: 0 }, deuda: 0, app: { pedidos: 0, envio: 0, cancelados: 0 }, abiertas: 0 };
@@ -8410,13 +8414,13 @@ function pdvCalcReporte(D) {
   r.porCaja = {};
   r.tarjeta = { n: 0, cobrado: 0, mp: 0, pidele: 0, neto: 0, devol: { n: 0, monto: 0, error: 0 }, lista: [], efe: { extraN: 0, extra: 0, descN: 0, desc: 0 } }; // 2.78.3 · 2.80.1
   D.por.forEach(({ n, ventas, pagos, gastos, cajas, provs }) => {
-    let vNeg = 0;
+    let vNeg = 0, vAppCaja = 0;
     const nomC = id => { const c = cajas.find(x => x.id === id); return (D.negs.length > 1 ? n.nombre + ' · ' : '') + (c ? pdvNomCaja(c) : 'Caja'); };
     const directas = ventas.filter(v => v.origen !== 'cuenta' && v.estado === 'pagada');
     directas.forEach(v => {
-      vNeg += v.total; r.tickets++; r.propinas += v.propina || 0; sum(r.porCaja, nomC(v.cajaId), v.total);
+      if (v.canal === 'app') { vAppCaja += v.total; r.app.pedidos++; } else vNeg += v.total; r.tickets++; r.propinas += v.propina || 0; sum(r.porCaja, nomC(v.cajaId), v.total); // 3.7.23: el pedido de la app cobrado en caja cuenta como App (el corte no cambia)
       v.pagos.forEach(p => sum(r.porMet, MET[p.metodo] || p.metodo, p.monto));
-      sum(r.porTipo, v.canal === 'app' ? '📱 App (cobrado en caja)' : v.canal === 'tel' ? '☎️ Teléfono (cobrado en caja)' : v.tipo === 'llevar' ? '🥡 Para llevar (mostrador)' : '🧾 Mostrador', v.total);
+      sum(r.porTipo, pdvOrigen(v.canal, v.tipo, false), v.total);
       sum(r.porDia, v.dia, v.total); sum(r.porHora, dZ(v.ts).getHours(), v.total);
       sum(r.gente, v.por.nombre, v.total);
       v.items.forEach(i => { const x = r.prods[i.nombre] = r.prods[i.nombre] || { cant: 0, importe: 0 }; x.cant += i.cant; x.importe = pdvR(x.importe + (i.importe != null ? i.importe : i.cant * i.precio)); });
@@ -8428,7 +8432,7 @@ function pdvCalcReporte(D) {
       vNeg += p.monto; r.propinas += p.propina || 0; sum(r.porCaja, nomC(p.cajaId), p.monto);
       sum(r.porMet, MET[p.metodo] || p.metodo, p.monto);
       const c = cuentas.find(x => x.id === p.ventaId) || {};
-      sum(r.porTipo, c.tipo === 'llevar' ? '🥡 Para llevar (cuentas)' : '🍽️ Mesas', p.monto);
+      sum(r.porTipo, pdvOrigen(c.canal, c.tipo, true), p.monto);
       sum(r.porDia, p.diaVenta, p.monto); sum(r.porHora, dZ(p.ts).getHours(), p.monto);
       sum(r.gente, (p.mesero || p.por).nombre, p.monto);
     });
@@ -8449,11 +8453,11 @@ function pdvCalcReporte(D) {
     cajas.filter(c => c.cierre).forEach(c => r.cortes.push(Object.assign({ neg: n.nombre }, c)));
     // pedidos de la app
     const a = D.app && D.app[n.id];
-    let vApp = 0;
+    let vApp = vAppCaja;
     if (a) {
-      vApp = a.ventas; r.app.pedidos += a.pedidos; r.app.envio += a.envio; r.app.cancelados += a.cancelados; r.tickets += a.pedidos;
+      vApp = pdvR(vApp + a.ventas); r.app.pedidos += a.pedidos; r.app.envio += a.envio; r.app.cancelados += a.cancelados; r.tickets += a.pedidos;
       Object.entries(a.porMetodo).forEach(([m, v]) => sum(r.porMet, MET[m] || m, v));
-      Object.entries(a.porTipo).forEach(([t, v]) => sum(r.porTipo, { domicilio: '🛵 Domicilio (app)', recoger: '🏪 Recoge (app)', telefono: '📞 Por teléfono', servicio: '🛵 Servicio de repartidor' }[t] || t, v));
+      Object.entries(a.porTipo).forEach(([t, v]) => sum(r.porTipo, t === 'telefono' ? '☎️ Teléfono' : '📱 App', v));
       Object.entries(a.porDia).forEach(([dd, v]) => sum(r.porDia, dd, v));
       Object.entries(a.porHora).forEach(([h, v]) => sum(r.porHora, Number(h), v));
       Object.entries(a.productos).forEach(([k, x]) => { const y = r.prods[k] = r.prods[k] || { cant: 0, importe: 0 }; y.cant += x.cant; y.importe = pdvR(y.importe + x.importe); });
@@ -15196,8 +15200,8 @@ function tabVerVentas() {
   const neg = n => {
     const c = n.cajaD || {}, dia = c.dia || {}, prop = Number(dia.propinas) || 0, desc = (n.app || {}).descEfe || 0;
     return `<div class="card"><div class="row between"><b style="font-size:16px">${esc(n.nombre)}</b><b style="font-size:18px">${money(n.ventas)}</b></div>
-      ${n.caja ? `<div class="tot"><span>🧾 Caja (mostrador y mesas)</span><b>${money(c.ventas || 0)} · ${c.tickets || 0} tickets</b></div>` : ''}
-      <div class="tot"><span>🛵 App${n.caja ? ' (no cobrado en caja)' : ''}</span><b>${money(n.app.ventas)} · ${n.app.pedidos + (n.app.enCamino || 0)} pedidos</b></div>
+      ${n.caja ? `<div class="tot"><span>🧾 Caja (mostrador y mesas)</span><b>${money(Math.max(0, pdvR((c.ventas || 0) - (n.app.enCaja || 0))))} · ${Math.max(0, (c.tickets || 0) - (n.app.enCajaN || 0))} tickets</b></div>` : ''}
+      <div class="tot"><span>📱 App${n.app.enCajaN ? ' (con ' + n.app.enCajaN + ' cobrados en caja)' : ''}</span><b>${money(pdvR(n.app.ventas + (n.app.enCaja || 0)))} · ${n.app.pedidos + (n.app.enCamino || 0) + (n.app.enCajaN || 0)} pedidos</b></div>
       ${ord(n) ? `<div class="tot"><span>🎟️ Ticket promedio</span><b>${money(pdvR(n.ventas / ord(n)))}</b></div>` : ''}
       ${prop ? `<div class="tot"><span>🤲 Propinas</span><b>${money(prop)}</b></div>` : ''}
       ${desc ? `<div class="tot"><span>💵 Descuentos por pagar en efectivo</span><b>−${money(desc)}</b></div>` : ''}
