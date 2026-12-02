@@ -447,6 +447,51 @@ body.enCaja main,body[data-rol].enCaja main{max-width:1440px !important;padding:
 @media(min-width:900px){body.enCaja main,body[data-rol].enCaja main{padding:0 24px 32px !important}}
 body.enCaja{padding-bottom:0}
 /* 3.7.25 · Vista fácil (caja): encabezado con saludo, botones grandes y barra Cuentas · VENDER · Más */
+/* 3.7.26 · Inicio del dueño en vista fácil */
+.iFCab{position:relative;background:#1F4A2E;color:#FFF8EC;margin:-14px -16px 12px;padding:0 0 14px;border-radius:0 0 26px 26px;overflow:hidden}
+.iFCab .tLuces{margin:0 0 2px;width:100%}
+.iFCab .fila{display:flex;align-items:center;gap:8px;padding:6px 16px 0}
+.iFCab h2{margin:0;font-size:24px;color:#F7D36B;font-style:italic;font-weight:900;line-height:1.1}
+.iFCab .rf{margin-left:auto;background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px;cursor:pointer}
+.iFTot{margin:2px 2px 10px}.iFTot b{font-size:30px;letter-spacing:-.5px}.iFTot b small{font-size:15px;font-weight:800;color:var(--tx2)}
+.iFTot div{font-weight:800;color:var(--tx2);font-size:14px}
+.iFNeg{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:12px;margin-bottom:10px}
+.iFNeg>b{display:block;font-size:16px;margin:0 0 8px 2px}
+.iFDos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.iFDos>button{border:0;border-radius:16px;padding:10px 12px;text-align:left;font:inherit;cursor:pointer;color:var(--tx)}
+.iFDos small{display:block;font-weight:900;font-size:12.5px}.iFDos b{display:block;font-size:22px;letter-spacing:-.3px}.iFDos span{font-size:12px;font-weight:700;color:var(--tx2)}
+.iFDos .c{background:#E1EEDA}.iFDos .c small{color:#2F5D3A}
+.iFDos .p{background:#FFF3D6;box-shadow:inset 0 0 0 2px #F2C14E}.iFDos .p small{color:#8A5A00}
+.iFTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.iFTiles button{display:flex;align-items:center;gap:10px;border:0;background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:12px;font:inherit;text-align:left;cursor:pointer;color:var(--tx)}
+.iFTiles button>span{font-size:28px}.iFTiles small{display:block;font-weight:800;color:var(--tx2);font-size:12px}.iFTiles b{display:block;font-size:18px}
+.iFSec{font-size:19px;font-weight:900;margin:16px 2px 8px}
+.iGSel{display:flex;background:#EDE5D4;border-radius:16px;padding:4px;gap:4px;margin-bottom:10px}
+.iGSel button{flex:1;height:42px;border:0;border-radius:12px;background:none;font:inherit;font-weight:900;color:var(--tx2);cursor:pointer}
+.iGSel button.on{background:#1F4A2E;color:#fff}
+.iGNav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.iGNav button{width:48px;height:48px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--sh);font-size:18px;cursor:pointer;color:var(--tx)}
+.iGNav button:disabled{opacity:.35;cursor:default}
+.iGNav div{flex:1;text-align:center}.iGNav b{display:block;font-size:17px}.iGNav small{font-weight:700;color:var(--tx2)}
+.iGCard{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:12px 12px 10px;margin-bottom:12px}
+.iGCard h4{margin:0;font-size:16px}.iGCard .sub{font-size:12.5px;font-weight:700;color:var(--tx2);margin-bottom:6px}
+.iGCard svg{display:block;width:100%;height:auto}
+.iGLey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;font-weight:800;color:var(--tx2);margin-top:4px}
+.iGLey i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.iFVista{display:block;margin:6px auto 90px;border:0;background:none;color:var(--pri);font:inherit;font-weight:900;cursor:pointer}
+/* 3.7.26 · Rol del día */
+.rolCab{background:#1F4A2E;color:#FFF8EC;margin:-14px -16px 16px;padding:0 16px 30px;border-radius:0 0 34px 34px;text-align:center;overflow:hidden}
+.rolCab .tLuces{margin:0 -16px 6px;width:calc(100% + 32px)}
+.rolCab .av{width:84px;height:84px;margin:18px auto 8px;border-radius:50%;background:#F2C14E;color:#1F2A1C;font-size:38px;font-weight:900;display:flex;align-items:center;justify-content:center;border:4px solid #FFF8EC}
+.rolCab h1{margin:0;font-size:30px;color:#fff}.rolCab .p{font-size:24px;font-style:italic;font-weight:800;color:#F7D36B}.rolCab small{display:block;margin-top:6px;font-weight:700;opacity:.85}
+.rolOp{position:relative;display:flex;align-items:center;gap:14px;width:100%;border:2px solid var(--ln);background:var(--card);border-radius:24px;padding:16px;margin-bottom:12px;font:inherit;text-align:left;cursor:pointer;color:var(--tx)}
+.rolOp .e{width:54px;height:54px;border-radius:16px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:30px;flex:none}
+.rolOp b{display:block;font-size:20px}.rolOp small{font-weight:700;color:var(--tx2)}
+.rolOp.toca{border-color:#F2C14E;background:#FFF6E0}
+.rolOp .tq{position:absolute;top:-11px;right:16px;background:#F2C14E;color:#1F2A1C;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900}
+.rolDias{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 12px}
+.rolDias button{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--ln);background:var(--card);font:inherit;font-weight:900;cursor:pointer}
+.rolDias button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 body.cajaFacil{padding-bottom:0}
 .fCaja{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .fCab{position:relative;background:var(--pri);color:#fff;margin:0 calc(50% - 50vw) 12px;padding:calc(8px + env(safe-area-inset-top)) calc(50vw - 50% + 0px) 16px;border-radius:0 0 26px 26px}
@@ -1338,7 +1383,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.25';
+const APP_VER = '3.7.26';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2336,6 +2381,7 @@ const esLocal = () => !!(S.user && S.user.rol === 'admin' && S.user.local);
 /** 2.49: administrador de ciudad (con comisión por los negocios que da de alta). */
 const esAdminCiudad = () => !!(esLocal() && S.user.ciudad);
 const VISTAS = {
+  rolDia: vRolDia,
   ventas: () => vVentas(), admNegocio: () => vMas(), mas: () => vMas(),
   entrar: () => vLogin(), nuevaClave: vNuevaClave, inicio: vInicio, buscar: vBuscar, negocio: vNegocio, carrito: vCarrito, entrega: vEntrega, pago: vPago, listo: vListo,
   pedidos: vPedidos, pedido: vPedido, perfil: vPerfil, monedero: vMonedero, monederoAlta: vMonederoAlta, tablero: vTablero, repartidores: vRepartidores, oferta: vOferta,
@@ -2345,7 +2391,7 @@ const VISTAS = {
 };
 const AUTO = ['revision', 'tablero', 'inicio', 'pedidos', 'pedido', 'negPedidos', 'cocina', 'disponibles', 'entregas', 'admin', 'adminPedidos', 'moderacion'];
 // pantallas a pantalla completa (sin barra inferior)
-const SIN_NAV = ['planIOS', 'entrar', 'nuevaClave', 'elegirPlan', 'negocio', 'carrito', 'entrega', 'pago', 'listo', 'seguir', 'facLink', 'cliInv', 'capturaTel', 'cocina', 'caja', 'oferta'];
+const SIN_NAV = ['rolDia', 'planIOS', 'entrar', 'nuevaClave', 'elegirPlan', 'negocio', 'carrito', 'entrega', 'pago', 'listo', 'seguir', 'facLink', 'cliInv', 'capturaTel', 'cocina', 'caja', 'oferta'];
 
 /** Pantallas del pedido por teléfono; ir a cualquier otra cancela la captura (2.24.2). */
 const VISTAS_TEL = ['negocio', 'carrito', 'capturaTel'];
@@ -2360,7 +2406,7 @@ async function ir(v, p, sinHistoria) {
   if (S.modoTel && !VISTAS_TEL.includes(v)) {
     terminarModoTel();
     // a su panel: solo pantallas del negocio que puede ver; lo demás (inicio de cliente, buscar…) lo regresa a Pedidos
-    if (!navRol().some(x => x[0] === v) && !['pedido', 'perfil', 'equipo', 'suscripcion', 'repartidores', 'planIOS'].includes(v)) { v = inicioRol(); p = undefined; }
+    if (!navRol().some(x => x[0] === v) && !['pedido', 'perfil', 'equipo', 'suscripcion', 'repartidores', 'planIOS'].concat(rolesMios().length > 1 ? ['rolDia'] : []).includes(v)) { v = inicioRol(); p = undefined; }
   }
   // 2.81: desde el 1 de diciembre, el dueño que no ha elegido su plan lo elige antes de seguir
   if (enIOSApp() && (v === 'suscripcion' || v === 'elegirPlan')) { v = 'planIOS'; p = undefined; } // 2.94
@@ -2505,10 +2551,78 @@ function botonPanel() { if (S.modoTel && esStaff()) return `<button class="chipP
 function esCliente() { return rolActual() === 'comprador' || rolActual() === 'invitado'; }
 /** 2.68.5 · ¿puede usar la pantalla de cocina? (también cajeros y dueño: antes solo se llegaba desde Pedidos y la caja la tapaba) */
 const cocDisponible = () => rolActual() === 'negocio' && !!S.negocio && puedo('pedidos') && cocTieneAcceso() && funOn('caja', 'cocina');
+/* ============ 3.7.26 · ROL DEL DÍA ============
+ * Quien tiene más de un rol en el negocio elige al abrir la app: "Hola, ¿cuál será tu rol hoy?". El dueño marca en la ficha
+ * qué días le toca cada rol (solo sugiere: "Hoy te toca"); puede elegir cualquiera de los suyos. Con un solo rol entra directo. */
+const ROL_D = { caja: ['💰', 'Caja', 'Cobrar, abrir y cerrar caja, gastos'], mesero: ['🍽️', 'Mesero', 'Tomar órdenes y cobrar en mesa'], cocina: ['👨‍🍳', 'Cocina', 'Preparar las comandas'], cliente: ['🛍️', 'Cliente', 'Pedir para ti a cualquier negocio'] };
+const ROL_K = ['caja', 'mesero', 'cocina'];
+function rolesMios() {
+  try {
+    if (!S.user || rolActual() !== 'negocio' || !S.negocio || esDueno() || esDisp() || S.negocio.dueno !== false) return [];
+    const asig = (S.negocio.rolesDia || {})[S.user.id];
+    const puede = { caja: puedo('caja'), mesero: puedo('mesero') || puedo('caja'), cocina: cocDisponible() };
+    let l = asig ? ROL_K.filter(k => (asig[k] || []).length && puede[k]) : [];
+    if (!l.length) l = puedo('caja') ? ['caja'] : puedo('mesero') ? ['mesero'] : cocDisponible() ? ['cocina'] : [];
+    return l;
+  } catch (e) { return []; }
+}
+function rolHoyToca() { const a = ((S.negocio && S.negocio.rolesDia) || {})[S.user.id] || {}, d = dZ().getDay(); return ROL_K.filter(k => (a[k] || []).includes(d)); }
+const rolHoyK = () => 'rolHoy_' + (S.user && S.user.id) + '_' + (S.negocio && S.negocio.id);
+/** Vista con la que abre la app según el rol elegido hoy ('' = preguntar o seguir como siempre). */
+function rolInicio() {
+  const l = rolesMios(); if (l.length < 2) return '';
+  const r = ls(rolHoyK()); if (!r || r.dia !== pdvHoy() || !l.includes(r.rol)) return 'rolDia';
+  if (r.rol === 'cocina') { ls('estacion', 'cocina'); return 'cocina'; }
+  return r.rol === 'mesero' ? 'vender' : 'caja';
+}
+function vRolDia() {
+  const l = rolesMios(), toca = rolHoyToca(), nom = String(S.user.nombre || '').split(' ')[0], nav = temporadaActiva() === 'navidad';
+  const fecha = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+  const op = k => { const [e, t, d] = ROL_D[k], tq = toca.includes(k); return `<button class="rolOp ${tq ? 'toca' : ''}" onclick="act(this,()=>rolElegir('${k}'))">${tq ? '<span class="tq">Hoy te toca</span>' : ''}<span class="e">${e}</span><span class="grow"><b>${t}</b><small>${d}</small></span><span style="font-size:22px">›</span></button>`; };
+  html(`<div class="rolCab">${nav ? tLuces() : '<div style="height:8px"></div>'}<div class="av">${esc(iniciales(S.user.nombre).slice(0, 1))}</div><h1>Hola 👋🏽 ${esc(nom)}</h1><div class="p">¿cuál será tu rol hoy?</div><small>${esc(S.negocio.nombre)} · ${fecha}</small></div>
+    ${l.map(op).join('')}${op('cliente')}
+    <div class="muted small" style="text-align:center;margin:4px 0 20px">Solo ves los roles que te dio el dueño. Puedes cambiar después en ☰ Más.</div>`);
+}
+function rolElegir(k) {
+  if (k === 'cliente') { modoCliente(true); ir('inicio'); return; }
+  ls(rolHoyK(), { dia: pdvHoy(), rol: k });
+  if (k === 'cocina') { ls('estacion', 'cocina'); ir('cocina'); return; }
+  ls('estacion', null);
+  if (k === 'mesero') { PDV.tab = 'mesas'; return ir('caja', 'simple'); }
+  PDV.tab = 'vender'; return ir('caja');
+}
+const rolPuedeCambiar = () => rolesMios().length > 1;
+function rolCambiar() { ls(rolHoyK(), null); ls('estacion', null); ir('rolDia'); }
+/* --- ficha (dueño): qué días le toca cada rol --- */
+function fichaRolTxt(uid) {
+  const a = ((S.negocio && S.negocio.rolesDia) || {})[uid]; if (!a) return 'Según su puesto';
+  const DL = ['D', 'L', 'M', 'Mi', 'J', 'V', 'S'];
+  return ROL_K.filter(k => (a[k] || []).length).map(k => ROL_D[k][1] + ' ' + (a[k].length === 7 ? 'diario' : ORDEN_SEM.filter(d => a[k].includes(d)).map(d => DL[d]).join(' '))).join(' · ') || 'Según su puesto';
+}
+function fichaRolDia() {
+  const uid = S._ficha && S._ficha.uid; if (!uid) return;
+  S._rd = S._rd && S._rd.uid === uid ? S._rd : { uid, r: JSON.parse(JSON.stringify(((S.negocio.rolesDia || {})[uid]) || {})) };
+  const R = S._rd.r, DL = ['D', 'L', 'M', 'Mi', 'J', 'V', 'S'];
+  modal(`<div class="row between"><h2 style="margin:0">📅 Rol por día</h2><button class="redondo" onclick="S._rd=null;fichaPintar()" aria-label="Cerrar">✕</button></div>
+    <div class="muted small" style="margin:4px 0 10px">Marca qué días le toca cada rol. Al abrir la app le preguntamos <b>¿cuál será tu rol hoy?</b> y le sugerimos el del día; puede elegir otro de los suyos. Solo verá los roles para los que tiene permiso (Puesto y permisos).</div>
+    ${ROL_K.map(k => `<b>${ROL_D[k][0]} ${ROL_D[k][1]}</b><div class="rolDias">${ORDEN_SEM.map(d => `<button class="${(R[k] || []).includes(d) ? 'on' : ''}" onclick="fichaRolDiaSet('${k}',${d})">${DL[d]}</button>`).join('')}<button style="width:auto;padding:0 10px" onclick="fichaRolDiaSet('${k}',-1)">${(R[k] || []).length === 7 ? 'Ninguno' : 'Todos'}</button></div>`).join('')}
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,fichaRolDiaGuardar)">Guardar</button></div>`);
+}
+function fichaRolDiaSet(k, d) {
+  const R = S._rd.r, l = R[k] || [];
+  R[k] = d < 0 ? (l.length === 7 ? [] : [0, 1, 2, 3, 4, 5, 6]) : l.includes(d) ? l.filter(x => x !== d) : l.concat([d]);
+  fichaRolDia();
+}
+async function fichaRolDiaGuardar() {
+  const R = S._rd.r, r = await api('rolDiaGuardar', { negocioId: S.negocio.id, usuarioId: S._rd.uid, roles: { caja: R.caja || [], mesero: R.mesero || [], cocina: R.cocina || [] } });
+  S.negocio.rolesDia = r.rolesDia; ls('negocio', S.negocio); S._rd = null; toast('Roles guardados ✓'); fichaPintar();
+}
+
 function inicioRol() {
   // 2.83: la cuenta de equipo abre directo en lo suyo
   if (esDisp()) { const t = S.user.equipoTipo; if (t === 'cocina' || t === 'barra') { ls('estacion', t === 'barra' ? 'barra' : 'cocina'); return 'cocina'; } return 'caja'; }
   // el equipo que se quedó en modo cocina (la tableta de la cocina) abre directo ahí, aunque la cuenta también pueda cobrar
+  { const r = rolInicio(); if (r) return r; } // 3.7.26: rol del día
   if (ls('estacion') === 'cocina' && cocDisponible()) return 'cocina';
   return (navRol()[0] || ['inicio'])[0];
 }
@@ -4656,7 +4770,7 @@ function vistaFacil() {
 }
 const vistaPuedeElegir = () => !!S.negocio && vistaModoNeg() !== 'completa' && (esDueno() || vistaModoNeg() === 'ambas');
 function vistaPoner_(v) { ls('vistaMia_' + S.user.id, v); toast(v === 'facil' ? 'Vista fácil ✓' : 'Vista completa ✓'); }
-function vistaCambiar(v) { vistaPoner_(v); if (S.vista === 'perfil') vPerfil(); else if (S.vista === 'caja') pintarCaja(); else if (S.vista === 'cocina') pintarCocina(); }
+function vistaCambiar(v) { vistaPoner_(v); if (S.vista === 'perfil') vPerfil(); else if (S.vista === 'caja') pintarCaja(); else if (S.vista === 'cocina') pintarCocina(); else if (S.vista === 'tablero') pintarTablero(); }
 async function vistaGuardarNeg(m) {
   const r = await api('negVistaGuardar', { negocioId: S.negocio.id, modo: m });
   S.negocio.vistaModo = r.vistaModo; ls('negocio', S.negocio);
@@ -4680,7 +4794,8 @@ function pintarCajaFacil(tabs, vst) {
   const t = PDV.tab, enCu = t === 'mesas' || (t === 'ventas' && PDV.fCu === 'ce'), simple = S.params === 'simple';
   const nCu = PDV.cuentas.length + (PDV.porEntregar || []).length;
   const nom = String(S.user.nombre || '').split(' ')[0];
-  const tit = PDV.cuentaId ? 'Cuenta' : { vender: '¿Qué vamos a vender?', mesas: 'Cuentas', ventas: 'Cuentas', mas: 'Más opciones', gastos: 'Gastos', caja: 'Caja y corte', facturas: 'Facturas', monedero: 'Lealtad' }[t] || '';
+  const mes = simple || !pdvPuede('dc'); // 3.7.26: mesero (o quien eligió el rol de mesero hoy)
+  const tit = PDV.cuentaId ? 'Cuenta' : { vender: '¿Qué vamos a vender?', mesas: mes ? 'Mis mesas' : 'Cuentas', ventas: mes ? 'Mis tickets' : 'Cuentas', mas: 'Más opciones', gastos: 'Gastos', caja: 'Caja y corte', facturas: 'Facturas', monedero: 'Lealtad' }[t] || '';
   const ch = funOn('personal', 'asistencia');
   const tile = (e, txt, fn, cls) => `<button class="fTile ${cls || ''}" onclick="${fn}"><span>${e}</span>${txt}</button>`;
   const tiles = [].concat(
@@ -4692,6 +4807,9 @@ function pintarCajaFacil(tabs, vst) {
     (PDV.metas || []).some(m => m.activa !== false) && (metasVisibles() || pdvPuede('dg')) ? [tile('🎯', 'Mis metas', 'act(this,metaMiAvance)')] : [],
     cocDisponible() ? [tile('🍳', 'Cocina', "ir('cocina')")] : [],
     esDisp() ? [] : [tile('🛍️', 'Pedir', "modoCliente(true);ir('inicio')")],
+    simple || !pdvPuede('dc') ? [tile('🧾', 'Mis tickets', "PDV.tab='ventas';PDV.fCu='ce';PDV.cuentaId='';pintarCaja()")] : [],
+    (pdvPorEntregar().find(x => x.uid === S.user.id) || {}).cobrado > 0 ? [tile('💵', 'Entregar efectivo', 'pdvEntregasVer()')] : [],
+    rolPuedeCambiar() ? [tile('🔄', 'Cambiar de rol', 'rolCambiar()')] : [],
     [tile('🔑', 'Mi código', 'pdvFormPin()'), tile('⚙️', 'Ajustes', 'pdvAjustes()')],
     simple && pdvPuede('dcg') ? [tile('🧾', 'Caja completa', "PDV.tab='';ir('caja')")] : [],
     vistaPuedeElegir() ? [tile('🔀', 'Vista completa', "vistaCambiar('completa')")] : [],
@@ -4708,7 +4826,7 @@ function pintarCajaFacil(tabs, vst) {
       <button class="fTurno" ${pdvMulti() && (PDV.cajasAbiertas || []).length ? 'onclick="pdvVerOtraCaja()"' : ''}>${c ? '● ' + esc(pdvCajaNom(c)) : '○ Caja cerrada'}</button></div></div>
     ${!navigator.onLine ? '<div class="aviso warn" style="margin:0 0 10px">📴 Sin internet: todo se guarda en este equipo y se sube solo al volver la señal.</div>' : ''}
     ${adelCajaAviso()}${volver}${cuerpo}
-    <nav class="fNav" aria-label="Caja">${tiene('mesas') || tiene('ventas') ? nav('', '🧾', 'Cuentas', enCu && !PDV.cuentaId, "PDV.tab='mesas';PDV.fCu='ab';PDV.cuentaId='';pintarCaja()", nCu) : '<span></span>'}${tiene('vender') ? nav('fVen', '🛒', 'VENDER', t === 'vender' && !PDV.cuentaId, "PDV.tab='vender';PDV.cuentaId='';pintarCaja()") : '<span></span>'}${nav('', '☰', 'Más', !['vender', 'mesas', 'ventas'].includes(t) && !PDV.cuentaId, "PDV.tab='mas';PDV.cuentaId='';pintarCaja()")}</nav>
+    <nav class="fNav" aria-label="Caja">${tiene('mesas') || tiene('ventas') ? nav('', mes ? '🍽️' : '🧾', mes ? 'Mesas' : 'Cuentas', enCu && !PDV.cuentaId, "PDV.tab='mesas';PDV.fCu='ab';PDV.cuentaId='';pintarCaja()", nCu) : '<span></span>'}${tiene('vender') ? nav('fVen', '🛒', 'VENDER', t === 'vender' && !PDV.cuentaId, "PDV.tab='vender';PDV.cuentaId='';pintarCaja()") : '<span></span>'}${nav('', '☰', 'Más', !['vender', 'mesas', 'ventas'].includes(t) && !PDV.cuentaId, "PDV.tab='mas';PDV.cuentaId='';pintarCaja()")}</nav>
   </div>`);
   const cab = $('.fCab'); if (cab) [...$('#vista').children].filter(e => e.classList.contains('checar')).reverse().forEach(e => cab.after(e)); // el reloj checador va debajo del saludo
   adelCajaCargar();
@@ -11142,6 +11260,7 @@ function fichaPintar() {
       ${kv('Descansa', p.alta ? (t.descanso.length ? t.descanso.map(k => DIAS[k].toLowerCase()).join(', ') : 'no descansa') : '—', `fichaTurno()`)}
       ${du ? kv('Sueldo', p.sueldo != null && p.alta ? money(p.sueldo) + ' ' + perTxt(p) : '—', `fichaSueldo()`) : ''}
       ${kv('Puesto y permisos', p.puesto ? esc(PUESTOS[p.puesto] ? PUESTOS[p.puesto].nombre : p.puesto) : 'Personalizado', du ? `fichaPuesto()` : '')}
+      ${du ? kv('📅 Rol por día', esc(fichaRolTxt(p.usuarioId)), 'fichaRolDia()') : ''}
       ${(d.areas || []).length ? kv('Área (operación)', esc(p.area || 'Sin área'), `fichaArea()`) : ''}
       ${p.alta && funOn('personal', 'vacaciones') ? kv('🏖️ Vacaciones', (v => `<span style="color:${v < 0 ? 'var(--err)' : 'var(--ok)'}">${v} día${Math.abs(v) === 1 ? '' : 's'}</span>`)((p.vacaciones || 0) - (p.vacUsadas || 0)), du ? `vacAjusteForm('${p.usuarioId}')` : '') : ''}
       ${p.alta && funOn('personal', 'vacaciones') ? kv('Fecha de ingreso', p.ingreso ? new Date(p.ingreso + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : '<span style="color:var(--warn)">Sin capturar</span>', du ? `vacAjusteForm('${p.usuarioId}')` : '') : ''}
@@ -14353,6 +14472,7 @@ function cocPerfilFacil() {
   modal(`<div class="row between"><h2 style="margin:0">🙋 Perfil</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="btns">${esDisp() ? '' : `<button class="btn pill full" onclick="cerrarModal();ir('perfil')">👤 Mis datos y asistencia</button>`}
       <button class="btn pill full" onclick="cerrarModal();cocPantallaCompleta()">⛶ Pantalla completa</button>
+      ${rolPuedeCambiar() ? `<button class="btn pill full" onclick="cerrarModal();rolCambiar()">🔄 Cambiar de rol</button>` : ''}
       ${vistaPuedeElegir() ? `<button class="btn pill full" onclick="cerrarModal();vistaCambiar('completa')">🔀 Cambiar a vista completa</button>` : ''}
       <button class="btn err pill full" onclick="cerrarModal();cocSalir()">🚪 Salir de la cocina</button></div>`);
 }
@@ -15258,8 +15378,152 @@ async function vTablero() {
     api('pdvReporteApp', { negocioIds: ids, desde: desde - 6e4, hasta: Date.now() + 6e4 }).then(r => { d.appCortes = r; if (S._tab === d && S.vista === 'tablero') pintarTablero(); }).catch(e => console.warn(e));
   }
 }
+/* ============ 3.7.26 · INICIO DEL DUEÑO EN VISTA FÁCIL ============
+ * Lo cobrado y lo que falta por cobrar (una línea por negocio), gastos y personal, lo que espera su decisión y
+ * "¿Cómo va?": ventas por día contra lo normal de ese día y ventas por hora, por semana o por trimestre. */
+function pintarInicioFacil() {
+  const d = S._tab; if (!d) return;
+  const l = d.negocios, sel = l.find(n => n.id === S._tabSel) || (l.length === 1 ? l[0] : null), vis = sel ? [sel] : l, varios = l.length > 1;
+  const porCob = n => pdvR(((n.cajaD || {}).abiertasMonto || 0) + (n.app.activosMonto || 0));
+  const sum = f => pdvR(vis.reduce((s, n) => s + (f(n) || 0), 0));
+  const cob = sum(n => n.ventas), pc = sum(porCob);
+  const nom = String((S.user || {}).nombre || '').split(' ')[0], nav = temporadaActiva() === 'navidad';
+  const negL = n => `<div class="iFNeg"><b>${n.logo ? `<img src="${esc(n.logo)}" alt="" style="width:24px;height:24px;border-radius:7px;object-fit:cover;vertical-align:-6px;margin-right:6px">` : '🏪 '}${esc(n.nombre)}</b><div class="iFDos">
+      <button class="c" onclick="act(this,()=>tabVer('ventas','${n.id}'))"><small>✓ Cobrado</small><b>${money(n.ventas)}</b><span>${n.completadas} cuenta${n.completadas === 1 ? '' : 's'}</span></button>
+      <button class="p" onclick="act(this,()=>tabVer('abiertas','${n.id}'))"><small>⏳ Por cobrar</small><b>${money(porCob(n))}</b><span>${[(n.cajaD || {}).abiertas ? n.cajaD.abiertas + ' cuenta' + (n.cajaD.abiertas > 1 ? 's' : '') : '', n.app.activos ? n.app.activos + ' de la app' : ''].filter(Boolean).join(' · ') || 'nada pendiente'}</span></button></div></div>`;
+  const gas = sum(n => (n.cajaD || {}).gastosHoy), gasN = vis.reduce((s, n) => s + (((n.cajaD || {}).gastosL) || []).length, 0);
+  const pres = vis.reduce((s, n) => s + n.personal.presentes, 0), tot = vis.reduce((s, n) => s + n.personal.total, 0);
+  const ahora = inicioAhora(vis, varios && !sel); S._pendH = inicioPendientes(vis, varios);
+  html(`<div class="iFCab">${nav ? tLuces() : '<div style="height:10px"></div>'}<div class="fila">${nav ? tNochebuena(30) : ''}<h2>${nav ? '¡Felices fiestas, ' + esc(nom) + '!' : 'Hola 👋🏽 ' + esc(nom)}</h2><button class="rf" onclick="act(this,vTablero)" aria-label="Actualizar">↻</button></div></div>
+    ${varios ? `<div class="tabChips"><button class="${sel ? '' : 'on'}" onclick="S._tabSel='';pintarTablero()">Todos</button>${l.map(n => `<button class="${sel && sel.id === n.id ? 'on' : ''}" onclick="S._tabSel='${n.id}';pintarTablero()">${esc(n.nombre)}</button>`).join('')}</div>` : ''}
+    <div class="iFTot"><b>${money(cob)} <small>cobrado ${tabDiaDe(tabDia(vis))}</small></b><div>${pc ? '+ ' + money(pc) + ' por cobrar' : 'Nada por cobrar ahora'}</div></div>
+    ${vis.map(negL).join('')}
+    <div class="iFTiles"><button onclick="act(this,()=>tabVer('gastos'))"><span>💸</span><div><small>Gastos</small><b>${money(gas)}</b><small>${gasN} registro${gasN === 1 ? '' : 's'}</small></div></button>
+      <button onclick="act(this,()=>tabVer('personal'))"><span>👥</span><div><small>Personal</small><b>${pres} de ${tot}</b><small>trabajando</small></div></button></div>
+    ${/Todo en orden/.test(ahora) && S._pendN ? '' : ahora}
+    ${provDeudaHTML(vis)}${inicioPasos(vis)}${S._pendH}
+    <div class="iFSec">¿Cómo va?</div><div id="iniGraf"><div class="muted small">Cargando…</div></div>
+    ${vistaPuedeElegir() ? `<button class="iFVista" onclick="vistaCambiar('completa')">🔀 Ver el Inicio completo</button>` : '<div style="height:90px"></div>'}
+    ${abrirFabHTML(l)}`);
+  grPintar();
+}
+/* ---------- datos de las gráficas: por día y por hora (caja de Firestore + app del servidor), guardados en este teléfono ---------- */
+const grSum = (f, n) => fechaLocal(new Date(new Date(f + 'T12:00').getTime() + n * 864e5));
+const grDow = f => new Date(f + 'T12:00').getDay();
+function grRango() {
+  const G = S._gr = S._gr || { modo: 'sem', off: 0 }, hoy = pdvHoy();
+  if (G.modo === 'sem') {
+    const lun = grSum(hoy, -((grDow(hoy) + 6) % 7) + G.off * 7), fin = grSum(lun, 6);
+    return { ini: lun, fin, antIni: grSum(lun, -91), antFin: grSum(lun, -1) };
+  }
+  const t = new Date(hoy + 'T12:00'), q0 = t.getFullYear() * 4 + Math.floor(t.getMonth() / 3) + G.off;
+  const qd = q => { const y = Math.floor(q / 4), m = (q % 4) * 3; return [fechaLocal(new Date(y, m, 1, 12)), fechaLocal(new Date(y, m + 3, 0, 12))]; };
+  const [ini, fin] = qd(q0), [antIni, antFin] = qd(q0 - 1);
+  return { ini, fin, antIni, antFin, q: q0 };
+}
+async function grDatosNeg(n, desde, hasta) {
+  const hoy = pdvHoy(), dias = []; for (let f = desde; f <= hasta && f <= hoy; f = grSum(f, 1)) dias.push(f);
+  const kC = 'grC_' + n.id, kA = 'grA_' + n.id, C = ls(kC) || {}, A = ls(kA) || {};
+  // caja: una consulta por día que falte (los días pasados se guardan; hoy siempre se vuelve a leer)
+  if (n.caja && PDV.db) {
+    const falta = dias.filter(f => f === hoy || !C[f]);
+    const ref = PDV.db.collection('negocios').doc(n.id).collection('ventas');
+    for (let i = 0; i < falta.length; i += 8) {
+      await Promise.all(falta.slice(i, i + 8).map(async f => {
+        try {
+          const q = await ref.where('dia', '==', f).get(), o = { t: 0, h: {} };
+          q.docs.forEach(x => { const v = x.data(); if (v.estado !== 'pagada') return; const m = pdvR((Number(v.total) || 0) - (Number(v.devTotal) || 0)), h = dZ(v.cerrada || v.ts).getHours(); o.t = pdvR(o.t + m); o.h[h] = pdvR((o.h[h] || 0) + m); });
+          C[f] = o;
+        } catch (e) { console.warn(e); }
+      }));
+      if (S._grCarga) S._grCarga(Math.min(1, (i + 8) / falta.length));
+    }
+    const viejo = grSum(hoy, -200); Object.keys(C).forEach(f => { if (f < viejo) delete C[f]; });
+    try { ls(kC, C); } catch (e) { }
+  }
+  // app: lo que falte desde el primer día sin datos (el servidor ya no suma lo cobrado en caja)
+  const faltaA = dias.filter(f => f === hoy || !A[f]);
+  if (faltaA.length && navigator.onLine) {
+    try {
+      const r = (await api('pdvReporteApp', { negocioIds: [n.id], desde: msZ(faltaA[0], '00:00'), hasta: Date.now() + 6e4, resumen: true }))[n.id] || {};
+      faltaA.forEach(f => { A[f] = { t: pdvR((r.porDia || {})[f] || 0), h: ((r.porDiaHora || {})[f]) || {} }; });
+      const viejo = grSum(hoy, -200); Object.keys(A).forEach(f => { if (f < viejo) delete A[f]; });
+      try { ls(kA, A); } catch (e) { }
+    } catch (e) { console.warn(e); }
+  }
+  const out = {}; dias.forEach(f => { const c = C[f] || { t: 0, h: {} }, a = A[f] || { t: 0, h: {} }, h = {}; [c.h, a.h].forEach(x => Object.keys(x || {}).forEach(k => { h[k] = pdvR((h[k] || 0) + Number(x[k])); })); out[f] = { t: pdvR(c.t + a.t), h }; });
+  return out;
+}
+async function grPintar() {
+  const el = $('#iniGraf'); if (!el || !S._tab) return;
+  const G = S._gr = S._gr || { modo: 'sem', off: 0 }, R = grRango(), l = S._tab.negocios, sel = l.find(n => n.id === S._tabSel), vis = sel ? [sel] : l;
+  const clave = [G.modo, G.off, vis.map(n => n.id).join(',')].join('|'); S._grClave = clave;
+  const cab = grCab(R);
+  el.innerHTML = cab + `<div class="iGCard"><div class="muted small" id="grProg">Juntando tus ventas… la primera vez tarda un poco.</div></div>`;
+  S._grCarga = p => { const e = $('#grProg'); if (e) e.textContent = 'Juntando tus ventas… ' + Math.round(p * 100) + '%'; };
+  let D = {};
+  try { const ps = await Promise.all(vis.map(n => grDatosNeg(n, R.antIni, R.fin))); ps.forEach(o => Object.keys(o).forEach(f => { const x = D[f] = D[f] || { t: 0, h: {} }; x.t = pdvR(x.t + o[f].t); Object.keys(o[f].h).forEach(k => { x.h[k] = pdvR((x.h[k] || 0) + o[f].h[k]); }); })); }
+  catch (e) { console.warn(e); }
+  if (S._grClave !== clave || !$('#iniGraf')) return;
+  $('#iniGraf').innerHTML = cab + grDiaSVG(R, D) + grHoraSVG(R, D);
+}
+function grCab(R) {
+  const G = S._gr, hoy = pdvHoy(), MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const fd = f => { const d = new Date(f + 'T12:00'); return d.getDate() + ' ' + MES[d.getMonth()]; };
+  const tit = G.modo === 'sem' ? fd(R.ini) + ' – ' + fd(R.fin) : (m => m.charAt(0).toUpperCase() + m.slice(1))(MES[new Date(R.ini + 'T12:00').getMonth()]) + ' – ' + MES[new Date(R.fin + 'T12:00').getMonth()] + ' ' + R.fin.slice(0, 4);
+  const sub = G.modo === 'sem' ? (G.off === 0 ? 'esta semana' : G.off === -1 ? 'la semana pasada' : 'hace ' + -G.off + ' semanas') : (G.off === 0 ? 'este trimestre' : G.off === -1 ? 'el trimestre pasado' : 'hace ' + -G.off + ' trimestres');
+  return `<div class="iGSel"><button class="${G.modo === 'sem' ? 'on' : ''}" onclick="S._gr={modo:'sem',off:0};grPintar()">Semanas</button><button class="${G.modo === 'tri' ? 'on' : ''}" onclick="S._gr={modo:'tri',off:0};grPintar()">Trimestres</button></div>
+    <div class="iGNav"><button onclick="S._gr.off--;grPintar()" aria-label="Anterior">◀</button><div><b>${tit}</b><small>${sub}${R.ini <= hoy && hoy <= R.fin ? ' · va en curso' : ''}</small></div><button onclick="S._gr.off++;grPintar()" ${G.off >= 0 ? 'disabled' : ''} aria-label="Siguiente">▶</button></div>`;
+}
+const grK = v => v >= 1000 ? (Math.round(v / 100) / 10) + 'k' : String(Math.round(v));
+function grDiaSVG(R, D) {
+  const G = S._gr, hoy = pdvHoy(), DL = ['D', 'L', 'M', 'Mi', 'J', 'V', 'S'];
+  const prom = (ini, fin, dow) => { const v = []; for (let f = ini; f <= fin && f <= hoy; f = grSum(f, 1)) if (grDow(f) === dow && f !== hoy && D[f] && D[f].t > 0) v.push(D[f].t); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  let cols;
+  if (G.modo === 'sem') cols = [0, 1, 2, 3, 4, 5, 6].map(i => { const f = grSum(R.ini, i); return { et: DL[grDow(f)], sub: String(Number(f.slice(8))), v: f > hoy ? null : (D[f] ? D[f].t : 0), ref: prom(R.antIni, R.antFin, grDow(f)), hoy: f === hoy }; });
+  else cols = [1, 2, 3, 4, 5, 6, 0].map(dw => ({ et: DL[dw], sub: '', v: prom(R.ini, R.fin, dw), ref: prom(R.antIni, R.antFin, dw), hoy: false }));
+  const max = Math.max(1, ...cols.map(c => Math.max(c.v || 0, c.ref || 0))) * 1.1, W = 340, H = 150, top = 8, base = 120, bw = 30, paso = (W - 20) / 7;
+  const y = v => base - (v / max) * (base - top);
+  let g = '';
+  [0.25, 0.5, 0.75, 1].forEach(k => { const v = max / 1.1 * k, yy = y(v); g += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#E8E1D3" stroke-width="1"/><text x="${W}" y="${yy - 2}" text-anchor="end" font-size="9" fill="#8A8577">${grK(v)}</text>`; });
+  cols.forEach((c, i) => {
+    const x = 10 + paso * i + (paso - bw) / 2;
+    if (c.v != null && c.v > 0) { const col = c.ref != null && c.v < c.ref ? '#E0A21B' : '#2F7D46'; g += `<rect x="${x}" y="${y(c.v)}" width="${bw}" height="${base - y(c.v)}" rx="5" fill="${c.hoy ? 'url(#grRay)' : col}"/>`; }
+    else if (c.v == null) g += `<rect x="${x}" y="${base - 4}" width="${bw}" height="4" rx="2" fill="#ECE5D6"/>`;
+    if (c.ref != null) g += `<line x1="${x - 4}" x2="${x + bw + 4}" y1="${y(c.ref)}" y2="${y(c.ref)}" stroke="#1F2A1C" stroke-width="3" stroke-linecap="round"/>`;
+    g += `<text x="${x + bw / 2}" y="${base + 15}" text-anchor="middle" font-size="12" font-weight="900" fill="${c.hoy ? '#C8202F' : '#1F2A1C'}">${c.et}</text>${c.sub ? `<text x="${x + bw / 2}" y="${base + 28}" text-anchor="middle" font-size="10" font-weight="700" fill="#5E594E">${c.sub}</text>` : ''}`;
+  });
+  const defs = `<defs><pattern id="grRay" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#2F7D46"/><rect width="4" height="8" fill="#7FB98A"/></pattern></defs>`;
+  const sub = G.modo === 'sem' ? 'La barra es lo vendido; la rayita, lo normal para ese día (promedio de los 3 meses anteriores)' : 'Promedio de cada día en el trimestre; la rayita, el trimestre anterior';
+  return `<div class="iGCard"><h4>💵 Ventas por día</h4><div class="sub">${sub}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ventas por día">${defs}${g}</svg>
+    <div class="iGLey"><span><i style="background:#2F7D46"></i>arriba de lo normal</span><span><i style="background:#E0A21B"></i>abajo</span>${G.modo === 'sem' ? '<span><i style="background:repeating-linear-gradient(45deg,#2F7D46 0 3px,#7FB98A 3px 6px)"></i>hoy, va en curso</span>' : ''}<span><i style="background:#1F2A1C;height:3px;vertical-align:3px"></i>${G.modo === 'sem' ? 'promedio de los 3 meses anteriores' : 'trimestre anterior'}</span></div></div>`;
+}
+function grHoraSVG(R, D) {
+  const hoy = pdvHoy();
+  const prom = (ini, fin) => { const s = {}; let n = 0; for (let f = ini; f <= fin && f <= hoy; f = grSum(f, 1)) { const x = D[f]; if (!x || !(x.t > 0)) continue; n++; Object.keys(x.h).forEach(k => { s[k] = (s[k] || 0) + x.h[k]; }); } Object.keys(s).forEach(k => { s[k] = s[k] / n; }); return { s, n }; };
+  const A = prom(R.ini, R.fin), B = prom(R.antIni, R.antFin);
+  const hs = Object.keys(A.s).concat(Object.keys(B.s)).map(Number).filter(h => h >= 0 && h <= 23);
+  if (!hs.length) return `<div class="iGCard"><h4>🕒 Ventas por hora</h4><div class="muted small" style="margin-top:6px">Aún no hay ventas en estas fechas.</div></div>`;
+  const h0 = Math.min(...hs), h1 = Math.max(...hs), L = []; for (let h = h0; h <= h1; h++) L.push(h);
+  const max = Math.max(1, ...L.map(h => Math.max(A.s[h] || 0, B.s[h] || 0))) * 1.1, W = 340, H = 140, top = 8, base = 116, paso = (W - 10) / L.length, bw = Math.max(6, paso * 0.66);
+  const y = v => base - (v / max) * (base - top);
+  const fuerte = L.reduce((m, h) => (A.s[h] || 0) > (A.s[m] || 0) ? h : m, L[0]);
+  let g = '', pts = [];
+  L.forEach((h, i) => {
+    const x = 5 + paso * i + (paso - bw) / 2, v = A.s[h] || 0;
+    if (v > 0) g += `<rect x="${x}" y="${y(v)}" width="${bw}" height="${base - y(v)}" rx="3" fill="${h === fuerte ? '#C8202F' : '#2F7D46'}"/>`;
+    pts.push(`${x + bw / 2},${y(B.s[h] || 0)}`);
+    if (L.length <= 12 || h % 2 === 0) g += `<text x="${x + bw / 2}" y="${base + 14}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1F2A1C">${h % 12 || 12}${h < 12 ? 'a' : 'p'}</text>`;
+  });
+  if (B.n) g += `<polyline points="${pts.join(' ')}" fill="none" stroke="#1F2A1C" stroke-width="2" stroke-dasharray="4 4"/>`;
+  const G = S._gr;
+  return `<div class="iGCard"><h4>🕒 Ventas por hora</h4><div class="sub">Promedio por día ${G.modo === 'sem' ? 'de esta semana' : 'del trimestre'}${A.n ? ' · la más fuerte: ' + (fuerte % 12 || 12) + (fuerte < 12 ? ' a.m.' : ' p.m.') : ''}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ventas por hora">${g}</svg>
+    <div class="iGLey"><span><i style="background:#C8202F"></i>hora más fuerte</span>${B.n ? `<span><i style="background:repeating-linear-gradient(90deg,#1F2A1C 0 4px,transparent 4px 7px);height:3px;vertical-align:3px"></i>${G.modo === 'sem' ? 'promedio de los 3 meses anteriores' : 'trimestre anterior'}</span>` : ''}</div></div>`;
+}
+
 function pintarTablero() {
   const d = S._tab; if (!d) return;
+  if (vistaFacil()) return pintarInicioFacil(); // 3.7.26
   const l = d.negocios, sel = l.find(n => n.id === S._tabSel) || (l.length === 1 ? l[0] : null);
   const vis = sel ? [sel] : l;
   const sum = k => vis.reduce((s, n) => s + n[k], 0), per = k => vis.reduce((s, n) => s + n.personal[k], 0);
