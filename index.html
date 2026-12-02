@@ -376,6 +376,7 @@ html.enCocina,body.enCocina{background:var(--cocBg,#1E2418);padding-bottom:0;tra
 .cocBar .reloj{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
 .cocBar button small{display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px}
 .cocBar button{background:#2F3A26;color:#F6F1E8;border:0;border-radius:12px;padding:9px 12px;font-weight:800;font-size:14px;cursor:pointer}
+@media (max-width:640px){.cocBar{flex-wrap:wrap;gap:6px}.cocBar h1{flex:1 1 calc(100% - 140px)}.cocBar button{flex:1 1 56px;min-width:0;padding:8px 4px;font-size:13px}} /* 3.7.25: en el celular los botones van en otra fila y Salir siempre se ve */
 .cocCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}
 .cocCol h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;margin:6px 4px 8px;opacity:.85}
 .cocCol h2 span{background:#F6F1E8;color:#1E2418;border-radius:999px;padding:1px 9px;margin-left:6px}
@@ -417,11 +418,68 @@ html.enCocina,body.enCocina{background:var(--cocBg,#1E2418);padding-bottom:0;tra
 #toast.arriba{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 body.enCocina #toast{background:#F6F1E8;color:#1E2418}
 .cListo{background:#2F3A26;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;font-weight:800}
+/* 3.7.25 · Cocina en vista fácil: fondo claro, saludo y botones grandes; las comandas funcionan igual */
+html.cocFacil,html.cocFacil body.enCocina{background:#F6EFE2 !important}
+.coc.cocF{color:var(--tx)}
+.cocF .fkCab{position:sticky;top:0;z-index:40;margin:0 -12px 10px;background:#A3172A;color:#FFF8EC;border-radius:0 0 24px 24px;padding:0 0 12px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.cocF .fkCab .tLuces{margin:0 0 2px;width:100%}
+.cocF .fkFila{display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 14px 0;flex-wrap:wrap}
+.cocF .fkHola{font-size:22px;font-weight:900;font-style:italic;color:#F7D36B;white-space:nowrap}
+.cocF .fkNeg{font-size:13px;font-weight:800;opacity:.9;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cocF .fkReloj{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.cocF .fkBtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;padding:10px 14px 0}
+.cocF .fkBtns button{min-height:62px;border:0;border-radius:18px;background:#FFFDF7;color:#1F2A1C;font:inherit;font-weight:900;font-size:12.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.12)}
+.cocF .fkBtns button span{font-size:24px;line-height:1}
+@media (min-width:900px){.cocF .fkCab{display:flex;align-items:center;flex-wrap:wrap}.cocF .fkCab .tLuces{flex-basis:100%}.cocF .fkFila{flex:1}.cocF .fkBtns{display:flex;padding:0 14px 0 0}.cocF .fkBtns button{min-width:84px}}
+.cocF .cocCol{background:#EFE6D4;border-radius:22px;padding:6px 10px 2px}
+.cocF .cocCol h2{color:#1F2A1C;text-transform:none;letter-spacing:0;font-size:18px;opacity:1}
+.cocF .cocCol h2 span{background:#1F2A1C;color:#fff}
+.cocF .cocVacio{border-color:#CFC3A8;color:#5B5B4E;opacity:1}
+.cocF .cTarj{border-radius:22px;box-shadow:0 4px 14px rgba(60,44,20,.12);background:#FFFDF7}
+.cocF .cTarj .cab{background:#FFFDF7}
+.cocF .cTarj .bListo{background:#F2C14E;color:#1F2A1C}
+.cocF .cTarj .bListo.dim{background:#F2C14E;opacity:1}
+.cocF .cTarj .it .ck{width:34px;height:34px;border-radius:10px}
+.cocF .cListo{background:#FFFDF7;color:#1F2A1C;box-shadow:0 2px 8px rgba(60,44,20,.1)}
 
 /* punto de venta · caja (2.26) */
 body.enCaja main,body[data-rol].enCaja main{max-width:1440px !important;padding:0 16px 24px !important}
 @media(min-width:900px){body.enCaja main,body[data-rol].enCaja main{padding:0 24px 32px !important}}
 body.enCaja{padding-bottom:0}
+/* 3.7.25 · Vista fácil (caja): encabezado con saludo, botones grandes y barra Cuentas · VENDER · Más */
+body.cajaFacil{padding-bottom:0}
+.fCaja{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.fCab{position:relative;background:var(--pri);color:#fff;margin:0 calc(50% - 50vw) 12px;padding:calc(8px + env(safe-area-inset-top)) calc(50vw - 50% + 0px) 16px;border-radius:0 0 26px 26px}
+.fCab .tLuces{margin:0 0 2px;width:100%}
+.fCab .fFila{display:flex;align-items:center;gap:10px;padding:0 16px}
+.fCab .fHola{display:block;font-size:15px;font-weight:800;opacity:.92}
+.fCab h1{margin:0;font-size:24px;line-height:1.15;color:#fff;letter-spacing:-.3px}
+.fCab .fTurno{flex:none;background:rgba(255,255,255,.16);border-radius:14px;padding:7px 11px;font-weight:900;font-size:13px;border:0;color:#fff;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fNav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:61;height:68px;max-width:640px;margin:0 auto;border-radius:24px;background:var(--card);box-shadow:0 10px 26px rgba(60,44,20,.22);display:grid;grid-template-columns:1fr 1.35fr 1fr;align-items:center;gap:6px;padding:0 8px}
+.fNav button{height:54px;border:0;border-radius:18px;background:none;color:var(--tx2);font:inherit;font-weight:900;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;position:relative}
+.fNav button span{font-size:22px;line-height:1}
+.fNav button.on{background:var(--pri-s);color:var(--pri)}
+.fNav .fVen{background:var(--pri);color:#fff;font-size:18px;flex-direction:row;gap:8px;box-shadow:0 6px 14px rgba(59,90,44,.35)}
+.fNav .fVen.on{background:var(--pri2);color:#fff}
+.fNav i{position:absolute;top:2px;right:calc(50% - 30px);min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--err);color:#fff;font-style:normal;font-size:12px;font-weight:900;line-height:20px;text-align:center}
+body.cajaFacil .barra{bottom:calc(88px + env(safe-area-inset-bottom))}
+.fTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fTile{min-height:96px;border:0;border-radius:20px;background:var(--card);box-shadow:var(--sh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:800;font-size:13.5px;color:var(--tx);cursor:pointer;padding:8px 4px;text-align:center;line-height:1.15}
+.fTile span{font-size:30px;line-height:1}
+.fTile.sal{background:#FBE7E3;color:#8F3320}
+.fSub{display:flex;gap:8px;margin:0 0 12px}
+.fSub button{flex:1;height:48px;border:0;border-radius:16px;background:var(--card);box-shadow:var(--sh);font:inherit;font-weight:900;font-size:15px;color:var(--tx2);cursor:pointer}
+.fSub button.on{background:var(--pri);color:#fff}
+.fCaja.ciego .tabKpis,.fCaja.ciego .tabMini{display:none}
+.fCaja .pdvTurnoBar{display:none}
+.fVol{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--pri);font:inherit;font-weight:900;font-size:15px;padding:4px 0 10px;cursor:pointer}
+.vistaOps{display:grid;gap:8px;margin-top:8px}
+.vistaOps button{text-align:left;border:1.5px solid var(--ln);background:var(--card);border-radius:14px;padding:10px 12px;font:inherit;cursor:pointer}
+.vistaOps button.on{border-color:var(--pri);background:var(--pri-s)}
+.vistaOps button small{display:block;color:var(--tx2);font-size:12.5px}
+.vistaSw{display:flex;background:var(--bg);border-radius:999px;padding:3px;gap:3px}
+.vistaSw button{border:0;background:none;border-radius:999px;padding:8px 14px;font:inherit;font-weight:900;color:var(--tx2);cursor:pointer}
+.vistaSw button.on{background:var(--pri);color:#fff}
 .pdvBar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;margin:0 calc(50% - 50vw) 12px;padding:calc(10px + env(safe-area-inset-top)) calc(50vw - 50%) 10px;background:var(--pri);color:#fff}
 .pdvBar h1{margin:0;font-size:18px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pdvBar .pdvTurno{font-size:13px;font-weight:800;opacity:.9;white-space:nowrap}
@@ -479,7 +537,7 @@ body.enCaja{padding-bottom:0}
 .tabChips button{flex:none;border:1.5px solid var(--ln);background:var(--card,#fff);border-radius:999px;padding:9px 16px;font-weight:700;font-size:15px;color:var(--tx);cursor:pointer}
 .tabChips button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .tabKpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
-@media(min-width:760px){.tabKpis{grid-template-columns:repeat(4,1fr)}.tabGrid{grid-template-columns:repeat(2,1fr)!important}}
+@media(min-width:760px){.tabKpis{grid-template-columns:repeat(4,1fr)}.tabGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .tabKpi{background:var(--card,#fff);border-radius:16px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
 .tabKpi.btnK{cursor:pointer;border:0;text-align:left;font:inherit;color:inherit;width:100%;transition:transform .1s}.tabKpi.btnK:active{transform:scale(.97)}
 .tabKpi .verK{font-size:12px;font-weight:800;color:var(--pri);margin-top:6px;display:block;text-transform:none;letter-spacing:0}
@@ -490,7 +548,7 @@ body.enCaja{padding-bottom:0}
 .tdChips{display:flex;gap:6px;margin:8px 0}.tdChips button{border:1px solid var(--line,#ddd);background:none;border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700}.tdChips button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .tabKpi span{font-size:12px;font-weight:800;color:var(--tx2,#666);text-transform:uppercase;letter-spacing:.3px}
 .tabKpi b{display:block;font-size:26px;margin-top:4px;line-height:1.1}.tabKpi small{display:block;color:var(--tx2,#666);font-weight:600;margin-top:2px}
-.tabGrid{display:grid;grid-template-columns:1fr;gap:12px}
+.tabGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px} /* 3.7.25: minmax evita que una línea larga empuje la tarjeta fuera de la pantalla */
 body.conUx{padding-top:44px}body.conUx header{top:44px}
 .iniKs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}@media(min-width:520px){.iniKs{grid-template-columns:repeat(4,1fr)}}
 .iniK{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--ln);background:var(--bg,#f7f4ee);border-radius:14px;padding:9px 10px;font:inherit;text-align:left;cursor:pointer;color:var(--tx);min-width:0}
@@ -1280,7 +1338,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.24';
+const APP_VER = '3.7.25';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2502,7 +2560,7 @@ function pintarNav() {
   const pantallaPropia = S.vista === 'cocina' || S.vista === 'caja';
   $('#top').style.display = esCliente() || S.vista === 'entrar' || pantallaPropia ? 'none' : 'flex';
   document.body.classList.toggle('conTop', !(esCliente() || S.vista === 'entrar' || pantallaPropia));
-  document.body.classList.toggle('enCaja', S.vista === 'caja');
+  document.body.classList.toggle('enCaja', S.vista === 'caja'); if (S.vista !== 'caja') document.body.classList.remove('cajaFacil'); if (S.vista !== 'cocina') document.documentElement.classList.remove('cocFacil');
   document.body.classList.toggle('enCocina', S.vista === 'cocina'); document.documentElement.classList.toggle('enCocina', S.vista === 'cocina');
   document.body.dataset.rol = rol;
   tAplicar(); // 3.7.24
@@ -4583,6 +4641,85 @@ function vistaPoner(st) {
   st.det.forEach(([r, o]) => { const e = de(r); if (e && e.tagName === 'DETAILS') e.open = o; });
   st.sc.forEach(([r, x, y]) => { const e = de(r); if (e) { e.scrollLeft = x; e.scrollTop = y; } });
 }
+/* ============ 3.7.25 · VISTA FÁCIL ============
+ * El dueño elige en su Perfil: completa · fácil · ambas (cada quien elige en su Perfil con Fácil | Completa).
+ * La vista fácil usa las mismas funciones de la caja; solo cambia cómo se acomoda (botones grandes y barra de abajo). */
+const vistaModoNeg = () => (S.negocio && S.negocio.vistaModo) || 'completa';
+function vistaMia() { try { return ls('vistaMia_' + (S.user && S.user.id)); } catch (e) { return null; } }
+function vistaFacil() {
+  if (!S.user || rolActual() !== 'negocio' || !S.negocio) return false;
+  const m = vistaModoNeg();
+  if (m === 'completa') return false;
+  const mia = vistaMia();
+  if (esDueno() || m === 'ambas') return mia ? mia === 'facil' : !esDueno(); // el dueño empieza en la completa; el equipo en la fácil
+  return true; // solo fácil
+}
+const vistaPuedeElegir = () => !!S.negocio && vistaModoNeg() !== 'completa' && (esDueno() || vistaModoNeg() === 'ambas');
+function vistaPoner_(v) { ls('vistaMia_' + S.user.id, v); toast(v === 'facil' ? 'Vista fácil ✓' : 'Vista completa ✓'); }
+function vistaCambiar(v) { vistaPoner_(v); if (S.vista === 'perfil') vPerfil(); else if (S.vista === 'caja') pintarCaja(); else if (S.vista === 'cocina') pintarCocina(); }
+async function vistaGuardarNeg(m) {
+  const r = await api('negVistaGuardar', { negocioId: S.negocio.id, modo: m });
+  S.negocio.vistaModo = r.vistaModo; ls('negocio', S.negocio);
+  (S.negocios || []).forEach(n => { if (n.id === S.negocio.id) n.vistaModo = r.vistaModo; });
+  toast({ completa: 'Todos usan la vista completa', facil: 'Todos usan la vista fácil', ambas: 'Cada quien elige su vista' }[m] + ' ✓'); vPerfil();
+}
+/** Tarjeta del Perfil: el dueño elige la vista del equipo; cada quien, si se puede, Fácil | Completa. */
+function tarjetaVista() {
+  if (!S.user || S.user.rol !== 'negocio' || !S.negocio || S.modoCliente) return '';
+  const m = vistaModoNeg(), fac = vistaFacil();
+  const sw = vistaPuedeElegir() ? `<div class="row between" style="gap:8px;margin-top:${esDueno() ? 12 : 4}px"><span class="small"><b>Mi vista</b><br><span class="muted">${fac ? 'Botones grandes y lo esencial' : 'Todas las opciones'}</span></span><div class="vistaSw"><button class="${fac ? 'on' : ''}" onclick="vistaCambiar('facil')">Fácil</button><button class="${fac ? '' : 'on'}" onclick="vistaCambiar('completa')">Completa</button></div></div>` : '';
+  if (esDueno()) return `<div class="card"><b>👀 Vista del equipo</b><div class="muted small">Cómo ven la caja y la cocina en ${esc(S.negocio.nombre)}. Solo cambia cómo se acomoda; todo funciona igual.</div>
+    <div class="vistaOps">${[['completa', '🧾 Solo completa', 'Todas las opciones, como hasta hoy'], ['facil', '🟢 Solo fácil', 'Botones grandes y lo esencial para todo el equipo'], ['ambas', '🔀 Ambas · cada quien elige', 'Cada persona elige en su Perfil: Fácil o Completa']].map(([k, t, d]) => `<button class="${m === k ? 'on' : ''}" onclick="act(this,()=>vistaGuardarNeg('${k}'))"><b>${t}</b><small>${d}</small></button>`).join('')}</div>${sw}</div>`;
+  if (m === 'completa') return '';
+  return `<div class="card">${m === 'facil' ? '<b>🟢 Vista fácil</b><div class="muted small">Tu negocio usa la vista fácil en la caja y la cocina.</div>' : '<b>👀 Mi vista</b>' + sw.replace('margin-top:4px', 'margin-top:8px')}</div>`;
+}
+/** Caja en vista fácil. Usa las mismas pantallas de la caja; arriba saludo y abajo Cuentas · VENDER · Más. */
+function pintarCajaFacil(tabs, vst) {
+  const c = PDV.caja, keys = tabs.map(x => x[0]), tiene = k => keys.includes(k);
+  if (PDV.tab !== 'mas' && !tiene(PDV.tab)) PDV.tab = tiene('vender') ? 'vender' : tiene('mesas') ? 'mesas' : keys[0];
+  const t = PDV.tab, enCu = t === 'mesas' || (t === 'ventas' && PDV.fCu === 'ce'), simple = S.params === 'simple';
+  const nCu = PDV.cuentas.length + (PDV.porEntregar || []).length;
+  const nom = String(S.user.nombre || '').split(' ')[0];
+  const tit = PDV.cuentaId ? 'Cuenta' : { vender: '¿Qué vamos a vender?', mesas: 'Cuentas', ventas: 'Cuentas', mas: 'Más opciones', gastos: 'Gastos', caja: 'Caja y corte', facturas: 'Facturas', monedero: 'Lealtad' }[t] || '';
+  const ch = funOn('personal', 'asistencia');
+  const tile = (e, txt, fn, cls) => `<button class="fTile ${cls || ''}" onclick="${fn}"><span>${e}</span>${txt}</button>`;
+  const tiles = [].concat(
+    tiene('gastos') ? [tile('💸', 'Registrar gasto', "PDV.tab='gastos';PDV.cuentaId='';pintarCaja()")] : [],
+    tiene('caja') ? [tile('🗄️', 'Caja y corte', "PDV.tab='caja';PDV.cuentaId='';pintarCaja()")] : [],
+    ch ? [tile('🕒', 'Checar', 'act(this,asisMenu)')] : [],
+    tiene('facturas') ? [tile('🧾', 'Facturas' + (S._facPend ? ' (' + S._facPend + ')' : ''), "PDV.tab='facturas';PDV.cuentaId='';pintarCaja()")] : [],
+    tiene('monedero') ? [tile('👛', 'Lealtad', "PDV.tab='monedero';PDV.cuentaId='';pintarCaja()")] : [],
+    (PDV.metas || []).some(m => m.activa !== false) && (metasVisibles() || pdvPuede('dg')) ? [tile('🎯', 'Mis metas', 'act(this,metaMiAvance)')] : [],
+    cocDisponible() ? [tile('🍳', 'Cocina', "ir('cocina')")] : [],
+    esDisp() ? [] : [tile('🛍️', 'Pedir', "modoCliente(true);ir('inicio')")],
+    [tile('🔑', 'Mi código', 'pdvFormPin()'), tile('⚙️', 'Ajustes', 'pdvAjustes()')],
+    simple && pdvPuede('dcg') ? [tile('🧾', 'Caja completa', "PDV.tab='';ir('caja')")] : [],
+    vistaPuedeElegir() ? [tile('🔀', 'Vista completa', "vistaCambiar('completa')")] : [],
+    [tile('🚪', 'Salir', 'pdvSalirDeCaja()', 'sal')]);
+  const volver = ['gastos', 'caja', 'facturas', 'monedero'].includes(t) && !PDV.cuentaId ? `<button class="fVol" onclick="PDV.tab='mas';pintarCaja()">← Más opciones</button>` : '';
+  const cuerpo = PDV.cuentaId ? pdvVistaCuenta()
+    : t === 'mas' ? `<div class="fTiles">${tiles.join('')}</div>`
+    : enCu ? `<div class="fSub"><button class="${t === 'mesas' ? 'on' : ''}" onclick="PDV.tab='mesas';PDV.fCu='ab';pintarCaja()">Abiertas${nCu ? ' · ' + nCu : ''}</button><button class="${t === 'ventas' ? 'on' : ''}" onclick="PDV.tab='ventas';PDV.fCu='ce';pintarCaja()">Cerradas</button></div>${t === 'mesas' ? pdvVistaMesas() : pdvVistaVentas()}`
+    : t === 'facturas' ? facCajaHTML() : t === 'vender' ? pdvVistaVender() : t === 'gastos' ? pdvVistaGastos() : t === 'monedero' ? monVista() : t === 'caja' ? pdvVistaCaja() : t === 'ventas' ? pdvVistaVentas() : pdvVistaMesas();
+  const nav = (k, e, txt, on, fn, badge) => `<button class="${k} ${on ? 'on' : ''}" onclick="${fn}">${e ? '<span>' + e + '</span>' : ''}${txt}${badge ? '<i>' + badge + '</i>' : ''}</button>`;
+  const y = window.scrollY;
+  html(`<div class="pdv fCaja ${pdvVeCuentas() ? '' : 'ciego'}">
+    <div class="fCab">${temporadaActiva() === 'navidad' ? tLuces() : '<div style="height:6px"></div>'}<div class="fFila"><div class="grow"><span class="fHola">Hola 👋🏽 ${esc(nom)}</span><h1>${tit}</h1></div>
+      <button class="fTurno" ${pdvMulti() && (PDV.cajasAbiertas || []).length ? 'onclick="pdvVerOtraCaja()"' : ''}>${c ? '● ' + esc(pdvCajaNom(c)) : '○ Caja cerrada'}</button></div></div>
+    ${!navigator.onLine ? '<div class="aviso warn" style="margin:0 0 10px">📴 Sin internet: todo se guarda en este equipo y se sube solo al volver la señal.</div>' : ''}
+    ${adelCajaAviso()}${volver}${cuerpo}
+    <nav class="fNav" aria-label="Caja">${tiene('mesas') || tiene('ventas') ? nav('', '🧾', 'Cuentas', enCu && !PDV.cuentaId, "PDV.tab='mesas';PDV.fCu='ab';PDV.cuentaId='';pintarCaja()", nCu) : '<span></span>'}${tiene('vender') ? nav('fVen', '🛒', 'VENDER', t === 'vender' && !PDV.cuentaId, "PDV.tab='vender';PDV.cuentaId='';pintarCaja()") : '<span></span>'}${nav('', '☰', 'Más', !['vender', 'mesas', 'ventas'].includes(t) && !PDV.cuentaId, "PDV.tab='mas';PDV.cuentaId='';pintarCaja()")}</nav>
+  </div>`);
+  const cab = $('.fCab'); if (cab) [...$('#vista').children].filter(e => e.classList.contains('checar')).reverse().forEach(e => cab.after(e)); // el reloj checador va debajo del saludo
+  adelCajaCargar();
+  window.scrollTo(0, y);
+  try { vistaPoner(vst); } catch (e) { }
+  PDV._vstNid = PDV.tab + '|' + S.params + '|' + ((PDV.per || {}).sub || '');
+  pdvBurEntrega(c);
+  document.documentElement.style.setProperty('--pdvBarH', '0px');
+  setTimeout(pdvRevisarViejas, 400);
+}
+
 function pintarCaja() {
   if (S.vista !== 'caja') return;
   PDV._sucio = false;
@@ -4590,6 +4727,8 @@ function pintarCaja() {
   const c = PDV.caja, cajero = pdvPuede('dc'), simple = S.params === 'simple', nomina = S.params === 'nomina', ventasM = S.params === 'ventas' && pdvPuede('d');
   const tabs = nomina ? [] : ventasM ? [['cortes', '🧾 Cortes'], ['reportes', '📈 Reportes']] : simple ? [].concat(pdvPuede('dcm') ? [['vender', '🛒 Vender']] : [], pdvPuede('dcm') ? [['mesas', (funOn('caja', 'mesas') ? '🍽️ Mesas y pedidos' : '🧾 Cuentas y pedidos') + ((PDV.cuentas.length + (PDV.porEntregar || []).length) ? ' (' + (PDV.cuentas.length + (PDV.porEntregar || []).length) + ')' : '')]] : [], [['ventas', '🧾 Mis ventas']]) : [].concat(cajero ? [['vender', '🛒 Vender']] : [], pdvPuede('dcm') ? [['mesas', (funOn('caja', 'mesas') ? '🍽️ Mesas y pedidos' : '🧾 Cuentas y pedidos') + ((PDV.cuentas.length + (PDV.porEntregar || []).length) ? ' (' + (PDV.cuentas.length + (PDV.porEntregar || []).length) + ')' : '')]] : [], [['ventas', '🧾 Mi turno']],
     cajero ? [].concat(funOn('caja', 'gastos') ? [['gastos', '💸 Gastos']] : [], [['caja', '🗄️ Caja']]) : [], pdvPuede('d') || (PDV.gid && pdvPuede('cg') && monCfg().activo) ? (modOn('lealtad') || !planTiene('fidelidad', S.negocio.plan) ? [['monedero', '👛 Lealtad' + (PDV.gid ? '' : ' 🔒')]] : []) : [], S.negocio && S.negocio.factura && puedeFacturar() && !esDisp() ? [['facturas', '🧾 Facturas' + (S._facPend ? ' (' + S._facPend + ')' : '')]] : []) // 2.60: Hoy, Reportes y Personal se ven desde Inicio (📊 Ventas y 👥 Personal); // 2.38.1: solo el dueño
+  document.body.classList.toggle('cajaFacil', vistaFacil() && !nomina && !ventasM);
+  if (vistaFacil() && !nomina && !ventasM) return pintarCajaFacil(tabs, vst); // 3.7.25
   if (nomina) { PDV.tab = 'personal'; PDV.cuentaId = ''; } else if (!tabs.some(x => x[0] === PDV.tab)) PDV.tab = tabs[0][0];
   const t = PDV.tab;
   if (t !== 'facturas') setTimeout(facRevisarPendientes, 0);
@@ -5284,7 +5423,7 @@ async function pdvTerminarVenta() {
   const k = PDV.cobro, c = pdvCarrito(), v0 = PDV.venta, caja = pdvCajaCobro();
   if (!caja) throw new Error('La caja está cerrada');
   if (pdvR(k.total - pdvPagado()) > 0) throw new Error('Falta cobrar ' + money(k.total - pdvPagado()));
-  if (empReqCobro() && !empElegido(k.emp)) throw new Error('📦 Elige en qué va (charola o bolsa)'); // 3.5.9
+  if (empReqCobro() && !empOk(k.emp)) throw new Error('📦 Elige en qué va (charola o bolsa)'); // 3.5.9
   const app = k.app || null;
   const ts = Date.now(), tel = v0.tel.replace(/\D/g, ''), n = S.negocio;
   if (tel && tel.length !== 10) throw new Error('El teléfono del cliente debe tener 10 dígitos');
@@ -7496,7 +7635,7 @@ function pdvCobrarApp(id, despues) {
     app: { id: p.id, folio: p.folio, canal: p.porTelefono ? 'tel' : 'app', envio: pdvR((p.envio || 0) + (p.envioExtra || 0)), envRep: pdvEnvRep(p), incl, efe, cobraNeg: !efe && (p.envioEn === 'negocio' || !!p.propio), despues: despues || null, anticipo: ant, ya: !!ya } };
   PDV.cobro.emp = Object.assign({}, p.empaques || {}); // 3.5.9: lo que eligió la caja al aceptarlo
   // si ya quedó cubierto, se registra solo (sin pantalla de cobro) y sigue la entrega
-  if (ya && pdvR(PDV.cobro.total - pdvPagado()) <= 0 && (!empReqCobro() || empElegido(PDV.cobro.emp))) return pdvAppAuto(ya);
+  if (ya && pdvR(PDV.cobro.total - pdvPagado()) <= 0 && (!empReqCobro() || empOk(PDV.cobro.emp))) return pdvAppAuto(ya);
   pdvPintarCobro();
 }
 async function pdvAppAuto(ya) {
@@ -8066,7 +8205,7 @@ async function pdvUnirCuentas(id) {
 
 /* ---------- cobrar una cuenta: por monto o por productos, en partes ---------- */
 function pdvCobrarCuenta(id) {
-  { const c0 = pdvCuenta(id); if (empCuentaReq(c0) && !empElegido(c0.emp)) { empCuentaModal(id, () => pdvCobrarCuenta(id)); return; } } // 3.5.9: para llevar: ¿en qué va?
+  { const c0 = pdvCuenta(id); if (empCuentaReq(c0) && !empOk(c0.emp)) { empCuentaModal(id, () => pdvCobrarCuenta(id)); return; } } // 3.5.9: para llevar: ¿en qué va?
   { const c0 = pdvCuenta(id); if (c0 && c0.dom && !c0.dom.parcial && pdvEnvioCli(c0) && !c0.pagado && !c0.dom.envioRepSel) { pdvEnvioPreg(id); return; } } // 3.6.1: siempre se confirma (también en cuentas abiertas antes del cambio)
   if (pdvPideCaja(() => pdvCobrarCuenta(id))) return;
   const c = pdvCuenta(id); if (!c) return;
@@ -9949,10 +10088,11 @@ const EMP_T = [['chica', '🍱 Charola chica'], ['grande', '🍱 Charola grande'
 const empActivo = () => invOpOn();
 function empLista() { const c = (S.negocio && S.negocio.invEmp) || {}; return EMP_T.filter(([k]) => c[k]).map(([k, t]) => ({ k, t, a: c[k].a, nombre: c[k].nombre })); }
 const empElegido = e => !!e && (!!e._ninguno || Object.keys(e).some(a => a !== '_ninguno' && e[a] > 0));
+const empOk = e => empElegido(e) || !empLista().length; // 3.7.25: sin charolas ni bolsas dadas de alta no se puede exigir elegir
 function empTxt(e) { const L = empLista(); if (e && e._ninguno) return 'Sin empaque extra'; return Object.keys(e || {}).filter(a => a !== '_ninguno' && e[a] > 0).map(a => { const x = L.find(y => y.a === a); return e[a] + ' ' + (x ? x.nombre : 'empaque'); }).join(' · '); }
 function empHTML(e, fn, req) {
   const L = empLista();
-  if (!L.length) return `<div class="empBox"><b>📦 ${req ? '¿En qué va?' : 'Para llevar'}</b><div class="small muted">Aún no hay charolas ni bolsas en el inventario.</div><button class="btn sm pri pill" style="margin-top:6px" onclick="act(this,empAlta)">➕ Agregar charolas y bolsas</button></div>`;
+  if (!L.length) return `<div class="empBox"><b>📦 ${req ? '¿En qué va?' : 'Para llevar'}</b><div class="small muted">Aún no hay charolas ni bolsas en el inventario${req ? ': puedes cobrar sin elegir' : ''}.</div><button class="btn sm pri pill" style="margin-top:6px" onclick="act(this,empAlta)">➕ Agregar charolas y bolsas</button></div>`;
   e = e || {};
   return `<div class="empBox ${req && !empElegido(e) ? 'falta' : ''}"><b>📦 ${req ? '¿En qué va?' : 'Para llevar el sobrante'}</b>${req ? ' <span class="small muted">· obligatorio, sin costo</span>' : ' <span class="small muted">· sin costo</span>'}
     ${L.map(x => `<div class="empF"><span class="grow">${x.t}</span><div class="pdvCant"><button onclick="${fn}('${x.a}',-1)">−</button><b>${e[x.a] || 0}</b><button onclick="${fn}('${x.a}',1)">+</button></div></div>`).join('')}
@@ -9990,7 +10130,7 @@ function empCuentaReq(c) { return empActivo() && !!c && (c.tipo === 'llevar' || 
 function empBurbuja(c) {
   if (!empActivo() || !(c.items || []).length) return '';
   const req = empCuentaReq(c), t = empTxt(c.emp);
-  return `<button class="empBurbuja ${req && !empElegido(c.emp) ? 'falta' : ''}" onclick="empCuentaModal('${c.id}')">📦 ${t ? esc(t) : req ? '¿En qué va? (obligatorio)' : 'Para llevar el sobrante'}</button>`;
+  return `<button class="empBurbuja ${req && !empOk(c.emp) ? 'falta' : ''}" onclick="empCuentaModal('${c.id}')">📦 ${t ? esc(t) : req ? '¿En qué va? (obligatorio)' : 'Para llevar el sobrante'}</button>`;
 }
 function empCuentaModal(id, despues) {
   const c = pdvCuenta(id); if (!c) return;
@@ -10007,7 +10147,7 @@ function empCuentaPintar() {
 function empCuentaSet(a, d) { S._ec.e = empMover(S._ec.e, a, d); empCuentaPintar(); }
 async function empCuentaGuardar() {
   const E = S._ec, c = pdvCuenta(E.id); if (!c) return;
-  if (empCuentaReq(c) && !empElegido(E.e)) throw new Error('Elige en qué va');
+  if (empCuentaReq(c) && !empOk(E.e)) throw new Error('Elige en qué va');
   const emp = empElegido(E.e) ? E.e : null;
   c.emp = emp; await pdvGuardar(pdvCol('ventas').doc(c.id).update({ emp }));
   S._empVolver = null; cerrarModal(); toast('📦 Guardado');
@@ -10015,7 +10155,7 @@ async function empCuentaGuardar() {
 }
 /* --- aceptar un pedido de la app: la caja elige en qué va --- */
 function empAceptar(id, fin) {
-  if (!empActivo()) return fin(null);
+  if (!empActivo() || !empLista().length) return fin(null); // 3.7.25
   const p = ((S._coc && S._coc.pedidos) || []).concat((PDV.app && PDV.app.pedidos) || [], S._pedNeg || []).find(x => x && x.id === id);
   S._ea = { id, e: {}, fin, p };
   S._empVolver = () => empAceptarPintar();
@@ -10030,7 +10170,7 @@ function empAceptarPintar() {
 }
 function empAceptarSet(a, d) { S._ea.e = empMover(S._ea.e, a, d); empAceptarPintar(); }
 async function empAceptarOk() {
-  const E = S._ea; if (!empElegido(E.e)) throw new Error('Elige en qué va');
+  const E = S._ea; if (!empOk(E.e)) throw new Error('Elige en qué va');
   S._ea = null; S._empVolver = null; cerrarModal(); await E.fin(E.e);
 }
 /* --- las ventas descuentan (cola por si no hay internet) --- */
@@ -12476,6 +12616,13 @@ async function asisMenu() {
   const puedeQR = esDisp() || relojAut(S.negocio.id), mia = !esDisp() && (ls('asisMia') || []).find(x => x.negocioId === S.negocio.id); // 2.83: el QR solo en los equipos del negocio
   if (puedeQR && !mia) return asisMostrarQR();
   if (!puedeQR && mia) return asisMarcarFlujo(S.negocio.id);
+  if (!puedeQR && !mia) { // 3.7.25: antes salía la ventana vacía
+    modal(`<div class="row between"><h2 style="margin:0">🕒 Asistencia</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+      <div class="muted" style="margin:6px 0 10px">Para checar, lee con tu celular el QR que aparece en el equipo del negocio (caja o cocina). Si este es un equipo del negocio, muestra aquí el QR.</div>
+      <div class="btns"><button class="btn pri pill full" onclick="cerrarModal();act(this,()=>asisMarcarFlujo('${S.negocio.id}'))">📷 Leer QR para checar</button>
+        <button class="btn pill full" onclick="act(this,asisMostrarQR)">🔳 Mostrar el QR en esta pantalla</button></div>`);
+    return;
+  }
   modal(`<div class="row between"><h2 style="margin:0">🕒 Asistencia</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="btns">${puedeQR ? '<button class="btn pri pill full" onclick="act(this,asisMostrarQR)">🔳 Mostrar QR en esta pantalla</button>' : ''}
       ${mia ? `<button class="btn pill full" onclick="cerrarModal();act(this,()=>asisMarcarFlujo('${S.negocio.id}'))">📷 Leer QR para checar</button>` : ''}</div>`);
@@ -14195,6 +14342,21 @@ function cocAntiMarca() {
   const p = [[0, 0], [2, 1], [1, 3], [3, 2], [0, 2], [2, 0]][Math.floor(Date.now() / 600000) % 6], r = document.documentElement.style;
   r.setProperty('--cocBg', fondo); r.setProperty('--cocX', p[0] + 'px'); r.setProperty('--cocY', p[1] + 'px');
 }
+/** 3.7.25 · Encabezado de la cocina en vista fácil: saludo, reloj y botones grandes (Checar · Preparar · Ajustes · Perfil). */
+function cocCabFacil(reloj) {
+  const nom = String((S._oper && Date.now() - S._oper.ts < 4 * 3600e3 ? S._oper.nombre : S.user.nombre) || '').split(' ')[0];
+  const b = (e, t, fn) => `<button onclick="${fn}"><span>${e}</span>${t}</button>`;
+  return `<div class="fkCab">${temporadaActiva() === 'navidad' ? tLuces() : ''}<div class="fkFila"><span class="fkHola">¡A darle${esDisp() ? '' : ', ' + esc(nom)}!</span><span class="fkNeg">${esc(S.negocio ? S.negocio.nombre : '')} · ${esBarra() ? 'Barra' : 'Cocina'}</span><span class="fkReloj">${reloj}</span></div>
+    <div class="fkBtns">${funOn('personal', 'asistencia') ? b('🕒', 'Checar', 'act(this,async()=>{await pdvConectar();await asisMenu()})') : ''}${S.negocio && funOn('inventario', 'produccion') && modDisp('inventario') ? b('🥣', 'Preparar', "S._iv={lugar:S.negocio.id,tab:'prod',q:'',f:''};ir('inventario')") : ''}${b('⚙️', 'Ajustes', 'cocAjustes()')}${b('🙋', 'Perfil', 'cocPerfilFacil()')}</div></div>`;
+}
+function cocPerfilFacil() {
+  modal(`<div class="row between"><h2 style="margin:0">🙋 Perfil</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="btns">${esDisp() ? '' : `<button class="btn pill full" onclick="cerrarModal();ir('perfil')">👤 Mis datos y asistencia</button>`}
+      <button class="btn pill full" onclick="cerrarModal();cocPantallaCompleta()">⛶ Pantalla completa</button>
+      ${vistaPuedeElegir() ? `<button class="btn pill full" onclick="cerrarModal();vistaCambiar('completa')">🔀 Cambiar a vista completa</button>` : ''}
+      <button class="btn err pill full" onclick="cerrarModal();cocSalir()">🚪 Salir de la cocina</button></div>`);
+}
+
 function pintarCocina() {
   if (S.vista !== 'cocina' || !S._coc || $('#modal').classList.contains('on') && $('#cocCfg')) return;
   cocAntiMarca();
@@ -14245,8 +14407,9 @@ function pintarCocina() {
   const tListo = x => `<div class="cListo"><span>${esc(x.folio)} · ${cocTipo(x)}</span><span style="opacity:.8">${x.tipoEntrega === 'recoger' ? 'Espera al cliente' : x.repartidor ? '🛵 ' + esc(x.repartidor.nombre.split(' ')[0]) : 'Espera repartidor'}</span></div>`;
   const col = (t, n, h, vacio) => `<div class="cocCol"><h2>${t}<span>${n}</span></h2>${h || `<div class="cocVacio">${vacio}</div>`}</div>`;
   const y = window.scrollY;
-  html(`<div class="coc ${esBarra() ? 'barra' : ''}"><div class="cocBar"><h1>${esBarra() ? '🍹 Barra · ' : '🍳 '}${esc(S.negocio ? S.negocio.nombre : 'Cocina')}</h1><span class="reloj">${hora(ahora)}</span>
-      ${funOn('personal', 'asistencia') ? `<button onclick="act(this,async()=>{await pdvConectar();await asisMenu()})" aria-label="Asistencia">🕒<small>Asistencia</small></button>` : ''}${S.negocio && funOn('inventario', 'produccion') && modDisp('inventario') ? `<button onclick="S._iv={lugar:S.negocio.id,tab:'prod',q:'',f:''};ir('inventario')" aria-label="Producción">🏭<small>Producción</small></button>` : ''}<button onclick="cocAjustes()" aria-label="Ajustes">⚙️<small>Ajustes</small></button><button onclick="cocPantallaCompleta()" aria-label="Pantalla completa">⛶<small>Pantalla</small></button><button onclick="cocSalir()">Salir</button></div>
+  const fk = vistaFacil(); document.documentElement.classList.toggle('cocFacil', fk); // 3.7.25
+  html(`<div class="coc ${esBarra() ? 'barra' : ''} ${fk ? 'cocF' : ''}">${fk ? cocCabFacil(hora(ahora)) : ''}<div class="cocBar" ${fk ? 'style="display:none"' : ''}><h1>${esBarra() ? '🍹 Barra · ' : '🍳 '}${esc(S.negocio ? S.negocio.nombre : 'Cocina')}</h1><span class="reloj">${hora(ahora)}</span>
+      ${funOn('personal', 'asistencia') ? `<button onclick="act(this,async()=>{await pdvConectar();await asisMenu()})" aria-label="Asistencia">🕒<small>Asistencia</small></button>` : ''}${S.negocio && funOn('inventario', 'produccion') && modDisp('inventario') ? `<button onclick="S._iv={lugar:S.negocio.id,tab:'prod',q:'',f:''};ir('inventario')" aria-label="Producción">🏭<small>Producción</small></button>` : ''}<button onclick="cocAjustes()" aria-label="Ajustes">⚙️<small>Ajustes</small></button><button onclick="cocPantallaCompleta()" aria-label="Pantalla completa">⛶<small>Pantalla</small></button><button onclick="cocSalir()" aria-label="Salir">🚪<small>Salir</small></button></div>
     <div class="cocCols">
       ${col('🔔 Por aceptar', nuevos.length + pagoP.length, nuevos.map(tNuevo).join('') + pagoP.map(tPagoP).join(''), 'Sin pedidos nuevos')}
       ${col('👩‍🍳 Preparando', prep.length, prep.map(tPrep).join(''), 'Nada en preparación')}
@@ -18925,6 +19088,7 @@ function vPerfil() {
       ${u.estado === 'activo' ? '<span class="tag t-ok">Activa</span>' : '<span class="tag t-warn">En revisión</span>'}</div>
     ${u.telVerificado ? '' : tarjetaVerificar()}
     ${avisoInvEquipo()}
+    ${tarjetaVista()}
     ${r === 'negocio' ? '<div id="miAsis"></div>' : ''}
     ${r === 'negocio' && !dM ? bloqueMisNegocios() : ''}
     ${PUEBLOS.length > 1 ? `<div class="card row between"><div><b>📍 Ciudad</b><div class="muted small">${esc(PUEBLO.nombre)}${r === 'admin' ? '' : ' · se define con tu ubicación'}</div></div>${r === 'admin' ? '<button class="lnk small" onclick="elegirPueblo()">Cambiar</button>' : ''}</div>` : ''}
