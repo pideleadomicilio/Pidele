@@ -29,6 +29,30 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet"></noscript>
 <!-- Mapas (Leaflet) y Firebase ya no frenan la primera pantalla: se cargan cuando hacen falta -->
 <script>
+/* 3.7.40 · Si la app no logra abrir (por ejemplo en un Safari viejo), se muestra el error y un botón para repararla */
+(function () {
+  var errs = [];
+  function caja() {
+    if (window.__pidOk || document.getElementById('pidRescate') || !document.body) return;
+    var d = document.createElement('div'); d.id = 'pidRescate';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#F7F2E8;color:#1E2B22;font:15px -apple-system,system-ui,sans-serif;padding:28px 22px;overflow:auto';
+    d.innerHTML = '<div style="font-size:40px">😕</div><h2 style="margin:8px 0">La app no pudo abrir</h2><p>Toca <b>Reparar</b>: se borra la copia guardada en tu teléfono y se vuelve a cargar.</p>' +
+      '<button id="pidRep" style="width:100%;padding:14px;border:0;border-radius:999px;background:#2F5D3A;color:#fff;font-size:16px;font-weight:700">Reparar y abrir de nuevo</button>' +
+      '<p style="margin-top:18px;font-size:12px;color:#6b6b6b">Si sigue igual, manda captura de esta pantalla a Pídele:<br>' + (navigator.userAgent || '').replace(/[<>&]/g, '') + '<br>' + errs.join('<br>').replace(/[<>&]/g, '') + '</p>';
+    document.body.appendChild(d);
+    document.getElementById('pidRep').onclick = function () {
+      var t = [];
+      try { if (navigator.serviceWorker) t.push(navigator.serviceWorker.getRegistrations().then(function (l) { return Promise.all(l.map(function (r) { return r.unregister(); })); })); } catch (e) { }
+      try { if (window.caches) t.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); })); } catch (e) { }
+      Promise.all(t).then(function () { location.replace(location.pathname + '?r=' + Date.now()); }, function () { location.reload(); });
+    };
+  }
+  window.addEventListener('error', function (e) { if (window.__pidOk) return; errs.push((e.message || 'Error') + (e.lineno ? ' (línea ' + e.lineno + ')' : '')); setTimeout(function () { if (!window.__pidMain) caja(); }, 1500); });
+  window.addEventListener('unhandledrejection', function (e) { if (window.__pidOk) return; var r = e.reason; errs.push('P: ' + ((r && r.message) || r)); });
+  setTimeout(function () { if (!window.__pidOk && (!window.__pidMain || errs.length)) { errs.push(window.__pidMain ? 'No terminó de abrir' : 'El código no cargó'); caja(); } }, 20000);
+})();
+</script>
+<script>
 /* 2.85 · Demo para negocios: con ?demo=… (o si esta pestaña ya está en demo) se carga la copia de simulación (demo.js) */
 (function () { try { var q = new URLSearchParams(location.search).get('demo'), c = null;
   if (q) { c = JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g, '+').replace(/_/g, '/'))))); sessionStorage.setItem('pideleDemoCfg', JSON.stringify(c)); }
@@ -1446,7 +1470,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.39';
+const APP_VER = '3.7.40';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -22860,10 +22884,10 @@ function editorPlanes() {
     <div class="muted small" style="margin:6px 0 4px">“Anuncio fijo” = su anuncio se queda toda la semana (no lo puede cambiar en 7 días). La visibilidad multiplica cuántas veces sale en cada vuelta del banner. Donado solo lo asignas tú.</div>
     ${['donado', ...PLANES_PAGO].map(k => `<div class="cfgF" data-txt="plan ${k} precio categorias anuncios visibilidad segundos" style="border-top:1px solid var(--ln);padding-top:8px;margin-top:8px">
       <b>${PLAN_ICO[k]} ${esc(nombrePlan(k, P))}</b>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px">${CAMPOS_PLAN.map(([f, t]) => `<div><label class="f" style="margin-top:4px">${t}</label><input class="i plCfg" type="number" min="0" step="${f === 'visibilidad' ? '0.5' : '1'}" data-p="${k}" data-f="${f}" value="${esc((P[k] || {})[f] ?? '')}" oninput="cfgCambio()"></div>`).join('')}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px">${CAMPOS_PLAN.map(([f, t]) => `<div><label class="f" style="margin-top:4px">${t}</label><input class="i plCfg" type="number" min="0" step="${f === 'visibilidad' ? '0.5' : '1'}" data-p="${k}" data-f="${f}" value="${esc((P[k] || {})[f] == null ? '' : (P[k] || {})[f])}" oninput="cfgCambio()"></div>`).join('')}
         <label class="opc" style="align-self:end"><input type="checkbox" class="plCfg" data-p="${k}" data-f="fijo" ${(P[k] || {}).fijo ? 'checked' : ''} onchange="cfgCambio()"> <span>Anuncio fijo semanal</span></label></div>
       <div class="plFun">${[['app', '📲 Aparece en la app'], ['caja', '🧾 Punto de venta'], ['fidelidad', '👛 Programa de fidelidad'], ['factura', '📄 Facturación']].map(([f, t]) => `<label class="opc"><input type="checkbox" class="plCfg" data-p="${k}" data-f="${f}" ${planTiene(f, k) ? 'checked' : ''} onchange="planFunCambio(this)"> <span>${t}</span></label>`).join('')}</div>
-      <div class="plFacMes" style="${planTiene('factura', k) ? '' : 'display:none'}"><label class="f" style="margin-top:4px">Facturas incluidas al mes (no se acumulan)</label><input class="i plCfg" type="number" min="0" step="1" data-p="${k}" data-f="facturasMes" value="${esc((P[k] || {}).facturasMes ?? (planTiene('factura', k) ? 50 : 0))}" oninput="cfgCambio()"></div></div>`).join('')}
+      <div class="plFacMes" style="${planTiene('factura', k) ? '' : 'display:none'}"><label class="f" style="margin-top:4px">Facturas incluidas al mes (no se acumulan)</label><input class="i plCfg" type="number" min="0" step="1" data-p="${k}" data-f="facturasMes" value="${esc((P[k] || {}).facturasMes != null ? (P[k] || {}).facturasMes : (planTiene('factura', k) ? 50 : 0))}" oninput="cfgCambio()"></div></div>`).join('')}
   </details>`;
 }
 function planesDelEditor() {
@@ -22895,7 +22919,7 @@ function cfgCambio() {
   let total = 0;
   document.querySelectorAll('.cfgG').forEach(g => {
     const n = [...g.querySelectorAll('.cfg')].filter(i => { const c = i.value !== S._cfgOrig[i.dataset.k]; i.style.borderColor = c ? 'var(--pri)' : ''; return c; }).length
-      + [...g.querySelectorAll('.plCfg')].filter(i => { const v = (S._planesCfg[i.dataset.p] || {})[i.dataset.f], c = i.type === 'checkbox' ? !!i.checked !== (v === undefined ? planTiene(i.dataset.f, i.dataset.p) : !!v) : Number(i.value) !== Number(v ?? (i.dataset.f === 'facturasMes' ? (planTiene('factura', i.dataset.p) ? 50 : 0) : v)); if (i.type !== 'checkbox') i.style.borderColor = c ? 'var(--pri)' : ''; return c; }).length;
+      + [...g.querySelectorAll('.plCfg')].filter(i => { const v = (S._planesCfg[i.dataset.p] || {})[i.dataset.f], c = i.type === 'checkbox' ? !!i.checked !== (v === undefined ? planTiene(i.dataset.f, i.dataset.p) : !!v) : Number(i.value) !== Number(v != null ? v : (i.dataset.f === 'facturasMes' ? (planTiene('factura', i.dataset.p) ? 50 : 0) : v)); if (i.type !== 'checkbox') i.style.borderColor = c ? 'var(--pri)' : ''; return c; }).length;
     total += n; const cn = g.querySelector('.cfgN'); if (cn) cn.textContent = n ? '● ' + n + ' cambio' + (n > 1 ? 's' : '') + ' · ' : ''; // 3.5.5: Mercado Pago y Facturación no tienen contador
   });
   const b = $('#cfgGuardar'); if (b) b.textContent = total ? 'Guardar ' + total + ' cambio' + (total > 1 ? 's' : '') : 'Guardar ajustes';
@@ -23223,7 +23247,8 @@ function guiaInstalar() {
     <div class="btns"><button class="btn pill full" onclick="cerrarModal()">Entendido</button></div>`);
 }
 
-arrancar();
+window.__pidMain = 1; // 3.7.40: el código principal sí cargó
+arrancar().then(() => { window.__pidOk = 1; const r = document.getElementById('pidRescate'); r && r.remove(); }, e => { console.warn(e); window.__pidOk = 1; });
 
 /* 2.62 · En caja, entregar un pedido de la app pide primero cobrarlo (cobrar y entregar en un paso). */
 { // y al cambiar un pedido desde caja, la lista se pone al día
