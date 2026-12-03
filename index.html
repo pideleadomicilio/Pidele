@@ -1092,6 +1092,17 @@ body.tNav nav .navMon .navMonT{color:#9A6B12}
 body.sinNav .pieFijo{bottom:env(safe-area-inset-bottom)}
 .vtPrev{margin-top:4px;font-weight:700}.vtPie{position:sticky;bottom:0;background:var(--card);padding-top:8px}
 .eqVac{font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 8px;background:var(--ok-s);color:var(--ok);white-space:nowrap;margin-left:4px}.eqVac.neg{background:var(--err-s);color:var(--err)}
+.taxSel .tabChips{margin:0}.taxPar{margin:8px 0 2px;padding:8px 10px;border:1.5px dashed var(--warn,#d98b00);border-radius:12px;background:rgba(255,190,60,.08)}
+.iwPaso{display:flex;gap:8px;align-items:center;margin:12px 0 6px;font-weight:700;opacity:.55}.iwPaso.on{opacity:1}.iwPaso span{width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.iwCats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.iwCats button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1.5px solid var(--ln);border-radius:12px;background:var(--card,#fff);text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.iwCats button span{font-size:22px}.iwCats button small{color:var(--muted,#888)}.iwCats button.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri) inset}.iwCats button.ver{justify-content:center;align-items:center;border-style:dashed}
+.iwYa{max-height:240px;overflow:auto;padding:4px 12px}
+details.invCat{margin:8px 0}details.invCat>summary{list-style:none;display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card,#fff);box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer}
+details.invCat>summary::-webkit-details-marker{display:none}details.invCat>summary::after{content:'›';font-size:20px;transition:transform .2s;color:var(--muted,#888)}details.invCat[open]>summary::after{transform:rotate(90deg)}
+details.invCat>summary .e{font-size:20px}details.invCat>.card{margin-top:4px}.invSub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#888);padding:8px 0 2px}
+.ioTabs{overflow-x:auto;flex-wrap:nowrap}.ioTabs button{white-space:nowrap}.ioRep{border:1.5px solid var(--ln)}.ioRep.on{border-color:var(--ok,#2e9b57)}
+.ioSubs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}.ioSubs .chip button{border:0;background:none;color:var(--err,#c33);cursor:pointer;padding:0 2px}
+.ioPend{border-color:var(--warn,#d98b00)!important}
 </style>
 </head>
 <body class="sinNav">
@@ -1433,7 +1444,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.35';
+const APP_VER = '3.7.36';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2228,7 +2239,10 @@ function almPedirPintar(nuevo) {
 /** 3.7.32 · "＋": da de alta el insumo que no estaba y pregunta cuánto agregar al pedido. */
 function almNuevoHTML(D) {
   const N = D.nuevo;
+  N.tx = N.tx || taxIni(N.nombre);
   return `<div class="card" style="border:2px solid var(--pri);margin:6px 0;padding:10px"><b>🆕 ${esc(N.nombre)}</b><div class="small muted">No estaba en el inventario. Se da de alta y se agrega a este pedido.</div>
+    ${N.noEs ? '' : taxParecHTML(N.nombre, D.arts, a => `almNuevoEs('${a.id}')`, `S._almP.nuevo.noEs=1;almPedirPintar()`)}
+    ${taxSelHTML('alm', N.tx, D.tax)}
     <div class="row" style="gap:6px;margin-top:8px;align-items:center"><select class="i" style="flex:1" onchange="S._almP.nuevo.u=this.value">${['pza', 'kg', 'g', 'l', 'ml', 'oz', 'oz fl'].map(k => `<option ${k === N.u ? 'selected' : ''}>${k}</option>`).join('')}</select>
       <input class="i pdvNum" id="almNC" style="flex:1" inputmode="decimal" placeholder="¿Cuánto pides?" value="${esc(N.c || '')}" oninput="S._almP.nuevo.c=this.value"></div>
     <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm pill" onclick="S._almP.nuevo=null;almPedirPintar()">Cancelar</button><button class="btn sm pri pill" style="flex:1" onclick="act(this,almNuevoAgregar)">Agregar al pedido</button></div></div>`;
@@ -2236,10 +2250,11 @@ function almNuevoHTML(D) {
 async function almNuevoAgregar() {
   const D = S._almP, N = D.nuevo, c = Number(String(N.c || ($('#almNC') || {}).value || '').replace(',', '.')) || 0;
   if (!(c > 0)) throw new Error('¿Cuánto pides de ' + N.nombre + '?');
-  const r = await api('almArtNuevo', { negocioId: D.negocioId, nombre: N.nombre, u: N.u });
+  const r = await api('almArtNuevo', Object.assign({ negocioId: D.negocioId, nombre: N.nombre, u: N.u }, taxLeer(N.tx || {})));
   if (!D.arts.some(a => a.id === r.art.id)) D.arts.push(r.art);
   D.sel[r.art.id] = c; D.nuevo = null; D.q = ''; toast('🆕 ' + r.art.nombre + ' agregado al pedido'); almPedirPintar();
 }
+function almNuevoEs(id) { const D = S._almP, a = D.arts.find(x => x.id === id); if (!a) return; D.sel[id] = Number(String(D.nuevo.c || '').replace(',', '.')) || D.sel[id] || a.sug || 1; D.nuevo = null; D.q = ''; toast('✓ ' + a.nombre + ' en el pedido'); almPedirPintar(); }
 function almSel(id, on) { const D = S._almP, a = D.arts.find(x => x.id === id); if (on) D.sel[id] = D.sel[id] != null ? D.sel[id] : (a ? a.sug : 1); else delete D.sel[id]; almPedirPintar(); }
 async function almPedirEnviar() {
   const D = S._almP;
@@ -7043,7 +7058,7 @@ function pdvFormGasto(pre) {
 }
 /* ---------- 3.5.2 · DESGLOSE DE COMPRAS ---------- */
 const gDesgOn = f => !!(f && modOn('inventario') && modDisp('inventario') && PDV_CATS_DESG.includes(f.categoria));
-async function pdvInsCargar() { try { S._ivIns = (await api('invInsumos', { negocioId: PDV.nid || (S.negocio || {}).id })).arts || []; } catch (e) { S._ivIns = []; toast(e.message, 'err'); } }
+async function pdvInsCargar() { try { const r = await api('invInsumos', { negocioId: PDV.nid || (S.negocio || {}).id }); S._ivIns = r.arts || []; S._ivTax = r.tax || null; } catch (e) { S._ivIns = []; toast(e.message, 'err'); } }
 const gNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const gLinU = x => { const a = (S._ivIns || []).find(z => z.id === x.a); return a ? a.u : (x.u || 'pza'); };
 const gLinSub = x => x.t === 'r' ? pdvR(Number(x.costo) || 0) : pdvR((Number(x.cant) || 0) * (Number(x.costo) || 0));
@@ -7056,7 +7071,8 @@ function gLinHTML() {
     const u = gLinU(x), pres = x.pres || u, nuevo = !x.a && x.nom;
     return `<div class="gLin">
       <div class="row" style="gap:6px"><input class="i" list="gArts" placeholder="Insumo (ej. Leche deslactosada 1 l)" value="${esc(x.nom || '')}" onchange="gLinNombre(${i},this.value)" style="flex:1"><button class="btn sm err" onclick="gLinQuitar(${i})">✕</button></div>
-      ${nuevo ? `<div class="small" style="margin:6px 0 0">🆕 <b>Insumo nuevo</b> · se lleva en <select class="i" style="width:auto;padding:4px 6px;display:inline-block" onchange="gLinSet(${i},'u',this.value,1)">${['pza', 'kg', 'g', 'l', 'ml', 'oz', 'oz fl'].map(k => `<option ${k === u ? 'selected' : ''}>${k}</option>`).join('')}</select></div>` : ''}
+      ${nuevo && !x.noEs ? taxParecHTML(x.nom, A, a => `gLinEs(${i},'${a.id}')`, `S._gasto.lineas[${i}].noEs=1;gLinPintar()`) : ''}
+      ${nuevo ? `<div class="small" style="margin:6px 0 0">🆕 <b>Insumo nuevo</b> · se lleva en <select class="i" style="width:auto;padding:4px 6px;display:inline-block" onchange="gLinSet(${i},'u',this.value,1)">${['pza', 'kg', 'g', 'l', 'ml', 'oz', 'oz fl'].map(k => `<option ${k === u ? 'selected' : ''}>${k}</option>`).join('')}</select></div>${taxSelHTML('g' + i, x.tx = x.tx || taxIni(x.nom), S._ivTax)}` : ''}
       <div class="row" style="gap:6px;margin-top:6px"><input class="i pdvNum" id="gCant${i}" style="flex:1" inputmode="decimal" placeholder="${pres === u ? '¿Cuántas ' + esc(u) + '?' : '¿Cuántas ' + esc(pres) + 's?'}" value="${esc(x.cant || '')}" oninput="gLinSet(${i},'cant',this.value)">
         <select class="i" style="flex:1.2" onchange="gLinSet(${i},'pres',this.value,1)">${[...new Set([u, 'caja', 'paquete', 'bolsa', 'pza', 'kg', 'l', 'galón', 'rollo', 'costal'])].map(k => `<option ${k === pres ? 'selected' : ''}>${k}</option>`).join('')}</select>
         <input class="i pdvNum" style="flex:1.2" inputmode="decimal" placeholder="$ c/${esc(pres)}" value="${esc(x.costo || '')}" oninput="gLinSet(${i},'costo',this.value)"></div>
@@ -7095,8 +7111,10 @@ function gLinSet(i, k, v, repinta) {
   if (repinta) { gLinPintar(); return; }
   const e = $('#gSub' + i); if (e) e.innerHTML = gLinSubTxt(x); gLinTot();
 }
+function gLinEs(i, id) { const a = (S._ivIns || []).find(z => z.id === id); if (a) { S._gasto.lineas[i].tx = null; gLinNombre(i, a.nombre); } }
 function gLinNombre(i, v) {
   const x = S._gasto.lineas[i], a = (S._ivIns || []).find(z => gNorm(z.nombre) === gNorm(v));
+  if (gNorm(x.nom) !== gNorm(v)) { x.tx = null; x.noEs = 0; } // 3.7.36: otro nombre, otra propuesta
   x.nom = a ? a.nombre : v.trim(); x.a = a ? a.id : ''; if (a) { x.u = a.u; if (!x.pres) x.pres = a.u; }
   // 3.5.8: se llena con la última compra (presentación, cuánto trae y precio); si cambió, solo se corrige
   if (a && a.ult && !x.costo) { x.pres = a.ult.p || a.u; if (a.ult.c && x.pres !== a.u) x.cont = String(a.ult.c); x.costo = String(a.ult.$ || ''); }
@@ -7166,7 +7184,7 @@ async function pdvGuardarGasto() {
     const ins = desg.filter(x => x.t !== 'r');
     if (ins.length) {
       if (!navigator.onLine) throw new Error('Para registrar la compra en el inventario se necesita internet');
-      await api('invCompra', { negocioId: PDV.nid, gastoId: ref.id, concepto, lineas: ins.map(x => ({ a: x.a || '', nuevo: x.a ? null : { nombre: x.nom, u: gLinU(x) }, pres: x.pres || gLinU(x), cant: Number(x.cant), cont: Number(x.cont) || 1, costo: Number(x.costo), v: x.v || '' })) });
+      await api('invCompra', { negocioId: PDV.nid, gastoId: ref.id, concepto, lineas: ins.map(x => ({ a: x.a || '', nuevo: x.a ? null : Object.assign({ nombre: x.nom, u: gLinU(x) }, x.tx ? taxLeer(x.tx) : {}), pres: x.pres || gLinU(x), cant: Number(x.cant), cont: Number(x.cont) || 1, costo: Number(x.costo), v: x.v || '' })) });
       S._ivIns = null; // por si se dieron de alta insumos nuevos
     }
     g.desglose = desg.map(x => x.t === 'r' ? { t: 'r', monto: pdvR(Number(x.costo)) } : { nombre: x.nom, cant: Number(x.cant), pres: x.pres || gLinU(x), cont: Number(x.cont) || 1, u: gLinU(x), costo: Number(x.costo), v: x.v || '' });
@@ -10359,8 +10377,9 @@ function invModal(tipo, id) {
   let campos = '';
   if (tipo === 'art') {
     const otraU = !PED_U.includes(x.u);
-    campos = `<div class="row" style="gap:6px"><div style="flex:2"><label class="f">Categoría</label><input class="i" id="ivCat" list="ivCats" value="${esc(x.categoria || '')}"><datalist id="ivCats">${[...new Set(C.articulos.map(a => a.categoria).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
-        <div class="grow"><label class="f">Se pide en</label><select class="i" id="ivU" onchange="$('#ivFx').style.display=PED_U_FIJA.includes(this.value)?'none':'';$('#ivFx').innerHTML=envaseHTML('ivF',this.value,(envaseLeer('ivF')||{}).factor,(envaseLeer('ivF')||{}).base)">${PED_U.map(u => `<option ${u === x.u ? 'selected' : ''}>${u}</option>`).join('')}${otraU ? `<option selected>${esc(x.u)}</option>` : ''}</select></div></div>
+    S._ivTx = x.categoria && !taxCat(C.tax, x.categoria) ? { area: '', cat: '', sub: '', todas: true, vieja: x.categoria } : x.categoria ? { area: '', cat: x.categoria, sub: x.sub || '', todas: true } : taxIni(x.nombre);
+    campos = `${x.categoria && !taxCat(C.tax, x.categoria) ? `<div class="small muted" style="margin-top:6px">Categoría anterior: <b>${esc(x.categoria)}</b> · elige una de la lista</div>` : ''}${taxSelHTML('cfg', S._ivTx, C.tax)}
+      <div class="row" style="gap:6px"><div class="grow"><label class="f">Se pide en</label><select class="i" id="ivU" onchange="$('#ivFx').style.display=PED_U_FIJA.includes(this.value)?'none':'';$('#ivFx').innerHTML=envaseHTML('ivF',this.value,(envaseLeer('ivF')||{}).factor,(envaseLeer('ivF')||{}).base)">${PED_U.map(u => `<option ${u === x.u ? 'selected' : ''}>${u}</option>`).join('')}${otraU ? `<option selected>${esc(x.u)}</option>` : ''}</select></div></div>
       <div id="ivFx" ${PED_U_FIJA.includes(x.u) ? 'style="display:none"' : ''}>${envaseHTML('ivF', x.u, PED_U_FIJA.includes(x.u) ? '' : x.factor || 1, x.base)}</div>
       ${invArtExtraHTML(x)}
       <div id="ivSBox" ${x.tipo === 'prep' ? 'style="display:none"' : ''}><label class="f">Se le pide a</label><select class="i" id="ivS"><option value="" ${!x.surte ? 'selected' : ''}>— Aún no definido —</option>${C.bodegas.map(b => `<option value="b:${b.id}" ${x.surte === 'b:' + b.id ? 'selected' : ''}>🏬 ${esc(b.nombre)} (pedido interno)</option>`).join('')}${C.proveedores.map(p => `<option value="p:${p.id}" ${x.surte === 'p:' + p.id ? 'selected' : ''}>🚚 ${esc(p.nombre)}</option>`).join('')}</select>
@@ -10378,7 +10397,7 @@ async function invGuardarM(tipo, id, borrar) {
   const item = { id, nombre: v('ivN') };
   const env = envaseLeer('ivF'); // 3.7.5
   if (tipo === 'art' && !PED_U_FIJA.includes(v('ivU')) && !(env.factor > 0)) throw new Error('¿Qué trae cada ' + v('ivU') + '?');
-  if (tipo === 'art') Object.assign(item, { categoria: v('ivCat'), u: v('ivU'), factor: env.factor, base: PED_U_FIJA.includes(v('ivU')) ? '' : env.base, surte: v('ivS'), inv: $('#ivI').checked, negs: document.querySelector('.ivNg') ? negs : [],
+  if (tipo === 'art') Object.assign(item, { categoria: S._ivTx.cat || S._ivTx.vieja || '', sub: S._ivTx.cat ? S._ivTx.sub || '' : '', u: v('ivU'), factor: env.factor, base: PED_U_FIJA.includes(v('ivU')) ? '' : env.base, surte: v('ivS'), inv: $('#ivI').checked, negs: document.querySelector('.ivNg') ? negs : [],
     tipo: S._ivTipo || 'compra', area: v('ivA'), costo: v('ivCo'), minimo: v('ivMi'), prod: S._ivTipo === 'prep' ? invProdLeer() : null });
   else {
     Object.assign(item, { desde: v('ivD'), hasta: v('ivH'), hastaDom: v('ivHD'), cerrado: v('ivC'), margen: v('ivM'), wa: v('ivW'), contacto: v('ivK') });
@@ -10388,6 +10407,294 @@ async function invGuardarM(tipo, id, borrar) {
   S._inv.C = await api('invGuardar', { negocioId: S._inv.nid, tipo: { art: 'art', prov: 'prov', bod: 'bodega' }[tipo], item, borrar: !!borrar });
   cerrarModal(); toast(borrar ? 'Quitado' : 'Guardado ✓'); invPintar(); if (S.op) S.op.PD = null;
 }
+
+/* ---------- 3.7.36 · ÁREA → CATEGORÍA → SUBCATEGORÍA (listas cortas y sin repetidos) ---------- */
+const TAXC = (() => { const pedNorm_ = gNorm;
+/* ---------- 3.6.28 · CATEGORÍAS DE INSUMOS (área → categoría → subcategoría) ---------- */
+const INV_TAX_DEF = [
+  { n: 'Barra y café', e: '☕', areas: ['Barra'], subs: ['Café', 'Polvos y tés', 'Jarabes y salsas dulces', 'Azúcares y endulzantes'] },
+  { n: 'Lácteos y huevo', e: '🥛', areas: ['Barra', 'Cocina'], subs: ['Leches', 'Leches vegetales', 'Cremas y mantequilla', 'Quesos', 'Huevo'] },
+  { n: 'Carnes y congelados', e: '🥩', areas: ['Cocina'], subs: ['Res', 'Cerdo y embutidos', 'Pollo', 'Congelados', 'Grasas'] },
+  { n: 'Frutas y verduras', e: '🥬', areas: ['Cocina', 'Barra'], subs: ['Verduras', 'Frutas', 'Chiles'] },
+  { n: 'Pan, tortillas y harinas', e: '🍞', areas: ['Cocina', 'Barra'], subs: ['Panes', 'Tortillas y totopos', 'Harinas'] },
+  { n: 'Postres', e: '🍰', areas: ['Barra'], subs: ['Pasteles', 'Galletas', 'Pan dulce', 'Dulces y untables'] },
+  { n: 'Bebidas', e: '🥤', areas: ['Barra', 'Servicio'], subs: ['Refrescos', 'Aguas', 'Jugos', 'Hielo'] },
+  { n: 'Abarrotes', e: '🥫', areas: ['Cocina', 'Barra'], subs: ['Salsas y aderezos', 'Especias', 'Semillas', 'Despensa'] },
+  { n: 'Desechables', e: '📦', areas: ['Barra', 'Cocina', 'Servicio'], subs: ['Vasos', 'Tapas', 'Charolas y cajas', 'Bolsas', 'Cubiertos y popotes', 'Papel'] },
+  { n: 'Limpieza y operación', e: '🧼', areas: ['Servicio', 'Cocina', 'Barra'], subs: ['Limpieza', 'Operación'] },
+  { n: 'Preparados de la casa', e: '🥣', areas: ['Cocina', 'Barra'], subs: ['Salsas', 'Masas', 'Porciones'] }
+];
+/* nombre (sin acentos, en minúsculas) → [categoría, subcategoría]; gana la primera que coincide */
+const INV_TAX_REGLAS = [
+  [/\bvasit/, 'Desechables', 'Cubiertos y popotes'], [/\bvasos?\b|\bpl ?200\b|litros? con tapa/, 'Desechables', 'Vasos'], [/\btapas?\b/, 'Desechables', 'Tapas'],
+  [/charola|caja kids|caja para|canasta|bisagra|visagra|contenedor/, 'Desechables', 'Charolas y cajas'],
+  [/bolsas? (de )?basura|bolsas? negras?/, 'Limpieza y operación', 'Limpieza'], [/hielo/, 'Bebidas', 'Hielo'], [/\bbolsa/, 'Desechables', 'Bolsas'],
+  [/cuchar|cuchillo|tenedor|popote|portavaso|fajilla/, 'Desechables', 'Cubiertos y popotes'],
+  [/papel (de )?bano|rollo dispensador|papel secante|jabon|desengras|sanita|escob|pastilla|spray|cloro|fabuloso|pinol|trapo|fibra|guante/, 'Limpieza y operación', 'Limpieza'],
+  [/papel|servillet/, 'Desechables', 'Papel'], [/^gas$|cinta|piola|juguete|etiqueta|serv a domicilio/, 'Limpieza y operación', 'Operación'],
+  [/cheesecake|chessecake|^ck |pastel|tartaleta|rol maple|\bpay\b/, 'Postres', 'Pasteles'], [/galleta|oreo/, 'Postres', 'Galletas'],
+  [/muffin|madalena|oreja|brownie|alfajor|macar|waffle|bunuelo|dona|concha/, 'Postres', 'Pan dulce'],
+  [/jugo|freshte/, 'Bebidas', 'Jugos'], [/dedos de queso/, 'Carnes y congelados', 'Congelados'],
+  [/descafeinado|\bcafe\b|espresso/, 'Barra y café', 'Café'],
+  [/crema de avellana|nutella|ferrero|ricos besos|cajeta|natilla|protein bar|mazapan|lecherita/, 'Postres', 'Dulces y untables'],
+  [/leche protein/, 'Lácteos y huevo', 'Leches'], [/chai|matcha|taro|kombucha|tizana|whey|proteina|creatina|^chocolate$|frappe/, 'Barra y café', 'Polvos y tés'],
+  [/jarabe|avellana|caramelo|vainilla|irlandesa|madrilena|choco blanco|hershey|hersey|chocolate liquido|maple/, 'Barra y café', 'Jarabes y salsas dulces'],
+  [/azucar|monk|splenda|stevia|endulz/, 'Barra y café', 'Azúcares y endulzantes'],
+  [/leche (de )?(almendra|soya|coco|avena)|\bsoya\b.*leche/, 'Lácteos y huevo', 'Leches vegetales'], [/\bleche/, 'Lácteos y huevo', 'Leches'],
+  [/queso crema|queso|dedos de queso/, 'Lácteos y huevo', 'Quesos'], [/crema|mantequilla/, 'Lácteos y huevo', 'Cremas y mantequilla'], [/huevo/, 'Lácteos y huevo', 'Huevo'],
+  [/costilla|consome|caldo de/, 'Abarrotes', 'Especias'], [/ajonjoli|cacahuate|semilla|nuez|almendra/, 'Abarrotes', 'Semillas'],
+  [/\bres\b|^carne|arrachera|sirloin/, 'Carnes y congelados', 'Res'], [/cerdo|chorizo|jamon|tocino|salchicha|pastor/, 'Carnes y congelados', 'Cerdo y embutidos'],
+  [/pollo|alita|tender|nugget|milanesa|pechuga/, 'Carnes y congelados', 'Pollo'], [/papas|gajo|congelad/, 'Carnes y congelados', 'Congelados'],
+  [/manteca|grasa/, 'Carnes y congelados', 'Grasas'],
+  [/mango habanero|habanero/, 'Abarrotes', 'Salsas y aderezos'], [/pimiento seco/, 'Abarrotes', 'Especias'], [/^chile|jalapen/, 'Frutas y verduras', 'Chiles'],
+  [/en polvo|pimienta|comino|paprika|achiote|canela|laurel|oregano|^sal$|especia|\bajo\b/, 'Abarrotes', 'Especias'],
+  [/cebolla|tomate|jitomate|lechuga|pepino|pimiento|champin|verdura|^papa$|zanahoria(?! )|cilantro|limon/, 'Frutas y verduras', 'Verduras'],
+  [/aguacate|fresa|arandano|durazno|fruta|platano|manzana$|pina$/, 'Frutas y verduras', 'Frutas'],
+  [/\bpan\b|panes|baguette|bollo/, 'Pan, tortillas y harinas', 'Panes'], [/tortilla|totopo|tostito/, 'Pan, tortillas y harinas', 'Tortillas y totopos'],
+  [/harina|fecula|maicena/, 'Pan, tortillas y harinas', 'Harinas'],
+  [/refresco|coca|topo ?chico|naranj|sprite|fanta|^te$/, 'Bebidas', 'Refrescos'], [/\bagua\b|mineral|\bawa\b/, 'Bebidas', 'Aguas'],
+  [/bbq|bufalo|catsup|ketchup|mayonesa|mostaza|ranch|sriracha|valentina|habanero|soya|salsa|aderezo|miel de abeja/, 'Abarrotes', 'Salsas y aderezos'],
+  
+  [/aceite|vinagre|pepinillo|pasta|fusilli|frijol|arroz|celulosa|enlatad|atun|elote/, 'Abarrotes', 'Despensa'],
+  [/pizza|pulled|panatopo/, 'Preparados de la casa', 'Porciones']
+];
+/* categorías viejas que en realidad eran área o proveedor, o que alcanzan para adivinar */
+const INV_TAX_VIEJAS = { 'postres': ['Postres', 'Pan dulce'], 'desechables': ['Desechables', 'Bolsas'], 'especias': ['Abarrotes', 'Especias'], 'salsas y aderezos': ['Abarrotes', 'Salsas y aderezos'],
+  'lacteos': ['Lácteos y huevo', 'Quesos'], 'jarabes': ['Barra y café', 'Jarabes y salsas dulces'], 'polvos': ['Barra y café', 'Polvos y tés'], 'congelados': ['Carnes y congelados', 'Congelados'],
+  'carniceria': ['Carnes y congelados', 'Res'], 'fruteria jade': ['Frutas y verduras', 'Verduras'], 'coca-cola': ['Bebidas', 'Refrescos'], 'zeppelin': ['Desechables', 'Vasos'],
+  'vasos y tapas': ['Desechables', 'Vasos'], 'empaques y plasticos': ['Desechables', 'Charolas y cajas'], 'panaderia': ['Pan, tortillas y harinas', 'Panes'], 'alimentos': ['Abarrotes', 'Despensa'] };
+const INV_AREAS_VIEJAS = { 'barra': 'Barra', 'cocina': 'Cocina', 'servicio': 'Servicio', 'postres': 'Barra', 'estante de barra': 'Barra', 'refrigerador de bebidas': 'Barra' };
+/** Propone categoría, subcategoría y área de un insumo con su nombre y lo que ya tenía. */
+function invTaxPropone_(a) {
+  const k = pedNorm_(a.nombre), vieja = pedNorm_(a.categoria);
+  let r = null;
+  if (a.tipo === 'prep') r = ['Preparados de la casa', 'Porciones'];
+  for (let i = 0; !r && i < INV_TAX_REGLAS.length; i++) if (INV_TAX_REGLAS[i][0].test(k)) r = [INV_TAX_REGLAS[i][1], INV_TAX_REGLAS[i][2]];
+  if (!r && INV_TAX_VIEJAS[vieja]) r = INV_TAX_VIEJAS[vieja];
+  const cat = r ? INV_TAX_DEF.filter(function (c) { return c.n === r[0]; })[0] : null;
+  const areaV = INV_AREAS_VIEJAS[pedNorm_(String(a.area || '').split(',')[0])] || INV_AREAS_VIEJAS[vieja] || '';
+  return { categoria: r ? r[0] : '', sub: r ? r[1] : '', area: areaV || (cat ? cat.areas[0] : '') };
+}
+/** Clave para encontrar repetidos: sin acentos, plurales, palabras de relleno ni marcas comunes. */
+const INV_ALIAS = { ck: 'cheesecake', chessecake: 'cheesecake', topochico: 'topo chico', awa: 'agua', herseys: 'hershey', hersheys: 'hershey', visagras: 'bisagras', zepellin: 'zeppelin', zepelin: 'zeppelin',
+  macaroons: 'macarron', macarrons: 'macarron', macarron: 'macarron', panes: 'pan', huevos: 'huevo', muffin: 'muffin', lechugas: 'lechuga', muffins: 'muffin', charolas: 'charola', chicas: 'chica', trozos: 'trozo', oan: 'pan', cafe: 'cafe' };
+function invClave_(n) {
+  return pedNorm_(n).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(Boolean).map(function (w) { return INV_ALIAS[w] || w; })
+    .filter(function (w) { return ['de', 'la', 'el', 'con', 'para', 'en', 'y', 'liquido', 'original', 'oz', '600', 'eu'].indexOf(w) < 0; })
+    .map(function (w) { return w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w; }).sort().join(' ');
+}
+function invLev_(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 3) return 9; let p = []; for (let j = 0; j <= n; j++) p[j] = j; for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[n]; }
+/** Grupos de posibles repetidos: misma clave (seguro) o clave casi igual (a revisar). */
+function invRepetidos_(arts, fuera) {
+  const l = arts.filter(function (a) { return String(a.activo) !== '0' && !(fuera || {})[a.id]; }).map(function (a) { return { a: a, k: invClave_(a.nombre) }; }).filter(function (x) { return x.k; });
+  const grupos = [], usado = {}, num = function (k) { return (k.match(/\d+/g) || []).join(','); };
+  // 1) misma clave: casi seguro que es el mismo insumo
+  const por = {}; l.forEach(function (x) { (por[x.k] = por[x.k] || []).push(x); });
+  Object.keys(por).forEach(function (k) { if (por[k].length > 1) { por[k].forEach(function (x) { usado[x.a.id] = 1; }); const cs = por[k].map(function (x) { return invTaxPropone_(x.a).categoria; }); grupos.push({ seguro: cs.every(function (c) { return c === cs[0]; }), ids: por[k].map(function (x) { return x.a.id; }) }); } });
+  // 2) parecidos (una letra de diferencia, o el nombre corto dentro del largo): a revisar
+  const resto = l.filter(function (x) { return !usado[x.a.id]; });
+  resto.forEach(function (x, i) {
+    if (usado[x.a.id]) return;
+    const g = [x];
+    resto.forEach(function (y, j) {
+      if (j <= i || usado[y.a.id] || num(x.k) !== num(y.k)) return;
+      const cerca = x.k.length >= 6 && x.k[0] === y.k[0] && invLev_(x.k, y.k) <= (x.k.length >= 10 ? 2 : 1);
+      const wx = x.k.split(' '), wy = y.k.split(' ');
+      const contiene = (wx.length === 1 && wy.length === 2 && wy.indexOf(x.k) >= 0) || (wy.length === 1 && wx.length === 2 && wx.indexOf(y.k) >= 0);
+      if (cerca || contiene) g.push(y);
+    });
+    if (g.length > 1 && g.length <= 3) { g.forEach(function (z) { usado[z.a.id] = 1; }); grupos.push({ seguro: false, ids: g.map(function (z) { return z.a.id; }) }); }
+  });
+  return grupos;
+}
+/** Insumos que parecen captura por error (nombre de proveedor, de categoría, muy corto o sin sentido). */
+function invBasura_(arts, provs, cats) {
+  const P = provs.map(function (p) { return invClave_(p.nombre); }).concat((cats || []).map(function (c) { return invClave_(c); })), mal = ['nose', 'juanuco', 'servicio', 'desechable', 'verdura'];
+  return arts.filter(function (a) { const k = invClave_(a.nombre); return String(a.activo) !== '0' && (k.length <= 1 || mal.indexOf(k) >= 0 || /^\d+ /.test(pedNorm_(a.nombre)) || (a.tipo === 'compra' && P.indexOf(k) >= 0)); }).map(function (a) { return a.id; });
+}
+
+  return { propone: invTaxPropone_, clave: invClave_, lev: invLev_, DEF: INV_TAX_DEF }; })();
+const taxDe = T => T && T.cats && T.cats.length ? T : { cats: TAXC.DEF, areas: ['Cocina', 'Barra', 'Servicio'] };
+const taxCat = (T, n) => taxDe(T).cats.find(c => c.n === n);
+const taxEmo = (T, n) => (taxCat(T, n) || {}).e || '📦';
+const taxAreasL = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
+/** Áreas donde aparece un insumo: las suyas o, si no tiene, las de su categoría. */
+const taxAreasArt = (T, a) => { const l = taxAreasL(a.area); return l.length ? l : ((taxCat(T, a.categoria || a.cat) || {}).areas || []); };
+/** Los insumos que se parecen a un nombre nuevo (para no capturar repetidos). */
+function taxParecidos(nombre, arts) {
+  const k = TAXC.clave(nombre); if (!k) return [];
+  const num = s => (s.match(/\d+/g) || []).join(',');
+  return (arts || []).map(a => {
+    const k2 = TAXC.clave(a.nombre); if (!k2) return null; let p = 0;
+    if (k2 === k) p = 3;
+    else if (num(k) === num(k2) && k[0] === k2[0] && TAXC.lev(k, k2) <= (Math.max(k.length, k2.length) >= 10 ? 2 : 1)) p = 2;
+    else { const w2 = k2.split(' '); if (k.split(' ').some(w => w.length > 3 && w2.includes(w))) p = 1; }
+    return p ? { a, p } : null;
+  }).filter(Boolean).sort((x, y) => y.p - x.p).slice(0, 5).map(x => x.a);
+}
+/**
+ * Selector en línea: área (chips) → categoría → subcategoría. Se pinta solo en su caja, así no se borra lo demás que se escribió.
+ * st = { area, cat, sub, todas }; se guarda en S._tx[pref].
+ */
+function taxSelHTML(pref, st, T) {
+  S._tx = S._tx || {}; S._tx[pref] = { st, T };
+  return `<div id="tx_${pref}" class="taxSel">${taxSelIn(pref)}</div>`;
+}
+function taxSelIn(pref) {
+  const { st, T } = S._tx[pref], X = taxDe(T), areas = X.areas.concat(X.areas.includes('Limpieza') ? [] : []);
+  const cats = X.cats.filter(c => st.todas || !st.area || (c.areas || []).includes(st.area) || c.n === st.cat), cat = taxCat(X, st.cat);
+  return `<div class="small muted" style="margin:8px 0 2px">¿De qué área?</div><div class="tabChips taxAreas">${areas.map(a => `<button type="button" class="${st.area === a ? 'on' : ''}" onclick="taxSet('${pref}','area','${esc(a)}')">${esc(a)}</button>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:6px"><select class="i" style="flex:1" aria-label="Categoría" onchange="taxSet('${pref}','cat',this.value)"><option value="">Categoría…</option>${cats.map(c => `<option value="${esc(c.n)}" ${c.n === st.cat ? 'selected' : ''}>${c.e || '📦'} ${esc(c.n)}</option>`).join('')}${!st.todas && st.area ? '<option value="__todas">Ver todas las categorías…</option>' : ''}</select>
+      <select class="i" style="flex:1" aria-label="Subcategoría" onchange="taxSet('${pref}','sub',this.value)" ${cat && cat.subs.length ? '' : 'disabled'}><option value="">${cat ? 'Subcategoría…' : '—'}</option>${(cat ? cat.subs : []).map(s => `<option ${s === st.sub ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>`;
+}
+function taxSet(pref, k, v) {
+  const R = S._tx && S._tx[pref]; if (!R) return; const st = R.st;
+  if (k === 'cat' && v === '__todas') { st.todas = true; }
+  else if (k === 'area') { st.area = st.area === v ? '' : v; const c = taxCat(R.T, st.cat); if (c && st.area && !(c.areas || []).includes(st.area)) { st.cat = ''; st.sub = ''; } }
+  else if (k === 'cat') { st.cat = v; const c = taxCat(R.T, v); if (!c || !c.subs.includes(st.sub)) st.sub = c && c.subs.length === 1 ? c.subs[0] : ''; }
+  else st[k] = v;
+  const e = $('#tx_' + pref); if (e) e.innerHTML = taxSelIn(pref);
+}
+/** Estado inicial del selector para un nombre nuevo: lo que propone el nombre. */
+const taxIni = (nombre, area) => { const p = TAXC.propone({ nombre }); return { area: area || p.area || '', cat: p.categoria || '', sub: p.sub || '', todas: false }; };
+const taxLeer = st => ({ categoria: st.cat || '', sub: st.sub || '', area: st.area || '' });
+/** "¿Es alguna de estas?" — si sí, se usa la que ya existe; si no, sigue como nuevo. */
+function taxParecHTML(nombre, arts, si, no) {
+  const l = taxParecidos(nombre, arts); if (!l.length) return '';
+  return `<div class="taxPar"><b class="small">🤔 ¿Es alguna de estas?</b>${l.map(a => `<div class="row between" style="gap:6px;padding:4px 0;border-top:1px solid var(--ln)"><span class="small">${esc(a.nombre)} <span class="muted">· ${esc(a.u || '')}${a.categoria || a.cat ? ' · ' + esc(a.categoria || a.cat) : ''}</span></span><button type="button" class="btn sm pri pill" onclick="${si(a)}">Sí, es esta</button></div>`).join('')}
+    <button type="button" class="btn sm pill full" style="margin-top:6px" onclick="${no}">No, es otro insumo</button></div>`;
+}
+
+/* ---- Agregar insumo desde Inventario: primero el área, luego la categoría y la subcategoría; se ve lo que ya hay ---- */
+function insWiz() {
+  const D = S._iv.D; S._iw = { T: D.tax, area: '', cat: '', sub: '', todas: false, nuevo: false, nombre: '', u: 'pza', noEs: false };
+  insWizPintar();
+}
+function insWizPintar() {
+  const W = S._iw, X = taxDe(W.T), D = S._iv.D, arts = D.arts;
+  const enArea = a => !W.area || taxAreasArt(X, a).includes(W.area);
+  const cats = X.cats.filter(c => W.todas || !W.area || (c.areas || []).includes(W.area));
+  const cat = taxCat(X, W.cat), ya = W.cat ? arts.filter(a => a.categoria === W.cat && (!W.sub || a.sub === W.sub)) : [];
+  const paso = (n, t, on) => `<div class="iwPaso ${on ? 'on' : ''}"><span>${n}</span>${t}</div>`;
+  let h = `${paso(1, '¿De qué área?', !W.area)}<div class="tabChips">${X.areas.map(a => `<button class="${W.area === a ? 'on' : ''}" onclick="S._iw.area='${esc(a)}';S._iw.cat='';S._iw.sub='';S._iw.todas=false;insWizPintar()">${esc(a)}</button>`).join('')}</div>`;
+  if (W.area) h += `${paso(2, 'Categoría', !W.cat)}<div class="iwCats">${cats.map(c => { const n = arts.filter(a => a.categoria === c.n && enArea(a)).length; return `<button class="${W.cat === c.n ? 'on' : ''}" onclick="S._iw.cat='${esc(c.n)}';S._iw.sub='';insWizPintar()"><span>${c.e || '📦'}</span>${esc(c.n)}<small>${n}</small></button>`; }).join('')}${W.todas ? '' : `<button class="ver" onclick="S._iw.todas=true;insWizPintar()">Ver todas</button>`}</div>`;
+  if (cat && cat.subs.length) h += `${paso(3, 'Subcategoría', !W.sub)}<div class="tabChips">${cat.subs.map(s => `<button class="${W.sub === s ? 'on' : ''}" onclick="S._iw.sub='${esc(s)}';insWizPintar()">${esc(s)} <small>${arts.filter(a => a.categoria === cat.n && a.sub === s).length}</small></button>`).join('')}</div>`;
+  if (cat && (W.sub || !cat.subs.length)) {
+    h += `${paso(4, ya.length ? 'Esto ya está · ¿es alguno?' : 'Aún no hay nada aquí', !W.nuevo)}${ya.length ? `<div class="card iwYa">${ya.map(a => `<div class="row between invFila" style="padding:7px 0;border-bottom:1px solid var(--ln);cursor:pointer" onclick="cerrarModal();invAjusteModal('${a.id}')"><span>${esc(a.nombre)}</span><span class="small muted">${invTxt(a, a.e)} ›</span></div>`).join('')}</div>` : ''}`;
+    if (!W.nuevo) h += `<button class="btn pri pill full" style="margin-top:8px" onclick="S._iw.nuevo=true;insWizPintar();setTimeout(()=>{const e=$('#iwN');e&&e.focus()},50)">➕ ${ya.length ? 'No está, es nuevo' : 'Agregar el primero'}</button>`;
+    else h += `<div class="card" style="border:2px solid var(--pri);margin-top:8px"><b>🆕 Nuevo en ${esc(cat.n)}${W.sub ? ' › ' + esc(W.sub) : ''}</b>
+      <label class="f">Nombre</label><input class="i" id="iwN" maxlength="80" value="${esc(W.nombre)}" oninput="S._iw.nombre=this.value;S._iw.noEs=false;clearTimeout(S._iw.t);S._iw.t=setTimeout(insWizPar,350)">
+      <div id="iwPar">${W.nombre && !W.noEs ? taxParecHTML(W.nombre, arts, a => `cerrarModal();invAjusteModal('${a.id}')`, `S._iw.noEs=true;insWizPar()`) : ''}</div>
+      <label class="f">Se mide en</label><select class="i" id="iwU" onchange="S._iw.u=this.value">${['pza', 'kg', 'g', 'l', 'ml', 'oz', 'oz fl'].map(k => `<option ${k === W.u ? 'selected' : ''}>${k}</option>`).join('')}</select>
+      <div class="small muted" style="margin-top:4px">Después puedes ponerle costo, mínimo, a quién se le pide y si es caja o paquete en ⚙️ Catálogo.</div>
+      <button class="btn pri pill full" style="margin-top:8px" onclick="act(this,insWizGuardar)">Guardar</button></div>`;
+  }
+  modal(`<div class="row between"><h2 style="margin:0">➕ Agregar insumo</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="small muted">Primero busca dónde va: así ves si ya existe y no se repite.</div>${h}`);
+}
+function insWizPar() { const W = S._iw, e = $('#iwPar'); if (e) e.innerHTML = W.nombre && !W.noEs ? taxParecHTML(W.nombre, S._iv.D.arts, a => `cerrarModal();invAjusteModal('${a.id}')`, `S._iw.noEs=true;insWizPar()`) : ''; }
+async function insWizGuardar() {
+  const W = S._iw, nombre = String(($('#iwN') || {}).value || W.nombre).trim(); if (!nombre) throw new Error('Escribe el nombre');
+  if (!W.noEs && taxParecidos(nombre, S._iv.D.arts).length) { W.nombre = nombre; insWizPintar(); throw new Error('Revisa si es alguno de los parecidos'); }
+  const cat = taxCat(W.T, W.cat), area = W.area && cat && !(cat.areas || []).includes(W.area) ? W.area : '';
+  await api('invGuardar', { negocioId: S.negocio.id, tipo: 'art', item: { nombre, u: ($('#iwU') || {}).value || W.u, factor: '', base: '', categoria: W.cat, sub: W.sub, area, inv: true, tipo: 'compra', surte: '', negs: [] } });
+  cerrarModal(); toast('🆕 ' + nombre + ' agregado ✓'); S._iv.D = null; vInventario();
+}
+
+/* ---- Lista de existencias por área, con categorías que se abren y cierran ---- */
+function invExistAgrupado(l, D) {
+  const I = S._iv, X = taxDe(D.tax), filtro = !!(I.q || I.f);
+  const areas = X.areas.filter(a => D.arts.some(z => taxAreasArt(X, z).includes(a)));
+  if (I.area && !areas.includes(I.area)) I.area = '';
+  const l2 = I.area ? l.filter(a => taxAreasArt(X, a).includes(I.area)) : l;
+  const orden = X.cats.map(c => c.n), cats = [...new Set(l2.map(a => a.categoria || 'Sin categoría'))].sort((a, b) => (orden.indexOf(a) + 1 || 99) - (orden.indexOf(b) + 1 || 99) || a.localeCompare(b));
+  I.abiertas = I.abiertas || {};
+  const tabsA = areas.length > 1 ? `<div class="tabChips invAreas" style="margin-top:6px">${[['', 'Todas']].concat(areas.map(a => [a, a])).map(([k, t]) => `<button class="${(I.area || '') === k ? 'on' : ''}" onclick="S._iv.area='${esc(k)}';invVista()">${esc(t)} <small>${k ? D.arts.filter(z => taxAreasArt(X, z).includes(k)).length : D.arts.length}</small></button>`).join('')}</div>` : '';
+  const grupo = c => {
+    const de = l2.filter(a => (a.categoria || 'Sin categoría') === c), cat = taxCat(X, c), subs = [...new Set(de.map(a => a.sub || ''))].sort((a, b) => ((cat && cat.subs.indexOf(a) + 1) || 99) - ((cat && cat.subs.indexOf(b) + 1) || 99));
+    const bajos = de.filter(a => a.bajo || a.agot).length, abierta = filtro || I.abiertas[c];
+    return `<details class="invCat" ${abierta ? 'open' : ''} ontoggle="if(!S._iv.q&&!S._iv.f)S._iv.abiertas[${esc(JSON.stringify(c))}]=this.open"><summary><span class="e">${cat ? cat.e : c === 'Sin categoría' ? '❔' : '📦'}</span><b class="grow">${esc(c)}</b>${bajos ? `<span class="tag t-warn" style="font-size:10px">⚠️ ${bajos}</span>` : ''}<span class="small muted">${de.length}</span></summary>
+      <div class="card">${subs.map(s => `${subs.length > 1 || s ? `<div class="invSub">${esc(s || 'Otros')}</div>` : ''}${de.filter(a => (a.sub || '') === s).map(invFilaHTML).join('')}`).join('')}</div></details>`;
+  };
+  return tabsA + (cats.map(grupo).join('') || (l.length ? '<div class="small muted" style="margin-top:10px">Nada en esta área con ese filtro.</div>' : '<div class="vacio"><span class="big">📦</span>Sin insumos. Da de alta tus insumos en ⚙️ Almacén, proveedores e insumos y marca "Se lleva en inventario".</div>'));
+}
+
+/* ---- 🗂️ Ordenar inventario (dueño o gerente): categorías por área, repetidos y capturas por error ---- */
+async function invOrdenAbrir() {
+  const r = await api('invTaxDatos', { negocioId: S.negocio.id });
+  S._io = { tab: 'rev', r, cats: JSON.parse(JSON.stringify(r.cats)), asig: {}, junta: {}, queda: {}, borra: {}, nuevoSub: {} };
+  invOrdenPrep(); invOrdenPintar();
+}
+function invOrdenPrep() {
+  const O = S._io, r = O.r, por = {}; r.arts.forEach(a => por[a.id] = a); O.por = por;
+  O.asig = {}; r.arts.forEach(a => { if (a.prop && !r.basura.includes(a.id)) O.asig[a.id] = { categoria: a.prop.categoria, sub: a.prop.sub, area: a.area || '' }; });
+  O.junta = {}; O.queda = {}; r.repetidos.forEach((g, i) => { O.junta[i] = !!g.seguro; O.queda[i] = invOrdenMejor(g.ids); });
+  O.borra = {}; r.basura.forEach(id => O.borra[id] = true);
+}
+/** El que se queda por defecto: el que ya tiene categoría y el nombre más completo. */
+function invOrdenMejor(ids) { const P = S._io.por; return ids.slice().sort((a, b) => (!!(P[b] || {}).sub - !!(P[a] || {}).sub) || String((P[b] || {}).nombre || '').length - String((P[a] || {}).nombre || '').length)[0]; }
+function invOrdenPintar() {
+  const O = S._io, r = O.r, P = O.por, X = { cats: O.cats, areas: r.areas };
+  const nAs = Object.keys(O.asig).length, nJ = r.repetidos.filter((g, i) => O.junta[i]).length, nB = Object.keys(O.borra).filter(k => O.borra[k]).length;
+  const tabs = [['rev', '📋 Por ordenar', nAs], ['rep', '👯 Repetidos', r.repetidos.length], ['bor', '🗑️ Por borrar', r.basura.length], ['cat', '🗂️ Categorías', O.cats.length]];
+  const catSel = (id, v) => { const c = taxCat(X, v.categoria); return `<div class="row" style="gap:6px;margin-top:4px"><select class="i" style="flex:1;padding:5px 8px" onchange="S._io.asig['${id}'].categoria=this.value;S._io.asig['${id}'].sub=(taxCat({cats:S._io.cats},this.value)||{subs:['']}).subs[0]||'';invOrdenPintar()"><option value="">Sin categoría</option>${O.cats.map(c => `<option value="${esc(c.n)}" ${c.n === v.categoria ? 'selected' : ''}>${c.e} ${esc(c.n)}</option>`).join('')}</select>
+    <select class="i" style="flex:1;padding:5px 8px" onchange="S._io.asig['${id}'].sub=this.value">${(c ? c.subs : ['']).map(s => `<option ${s === v.sub ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>`; };
+  let body = '';
+  if (O.tab === 'rev') {
+    const ids = Object.keys(O.asig), grupos = [...new Set(ids.map(id => O.asig[id].categoria || 'Sin categoría'))];
+    body = ids.length ? `<div class="small muted">Así quedaría cada insumo. Revisa y cambia lo que no esté bien; al final toca <b>Aplicar cambios</b>.</div>${grupos.map(g => `<details class="invCat" open><summary><span class="e">${taxEmo(X, g)}</span><b class="grow">${esc(g)}</b><span class="small muted">${ids.filter(id => (O.asig[id].categoria || 'Sin categoría') === g).length}</span></summary><div class="card">${ids.filter(id => (O.asig[id].categoria || 'Sin categoría') === g).map(id => `<div style="padding:6px 0;border-bottom:1px solid var(--ln)"><b class="small">${esc((P[id] || {}).nombre || '')}</b>${P[id] && P[id].categoria && P[id].categoria !== O.asig[id].categoria ? ` <span class="small muted">· antes: ${esc(P[id].categoria)}</span>` : ''}${catSel(id, O.asig[id])}</div>`).join('')}</div></details>`).join('')}`
+      : '<div class="aviso ok">Todos los insumos ya tienen categoría y subcategoría ✓</div>';
+  } else if (O.tab === 'rep') {
+    body = r.repetidos.length ? `<div class="small muted">Elige cuál se queda: las existencias, recetas y pedidos de los otros pasan a ese. Los que dicen <b>¿?</b> se parecen pero revísalos bien.</div>${r.repetidos.map((g, i) => `<div class="card ioRep ${O.junta[i] ? 'on' : ''}"><div class="row between" style="gap:8px"><b class="small">${g.seguro ? '✅ Casi seguro' : '¿? Se parecen'}</b>
+        <div class="pdvTipo" style="margin:0"><button class="${O.junta[i] ? 'on' : ''}" onclick="S._io.junta[${i}]=true;invOrdenPintar()">Juntar ✓</button><button class="${O.junta[i] ? '' : 'on'}" onclick="S._io.junta[${i}]=false;invOrdenPintar()">No</button></div></div>
+        ${g.ids.map(id => `<label class="row" style="gap:8px;padding:5px 0;align-items:center;${O.junta[i] ? '' : 'opacity:.6'}"><input type="radio" name="ioQ${i}" ${O.queda[i] === id ? 'checked' : ''} ${O.junta[i] ? '' : 'disabled'} onchange="S._io.queda[${i}]='${id}';invOrdenPintar()"><span class="grow">${esc((P[id] || {}).nombre || id)} <span class="small muted">· ${esc((P[id] || {}).u || '')}${(P[id] || {}).categoria ? ' · ' + esc(P[id].categoria) : ''}</span></span>${O.junta[i] ? (O.queda[i] === id ? '<span class="tag t-ok" style="font-size:10px">se queda</span>' : '<span class="tag" style="font-size:10px">se junta</span>') : ''}</label>`).join('')}</div>`).join('')}`
+      : '<div class="aviso ok">No encontré repetidos ✓</div>';
+  } else if (O.tab === 'bor') {
+    body = r.basura.length ? `<div class="small muted">Parecen capturas por error (un proveedor, un área o un nombre sin sentido). Quita la palomita a lo que sí es un insumo.</div><div class="card">${r.basura.map(id => `<label class="row" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--ln);align-items:center"><input type="checkbox" ${O.borra[id] ? 'checked' : ''} onchange="S._io.borra['${id}']=this.checked;invOrdenPintar()"><span class="grow">${esc((P[id] || {}).nombre || id)}${(P[id] || {}).categoria ? ` <span class="small muted">· ${esc(P[id].categoria)}</span>` : ''}</span>${O.borra[id] ? '<span class="tag t-err" style="font-size:10px">se borra</span>' : ''}</label>`).join('')}</div>`
+      : '<div class="aviso ok">Nada que borrar ✓</div>';
+  } else {
+    body = `<div class="small muted">Cada categoría puede estar en una o varias áreas: así las listas salen cortas, pero cualquiera puede usarla con "Ver todas".</div>${O.cats.map((c, i) => `<div class="card ioCat"><div class="row" style="gap:6px;align-items:center"><input class="i" style="flex:0 0 52px;width:52px;text-align:center;padding:5px" maxlength="4" value="${esc(c.e)}" onchange="S._io.cats[${i}].e=this.value"><input class="i grow" style="padding:5px 8px" maxlength="40" value="${esc(c.n)}" onchange="invOrdenRenCat(${i},this.value)"><button class="btn sm err" onclick="invOrdenQuitaCat(${i})" aria-label="Quitar categoría">✕</button></div>
+        <div class="tabChips" style="margin-top:6px">${r.areas.map(a => `<button class="${(c.areas || []).includes(a) ? 'on' : ''}" onclick="invOrdenArea(${i},'${esc(a)}')">${esc(a)}</button>`).join('')}</div>
+        <div class="ioSubs">${c.subs.map((s, j) => `<span class="chip">${esc(s)} <button onclick="S._io.cats[${i}].subs.splice(${j},1);invOrdenPintar()" aria-label="Quitar">✕</button></span>`).join('')}<input class="i" style="width:150px;padding:4px 8px;display:inline-block" placeholder="+ Subcategoría" onkeydown="if(event.key==='Enter'&&this.value.trim()){S._io.cats[${i}].subs.push(this.value.trim());invOrdenPintar()}" onchange="if(this.value.trim()){S._io.cats[${i}].subs.push(this.value.trim());invOrdenPintar()}"></div></div>`).join('')}
+      <button class="btn pill full" onclick="S._io.cats.push({n:'Nueva categoría',e:'📦',areas:[],subs:[]});invOrdenPintar()">➕ Agregar categoría</button>
+      <button class="btn pri pill full" style="margin-top:8px" onclick="act(this,invOrdenGuardarCats)">Guardar categorías</button>`;
+  }
+  modal(`<div class="row between"><h2 style="margin:0">🗂️ Ordenar inventario</h2><button class="redondo" onclick="cerrarModal();if(!S._iv.D&&S.vista==='inventario')act(null,vInventario)" aria-label="Cerrar">✕</button></div>
+    <div class="tabs ioTabs">${tabs.map(([k, t, n]) => `<button class="${O.tab === k ? 'on' : ''}" onclick="S._io.tab='${k}';invOrdenPintar()">${t}${n ? ` <small>${n}</small>` : ''}</button>`).join('')}</div>
+    ${body}
+    ${O.tab !== 'cat' ? `<div class="card" style="margin-top:10px;background:var(--bg2,#f4efe6)"><div class="small">Se aplicará: <b>${nAs}</b> con categoría · <b>${nJ}</b> grupo${nJ === 1 ? '' : 's'} juntado${nJ === 1 ? '' : 's'} · <b>${nB}</b> por borrar</div>
+      <button class="btn pri pill full" style="margin-top:8px" onclick="act(this,invOrdenAplicar)">Aplicar cambios</button></div>` : ''}`);
+}
+function invOrdenArea(i, a) { const c = S._io.cats[i], l = c.areas = c.areas || []; const k = l.indexOf(a); if (k >= 0) l.splice(k, 1); else l.push(a); invOrdenPintar(); }
+function invOrdenRenCat(i, v) {
+  const O = S._io, viejo = O.cats[i].n, nv = v.trim(); if (!nv) return invOrdenPintar();
+  O.cats[i].n = nv; Object.values(O.asig).forEach(x => { if (x.categoria === viejo) x.categoria = nv; });
+}
+function invOrdenQuitaCat(i) {
+  const O = S._io, c = O.cats[i], n = Object.values(O.asig).filter(x => x.categoria === c.n).length + O.r.arts.filter(a => a.categoria === c.n && !O.asig[a.id]).length;
+  if (n && !confirm(`${c.n} tiene ${n} insumo${n > 1 ? 's' : ''}. ¿Quitarla? Quedarán sin categoría.`)) return;
+  O.cats.splice(i, 1); invOrdenPintar();
+}
+async function invOrdenGuardarCats() {
+  const O = S._io, r = await api('invTaxGuardar', { negocioId: S.negocio.id, cats: O.cats });
+  O.r = r; O.cats = JSON.parse(JSON.stringify(r.cats)); const as = O.asig; invOrdenPrep();
+  Object.keys(as).forEach(id => { if (O.asig[id] && O.cats.some(c => c.n === as[id].categoria)) O.asig[id] = as[id]; });
+  toast('Categorías guardadas ✓'); invOrdenPintar();
+}
+async function invOrdenAplicar() {
+  const O = S._io, r = O.r;
+  const juntar = r.repetidos.map((g, i) => O.junta[i] ? { queda: O.queda[i], ids: g.ids } : null).filter(Boolean);
+  const borrar = Object.keys(O.borra).filter(k => O.borra[k]);
+  const asignar = Object.keys(O.asig).filter(id => !borrar.includes(id)).map(id => Object.assign({ id }, O.asig[id]));
+  if (!asignar.length && !juntar.length && !borrar.length) throw new Error('No hay cambios que aplicar');
+  if (!confirm(`¿Aplicar? ${asignar.length} con categoría, ${juntar.length} grupo${juntar.length === 1 ? '' : 's'} juntado${juntar.length === 1 ? '' : 's'} y ${borrar.length} borrado${borrar.length === 1 ? '' : 's'}. Juntar no se puede deshacer.`)) return;
+  const x = await api('invTaxAplicar', { negocioId: S.negocio.id, asignar, juntar, borrar });
+  toast(`✓ ${x.asignados} ordenados · ${x.juntados} juntados · ${x.borrados} borrados`);
+  if (x.avisos && x.avisos.length) alertaSuave('No se juntaron', x.avisos);
+  O.r = x.datos; O.cats = JSON.parse(JSON.stringify(x.datos.cats)); invOrdenPrep(); invOrdenPintar();
+  S._iv.D = null;
+}
+function alertaSuave(t, l) { toast(t + ': ' + l.slice(0, 3).join(' · '), 'err'); }
 
 /* ---------- 2.65 · INVENTARIO, RECETAS Y PRODUCCIÓN ---------- */
 const invOpOn = () => !!(S.negocio && modOn('inventario') && funOn('inventario', 'recetas') && modDisp('inventario'));
@@ -10431,10 +10738,10 @@ const invBaseU = a => a.tipo === 'prep' && (a.factor || 1) === 1 ? a.u : a.base 
 function invArtExtraHTML(x) {
   S._ivTipo = x.tipo === 'prep' ? 'prep' : 'compra';
   S._ivProd = JSON.parse(JSON.stringify(x.prod && x.prod.usa ? x.prod : { modo: 'porcionar', usa: [], rinde: '' }));
-  const areas = [...new Set(['Cocina', 'Barra', 'Almacén', ...S._inv.C.articulos.map(a => a.area).filter(Boolean)])];
+  const areas = [...new Set([...taxDe(S._inv.C.tax).areas, 'Almacén', ...S._inv.C.articulos.flatMap(a => taxAreasL(a.area))])];
   return `<label class="f">¿Qué es?</label>
     <div class="pdvTipo"><button class="${S._ivTipo === 'compra' ? 'on' : ''}" onclick="invTipoArt('compra',this)">🛒 Se compra</button><button class="${S._ivTipo === 'prep' ? 'on' : ''}" onclick="invTipoArt('prep',this)">🏭 Preparado (se produce aquí)</button></div>
-    <div class="row" style="gap:6px"><div class="grow"><label class="f">Área</label><input class="i" id="ivA" list="ivAreas" value="${esc(x.area || '')}" placeholder="Cocina, Barra…"><datalist id="ivAreas">${areas.map(a => `<option value="${esc(a)}">`).join('')}</datalist></div>
+    <div class="row" style="gap:6px"><div class="grow"><label class="f">Se usa en (áreas)</label><input class="i" id="ivA" list="ivAreas" value="${esc(x.area || '')}" placeholder="Cocina, Barra…"><datalist id="ivAreas">${areas.map(a => `<option value="${esc(a)}">`).join('')}</datalist></div>
       <div class="grow" id="ivCoBox" ${S._ivTipo === 'prep' ? 'style="display:none"' : ''}><label class="f">Costo por ${esc(x.u || 'unidad')}</label><input class="i pdvNum" id="ivCo" inputmode="decimal" value="${x.costo || ''}" placeholder="$"></div>
       <div class="grow"><label class="f">Mínimo (${esc(x.u || 'unidad')})</label><input class="i pdvNum" id="ivMi" inputmode="decimal" value="${x.minimo || ''}" placeholder="Opcional"></div></div>
     <div id="ivProdBox" ${S._ivTipo === 'prep' ? '' : 'style="display:none"'}>${invProdHTML()}</div>`;
@@ -10627,6 +10934,10 @@ async function vInventario() {
   if (!I.D.mgr && I.tab !== 'prod') I.tab = 'prod';
   invVista();
 }
+/** Un renglón de existencias. */
+const invFilaHTML = a => `<div class="row between invFila" style="gap:8px;padding:7px 0;border-bottom:1px solid var(--ln);cursor:pointer" onclick="invAjusteModal('${a.id}')">
+        <span>${a.tipo === 'prep' ? '🏭 ' : ''}${esc(a.nombre)}${a.minimo ? `<br><span class="small muted">mínimo ${pedCant(a.minimo)} ${esc(a.u)}</span>` : ''}${invCadTag(a)}</span>
+        <span style="text-align:right">${a.agot ? `<span class="tag ${a.agot === 'agotado' ? 't-err' : 't-warn'}" style="font-size:10px">${a.agot === 'agotado' ? '🚫 Agotado' : '⚠️ ¿Se acabó?'}</span>${a.agotQuien ? `<br><span class="small muted">Lo confirma ${esc(a.agotQuien)}</span>` : ''}<br>` : ''}<b style="${a.bajo || a.e < 0 ? 'color:var(--err)' : ''}">${a.bajo ? '⚠️ ' : ''}${invTxt(a, a.e)}</b><br><span class="small muted">${money(a.valor)}${a.contado ? ' · contado ' + fechaCorta(a.contado).split(' ').slice(0, 2).join(' ') : ''}</span></span></div>`;
 function invVista() {
   const I = S._iv, D = I.D, tabs = (D.mgr ? [['exist', '📦 Existencias'], ['prod', '🏭 Producción'], ['costos', '📊 Costos'], ['mov', '📜 Movimientos']] : [['prod', '🏭 Producción']]).filter(x => x[0] !== 'prod' || funOn('inventario', 'produccion'));
   if (!tabs.length) { html('<div class="titBar"><h2>📦 Inventario</h2></div><div class="aviso info">La producción está apagada en ⚙️ Negocio → Módulos.</div>'); return; }
@@ -10635,18 +10946,16 @@ function invVista() {
   if (I.tab === 'exist') {
     const q = (I.q || '').toLowerCase(), l = D.arts.filter(a => (!q || (a.nombre + ' ' + a.categoria + ' ' + a.area).toLowerCase().includes(q)) && (!I.f || (I.f === 'bajo' ? a.bajo || a.e < 0 : I.f === 'agot' ? !!a.agot : a.tipo === 'prep')));
     const nAg = D.arts.filter(a => a.agot).length;
-    const cats = [...new Set(l.map(a => a.categoria || 'Sin categoría'))];
-    body = `${D.semanal ? `<div class="card invSemCard" style="border:2px solid var(--pri)"><b>🔢 Hoy toca el inventario completo</b><div class="small muted">${D.semanal.arts.length} insumos. Cuenta lo que hay realmente; lo que no cuentes queda como está.</div><button class="btn pri pill full" style="margin-top:8px" onclick="invConteoCompleto('${D.semanal.id}')">Empezar a contar</button></div>` : ''}
+        body = `${D.semanal ? `<div class="card invSemCard" style="border:2px solid var(--pri)"><b>🔢 Hoy toca el inventario completo</b><div class="small muted">${D.semanal.arts.length} insumos. Cuenta lo que hay realmente; lo que no cuentes queda como está.</div><button class="btn pri pill full" style="margin-top:8px" onclick="invConteoCompleto('${D.semanal.id}')">Empezar a contar</button></div>` : ''}
       ${D.cap ? invCapCardHTML(D) : ''}
       ${D.pz && (D.pz.dudas || D.pz.sin || D.pz.auto) ? `<div class="card row" style="gap:10px;cursor:pointer;${D.pz.dudas || D.pz.sin ? 'border:2px solid var(--warn)' : ''}" onclick="act(null,invPiezasModal)"><span style="font-size:26px">🧃</span><div class="grow"><b>Productos que se venden por pieza</b><div class="small muted">${D.pz.auto} descuentan solos${D.pz.dudas ? ' · <b>' + D.pz.dudas + ' por confirmar</b>' : ''}${D.pz.sin ? ' · ' + D.pz.sin + ' sin insumo' : ''}</div></div><span class="lnk small">Revisar ›</span></div>` : ''}
       ${esDueno() || D.bodega ? `<div class="row invXls" style="gap:6px;margin:8px 0 0"><button class="btn sm pill" onclick="act(this,invPlantilla)">⬇ Formato de Excel</button><label class="btn sm pill">⬆ Subir Excel<input type="file" accept=".xlsx,.xls,.csv" hidden onchange="invSubirExcel(this)"></label>${!D.arts.length ? '<span class="small muted" style="align-self:center">Carga tu primer inventario de golpe</span>' : ''}</div>` : ''}
       ${D.alm ? `<button class="btn pri pill full" style="margin:8px 0 0;min-height:52px;font-size:17px" onclick="act(this,()=>almPedirAbrir(S._iv.lugar))">📦 Pedir al almacén</button>` : ''}
       <div class="row" style="gap:6px;margin:8px 0"><button class="btn pri pill" style="flex:1" onclick="invMovModal('entrada')">➕ Entrada</button><button class="btn pill" style="flex:1" onclick="invMovModal('merma')">🗑️ Merma</button>${D.bodega ? '' : `<button class="btn pill" style="flex:1" onclick="invConteoCompleto('')">🔢 Contar</button>`}</div>
+      ${D.mgr && !D.bodega && D.tax ? `<div class="row" style="gap:6px;margin:0 0 8px">${esDueno() ? `<button class="btn pill" style="flex:1" onclick="insWiz()">➕ Agregar insumo</button>` : ''}<button class="btn pill ${D.tax.pend && !D.tax.ordenado ? 'ioPend' : ''}" style="flex:1" onclick="act(this,invOrdenAbrir)">🗂️ Ordenar inventario${D.tax.pend && !D.tax.ordenado ? ` <span class="tag t-warn" style="font-size:10px">${D.tax.pend}</span>` : ''}</button></div>` : ''}
       <input class="i" placeholder="🔍 Buscar insumo, categoría o área" value="${esc(I.q || '')}" oninput="S._iv.q=this.value;clearTimeout(S._iv.t);S._iv.t=setTimeout(invVista,300)">
       <div class="tabChips" style="margin-top:6px">${[['', 'Todos'], ['bajo', '⚠️ Bajo mínimo (' + D.bajos + ')']].concat(nAg ? [['agot', '🚫 Agotados / por confirmar (' + nAg + ')']] : []).concat([['prep', '🏭 Preparados']]).map(([k, t]) => `<button class="${I.f === k ? 'on' : ''}" onclick="S._iv.f='${k}';invVista()">${t}</button>`).join('')}</div>
-      ${cats.map(c => `<h3 style="margin:12px 0 4px">${esc(c)}</h3><div class="card">${l.filter(a => (a.categoria || 'Sin categoría') === c).map(a => `<div class="row between invFila" style="gap:8px;padding:7px 0;border-bottom:1px solid var(--ln);cursor:pointer" onclick="invAjusteModal('${a.id}')">
-        <span>${a.tipo === 'prep' ? '🏭 ' : ''}${esc(a.nombre)}${a.area ? ` <span class="tag" style="font-size:10px">${esc(a.area)}</span>` : ''}${a.minimo ? `<br><span class="small muted">mínimo ${pedCant(a.minimo)} ${esc(a.u)}</span>` : ''}${invCadTag(a)}</span>
-        <span style="text-align:right">${a.agot ? `<span class="tag ${a.agot === 'agotado' ? 't-err' : 't-warn'}" style="font-size:10px">${a.agot === 'agotado' ? '🚫 Agotado' : '⚠️ ¿Se acabó?'}</span>${a.agotQuien ? `<br><span class="small muted">Lo confirma ${esc(a.agotQuien)}</span>` : ''}<br>` : ''}<b style="${a.bajo || a.e < 0 ? 'color:var(--err)' : ''}">${a.bajo ? '⚠️ ' : ''}${invTxt(a, a.e)}</b><br><span class="small muted">${money(a.valor)}${a.contado ? ' · contado ' + fechaCorta(a.contado).split(' ').slice(0, 2).join(' ') : ''}</span></span></div>`).join('')}</div>`).join('') || '<div class="vacio"><span class="big">📦</span>Sin insumos. Da de alta tus insumos en ⚙️ Almacén, proveedores e insumos y marca "Se lleva en inventario".</div>'}`;
+      ${invExistAgrupado(l, D)}`;
   } else if (I.tab === 'prod') {
     const urg = a => { const pr = (D.preps || {})[a.id]; return pr && pr.tarea ? 0 : a.prod.nivel ? 1 : 2; };
     const l = D.arts.filter(a => a.tipo === 'prep' && a.prod).sort((x, y) => urg(x) - urg(y) || x.nombre.localeCompare(y.nombre));
@@ -10929,7 +11238,9 @@ function invCapPintar() {
     const u = f.u || 'pza', base = ['kg', 'g', 'oz'].includes(u) ? 'g' : ['l', 'ml', 'oz fl'].includes(u) ? 'ml' : 'pza';
     form = `<div class="gLin"><b>🆕 ${esc(f.nombre)}</b> <span class="small muted">· no está en el inventario, agrégalo</span>
       <div class="row" style="gap:6px;margin-top:6px"><div class="grow"><label class="f">Se mide en</label><select class="i" id="cpU" onchange="S._cap.f.u=this.value;invCapPintar()">${CAP_U.map(k => `<option ${k === u ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
-        <div class="grow"><label class="f">Dónde se guarda</label><input class="i" id="cpA" maxlength="30" placeholder="Ej. Barra"></div></div>
+</div>
+      ${f.noEs ? '' : taxParecHTML(f.nombre, D.arts, a => `S._cap.f={a:'${a.id}'};invCapPintar()`, `S._cap.f.noEs=1;invCapPintar()`)}
+      ${taxSelHTML('cap', f.tx = f.tx || taxIni(f.nombre), D.tax)}
       ${['caja', 'paquete', 'bolsa', 'galón'].includes(u) ? envaseHTML('cpPz', u, '', ['galón'].includes(u) ? 'ml' : 'pza') : ''}
       ${invCapCantHTML(base, u, 50, lib && !c)}
       <div class="row small muted" style="gap:6px;align-items:center;margin-top:6px"><span>⏳ Caduca</span><input class="i" type="date" id="cpV" style="flex:1;padding:5px 8px"><span>opcional</span></div>
@@ -10972,7 +11283,7 @@ async function invCapGuardar(tipo) {
   if (D.pesar && $('#cpPeso')) { if (!v('cpPeso')) { if (!opc) throw new Error('Escribe el peso'); } else { d.peso = Number(v('cpPeso')); d.tara = v('cpTara') === '' ? 50 : Number(v('cpTara')); } }
   else { if (v('cpC') === '' || v('cpC') == null) { if (!opc) throw new Error('¿Cuánto hay?'); } else d.cantidad = Number(v('cpC')); }
   if (tipo === 'existe') d.a = f.a;
-  else { const env = $('#cpPz') ? envaseLeer('cpPz') : { factor: '', base: '' }; if ($('#cpPz') && !(env.factor > 0)) throw new Error('¿Qué trae cada ' + v('cpU') + '?'); Object.assign(d, { nombre: f.nombre, u: v('cpU') || 'pza', piezas: env.factor, base: env.base, area: v('cpA') || '' }); }
+  else { const env = $('#cpPz') ? envaseLeer('cpPz') : { factor: '', base: '' }; if ($('#cpPz') && !(env.factor > 0)) throw new Error('¿Qué trae cada ' + v('cpU') + '?'); Object.assign(d, { nombre: f.nombre, u: v('cpU') || 'pza', piezas: env.factor, base: env.base }, taxLeer(f.tx || {})); }
   const clase = tipo === 'nuevo' ? D.clase || '' : ''; D.clase = '';
   const r = await api('invCapturar', d);
   if (r.mia) ls('asisMia', r.mia);
