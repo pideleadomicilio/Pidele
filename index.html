@@ -1408,7 +1408,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.32';
+const APP_VER = '3.7.33';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -7390,7 +7390,7 @@ function pdvVistaCaja() {
   return `<div class="card"><b>${esc(pdvCajaNom(c))}</b> · abrió ${esc(c.abre.nombre)} a las ${hora(c.abre.ts)}
       ${fila('Ventas (' + k.n + ')', money(k.ventas))}${Object.entries(k.met).map(([m, v]) => fila('&nbsp;&nbsp;' + PDV_MET[m], money(v))).join('')}
       ${fila('Propinas con tarjeta', money(k.propinas))}${k.canceladas ? fila('Canceladas (' + k.canceladas + ')', money(k.montoCancelado)) : ''}
-      ${k.abiertasN ? fila('🍽️ Cuentas abiertas de este turno (' + k.abiertasN + ')', money(k.abiertasMonto)) + '<div class="small muted">Se suman a este turno cuando se cobren, aunque sea en el siguiente.</div>' : ''}</div>
+      ${k.abiertasN ? fila('🍽️ Cuentas abiertas de este turno (' + k.abiertasN + ')', money(k.abiertasMonto)) + '<div class="small muted">Cóbralas antes de cerrar: con cuentas abiertas no se puede hacer el corte.</div>' : ''}</div>
     ${k.rec.n ? `<div class="card"><b>👛 Recargas de monedero (${k.rec.n})</b> <span class="small muted">no son venta</span>${fila('Total recargado', money(k.rec.total))}${['efectivo', 'tarjeta', 'transferencia'].filter(m => k.rec[m]).map(m => fila('&nbsp;&nbsp;' + PDV_MET[m], money(k.rec[m]))).join('')}${k.rec.bonos ? fila('Bonos regalados', money(k.rec.bonos)) : ''}
       ${k.rec.tarjeta || k.rec.transferencia ? `<div class="small muted">En la terminal y el banco: ${k.rec.tarjeta ? 'tarjeta ' + money(pdvR(k.met.tarjeta + k.rec.tarjeta)) : ''}${k.rec.tarjeta && k.rec.transferencia ? ' · ' : ''}${k.rec.transferencia ? 'transferencias ' + money(pdvR(k.met.transferencia + k.rec.transferencia)) : ''} (ventas + recargas).</div>` : ''}</div>` : ''}
     <div class="card"><b>Efectivo en caja</b> <span class="small muted">(el cajero no ve estas cuentas)</span>
@@ -7407,8 +7407,20 @@ function pdvOtrasCajasHTML() {
     ${libres.length && pdvPuede('dc') ? `<button class="btn pill full" onclick="act(this,pdvAbrirCaja)">➕ Abrir otra caja</button>` : ''}`;
 }
 const PDV_DEN = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5];
+/** 3.7.33 · Cuentas que impiden cerrar: las de esta caja (y si es la única caja abierta, todas las abiertas). */
+function pdvCuentasPorCerrar(c) {
+  const otras = (PDV.cajasAbiertas || []).filter(x => x.id !== c.id).length;
+  return PDV.cuentas.filter(x => x.cajaId === c.id || (!otras && (!x.cajaId || !(PDV.cajasAbiertas || []).some(y => y.id === x.cajaId))));
+}
+function pdvAvisoCuentasAbiertas(l) {
+  modal(`<div style="text-align:center"><div style="font-size:44px">🍽️</div><h2 style="margin:4px 0">No puedes cerrar todavía</h2>
+    <div class="muted" style="margin:6px 0 12px">Hay ${l.length === 1 ? 'una cuenta abierta' : l.length + ' cuentas abiertas'}. Cóbrala${l.length === 1 ? '' : 's'} o haz lo que falte (cancelar, pasar a otra cuenta) y vuelve a cerrar.</div></div>
+    <div class="btns" style="flex-direction:column">${l.map(x => `<button class="btn ${l.length === 1 ? 'pri' : ''} pill full" style="justify-content:space-between;display:flex" onclick="cerrarModal();PDV.tab='mesas';PDV.fCu='ab';pdvIrCuenta('${x.id}')"><span>${esc(pdvEtiqueta(x))}</span><b>${money(pdvSaldo(x))} · Ir a cerrarla ›</b></button>`).join('')}
+      <button class="btn pill full" onclick="cerrarModal()">Regresar</button></div>`);
+}
 async function pdvCerrarCaja() {
   const c = PDV.caja; if (!c) return;
+  { const ab = pdvCuentasPorCerrar(c); if (ab.length) { pdvAvisoCuentasAbiertas(ab); return; } } // 3.7.33: no se cierra con cuentas abiertas
   PDV._desg = null;
   PDV._ci = { cajaId: c.id, deja: '', retiro: '', desglose: null, retUid: '' };
   pdvCi1();
@@ -7489,6 +7501,7 @@ function pdvNotaCierreOtro() {
 function pdvContinuarCierre() {
   const pend = S._cierrePend, c = PDV.caja;
   if (!pend || !c || c.id !== pend.cajaId) { S._cierrePend = null; return; }
+  { const ab = pdvCuentasPorCerrar(c); if (ab.length) { S._cierrePend = null; pdvAvisoCuentasAbiertas(ab); return; } } // se abrió una mientras contaban
   const k = pdvCuentas(), d = pend.r.datos, dif = pdvR(d.retiro + d.deja - k.esperado);
   if (!k.n && !(k.ventas > 0) && d.retiro > 0 && dif > 0.5 && !pend.vacioOk) { // 3.3.3
     modal(`<div style="text-align:center" data-fijo><div style="font-size:44px">🤔</div><h2 style="margin:4px 0">Este turno no tiene ventas</h2>
