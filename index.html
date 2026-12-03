@@ -1139,6 +1139,7 @@ details.invCat>summary .e{font-size:20px}details.invCat>.card{margin-top:4px}.in
 .ioPend{border-color:var(--warn,#d98b00)!important}
 .busDia{position:relative;display:flex;gap:6px;align-items:center;justify-content:center;padding:8px 10px;border:1.5px solid var(--ln);border-radius:12px;background:var(--card,#fff);cursor:pointer}.busDia input[type=date]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .pdvBus{padding:10px 12px}
+.mpIt.off{opacity:.6}.mpFila .ok{color:var(--ok,#2e9b57);font-weight:800}
 </style>
 </head>
 <body class="sinNav">
@@ -1480,7 +1481,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.42';
+const APP_VER = '3.7.43';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -5144,6 +5145,7 @@ function pintarCajaFacil(tabs, vst) {
     tiene('facturas') ? [tile('🧾', 'Facturas' + (S._facPend ? ' (' + S._facPend + ')' : ''), "PDV.tab='facturas';PDV.cuentaId='';pintarCaja()")] : [],
     tiene('monedero') ? [tile('👛', 'Lealtad', "PDV.tab='monedero';PDV.cuentaId='';pintarCaja()")] : [],
     (PDV.metas || []).some(m => m.activa !== false) && (metasVisibles() || pdvPuede('dg')) ? [tile('🎯', 'Mis metas', 'act(this,metaMiAvance)')] : [],
+    S.negocio.menuPerOn && funOn('personal', 'nomina') ? [tile('👥', 'Comida del personal', 'act(this,menuPerAbrir)')] : [], // 3.7.43
     cocDisponible() ? [tile('🍳', 'Cocina', "ir('cocina')")] : [],
     esDisp() ? [] : [tile('🛍️', 'Pedir', "modoCliente(true);ir('inicio')")],
     simple || !pdvPuede('dc') ? [tile('🧾', 'Mis tickets', "PDV.tab='ventas';PDV.fCu='ce';PDV.cuentaId='';pintarCaja()")] : [],
@@ -5280,7 +5282,8 @@ function pdvVistaVender() {
   const cj = PDV.caja, barraTurno = pdvPuede('dc') ? `<div class="pdvTurnoBar"><span>🗄️ <b>${esc(pdvCajaNom(cj))}</b> · abrió ${esc(cj.abre.nombre.split(' ')[0])} a las ${hora(cj.abre.ts)}</span><button class="btn sm" onclick="act(this,pdvCerrarCaja)">🧾 Hacer corte y cerrar turno</button></div>` : '';
   const act = PDV.cuentas.filter(x => !x.mesa), listos = new Set(PDV.comandas.filter(k => k.estado === 'listo').map(k => k.ventaId));
   const nl = act.filter(x => listos.has(x.id)).length;
-  return `${barraTurno}${act.length ? `<button class="aviso ${nl ? 'ok' : 'info'} pdvActivos" onclick="PDV.tab='mesas';pintarCaja()"><span>📋 <b>${act.length}</b> pedido(s) activo(s) por cobrar${nl ? ' · <b>' + nl + ' listo(s)</b> 📦' : ''}</span><span>Ver →</span></button>` : ''}
+  const mpBtn = S.negocio.menuPerOn && funOn('personal', 'nomina') && !vistaFacil() ? `<div style="margin:0 0 8px"><button class="btn sm pill" onclick="act(this,menuPerAbrir)">👥 Comida del personal</button></div>` : ''; // 3.7.43
+  return `${barraTurno}${mpBtn}${act.length ? `<button class="aviso ${nl ? 'ok' : 'info'} pdvActivos" onclick="PDV.tab='mesas';pintarCaja()"><span>📋 <b>${act.length}</b> pedido(s) activo(s) por cobrar${nl ? ' · <b>' + nl + ' listo(s)</b> 📦' : ''}</span><span>Ver →</span></button>` : ''}
     <div class="pdvVender"><div class="pdvMenu">${pdvMenuHTML(enC)}</div>
     <div class="pdvCarrito" id="pdvCarrito">${pdvPanelCarrito()}</div>
     ${n ? `<button class="barra pdvBarraTel" onclick="pdvVerCarrito()"><span>🛒 ${n} · Ver cuenta</span><span>${money(pdvTotal())}</span></button>` : ''}</div>`;
@@ -11829,7 +11832,7 @@ function pdvVistaPersonal() {
   if (!pdvPuede('d')) return '<div class="aviso warn">Solo el dueño ve el personal y la nómina.</div>';
   const P = PDV.per = PDV.per || { sub: 'hoy', fecha: pdvHoy() };
   if (!P.nomPer) P.nomPer = lsG('nomPer') || 'quincena'; // 2.91.1: antes abría en "Esta semana" aunque todos cobren por quincena
-  const subs = [['equipo', '👥 Equipo'], ['hoy', '🕒 Asistencia hoy', 'asistencia'], ['semana', '📅 Semana'], ['vac', '🏖️ Vacaciones', 'vacaciones'], ['nomina', '💵 Nómina', 'nomina'], ['adel', '💵 Adelantos', 'nomina'], ['metas', '🎯 Bonos y metas', 'bonos'], ['turnos', '⏱️ Turnos'], ['config', '⚙️ Reglas y horarios'], ['consumo', '🎁 Consumo', 'consumo']].filter(x => !x[2] || funOn('personal', x[2])); // 2.68: solo las funciones prendidas
+  const subs = [['equipo', '👥 Equipo'], ['hoy', '🕒 Asistencia hoy', 'asistencia'], ['semana', '📅 Semana'], ['vac', '🏖️ Vacaciones', 'vacaciones'], ['nomina', '💵 Nómina', 'nomina'], ['adel', '💵 Adelantos', 'nomina'], ['metas', '🎯 Bonos y metas', 'bonos'], ['turnos', '⏱️ Turnos'], ['config', '⚙️ Reglas y horarios'], ['consumo', '🎁 Consumo', 'consumo'], ['menuPer', '🍳 Menú del personal', 'nomina']].filter(x => !x[2] || funOn('personal', x[2])); // 2.68: solo las funciones prendidas
   if (!subs.some(x => x[0] === P.sub)) P.sub = subs.some(x => x[0] === 'hoy') ? 'hoy' : 'equipo';
   if (P.todos) { // 2.75: toda su gente, de todos sus negocios, en esta misma pantalla
     if (!navigator.onLine) return perNegChips() + '<div class="aviso warn">📴 Necesitas internet para ver a todo tu personal.</div>';
@@ -11840,6 +11843,7 @@ function pdvVistaPersonal() {
   if (P.sub === 'metas') return cab + asisVistaMetas();
   if (P.sub === 'turnos') return cab + asisVistaTurnos();
   if (P.sub === 'consumo') return cab + asisVistaConsumo();
+  if (P.sub === 'menuPer') return cab + asisVistaMenuPer(); // 3.7.43
   if (!navigator.onLine) return cab + '<div class="aviso warn">📴 El personal y la nómina necesitan internet.</div>';
   const clave = P.sub + '|' + (P.sub === 'nomina' ? (P.nomPer || '') + JSON.stringify(asisPeriodoNom(P.nomPer || 'semana')) : P.fecha);
   if (!P.datos || P.clave !== clave) {
@@ -11855,8 +11859,8 @@ function pdvVistaPersonal() {
   return cab + (P.sub === 'equipo' ? equipoVista(P.datos) : P.sub === 'hoy' ? asisVistaHoy(P.datos) : P.sub === 'vac' ? vacVistaPanel(P.datos) : P.sub === 'adel' ? adelVistaPanel(P.datos) : P.sub === 'semana' ? asisVistaSemana(P.datos) : P.sub === 'config' ? asisVistaConfig(P.datos) : asisVistaNomina(P.datos));
 }
 /* ============ 3.0 · PERSONAL EN 3 BOTONES: Hoy, Mi equipo y Pagos (las 10 pestañas de antes quedan dentro) ============ */
-const PER_GRUPOS = [['hoy', '📋', 'Hoy', ['hoy', 'semana']], ['eq', '👥', 'Mi equipo', ['equipo', 'vac', 'turnos', 'config']], ['pagos', '💵', 'Pagos', ['nomina', 'adel', 'metas', 'consumo']]];
-const PER_SUB = { hoy: '📋 Hoy', semana: '📅 Semana', equipo: '👥 Personas', vac: '🏖️ Vacaciones', turnos: '🕒 Turnos', config: '⚙️ Reglas', nomina: '💵 Nómina', adel: '💸 Adelantos', metas: '🎯 Bonos', consumo: '🍔 Consumo' };
+const PER_GRUPOS = [['hoy', '📋', 'Hoy', ['hoy', 'semana']], ['eq', '👥', 'Mi equipo', ['equipo', 'vac', 'turnos', 'config']], ['pagos', '💵', 'Pagos', ['nomina', 'adel', 'metas', 'consumo', 'menuPer']]];
+const PER_SUB = { hoy: '📋 Hoy', semana: '📅 Semana', equipo: '👥 Personas', vac: '🏖️ Vacaciones', turnos: '🕒 Turnos', config: '⚙️ Reglas', nomina: '💵 Nómina', adel: '💸 Adelantos', metas: '🎯 Bonos', consumo: '🍔 Consumo', menuPer: '🍳 Menú personal' };
 function perCabecera(subs, P) {
   const disp = subs.map(x => x[0]), gs = PER_GRUPOS.map(g => [g[0], g[1], g[2], g[3].filter(k => disp.includes(k))]).filter(g => g[3].length);
   const g = gs.find(x => x[3].includes(P.sub)) || gs[0];
@@ -13946,6 +13950,104 @@ async function consumoHistorial(uid) {
     ${l.map(x => `<div class="pdvFila g"><span>${fechaCorta(x.ts)} · ${{ asignado: '🎁 Bono', devuelto: '↩️ Devuelto', ajuste: '🔧 Ajuste' }[x.tipo] || '🍽️ Consumió'}<small>${esc(x.nota || x.folio || '')} · ${esc(x.por.nombre.split(' ')[0])}</small></span><span></span><b style="color:${x.tipo === 'usado' || (x.tipo === 'ajuste' && x.monto < 0) ? 'inherit' : 'var(--ok)'}">${x.tipo === 'ajuste' ? (x.monto < 0 ? '−' : '+') + money(Math.abs(x.monto)) : (x.tipo !== 'usado' ? '+' : '−') + money(x.monto)}</b></div>`).join('') || '<div class="muted">Sin movimientos</div>'}`);
 }
 /** Campos del cobro cuando se paga con consumo de personal. */
+/* ---------- 3.7.43 · MENÚ DEL PERSONAL ---------- */
+/** Dueño/gerente: Personal → Pagos → 🍳 Menú del personal (prender, reglas y platillos). */
+function asisVistaMenuPer() {
+  const E = S._mpe;
+  if (!E || E.nid !== S.negocio.id) {
+    if (!S._mpeCarg) { S._mpeCarg = true; api('menuPerDatos', { negocioId: S.negocio.id, editar: true }).then(r => { S._mpe = { nid: S.negocio.id, cfg: r.cfg, prods: r.prods }; }).catch(e => toast(e.message, 'err')).finally(() => { S._mpeCarg = false; pintarCaja(); }); }
+    return '<div class="muted" style="padding:12px">Cargando…</div>';
+  }
+  const c = E.cfg, it = (x, i) => `<div class="card mpIt ${x.on ? '' : 'off'}"><div class="row" style="gap:6px;align-items:center">
+      <input class="i grow" style="padding:6px 8px" maxlength="60" value="${esc(x.n)}" placeholder="Nombre del platillo" onchange="S._mpe.cfg.items[${i}].n=this.value">
+      <input class="i pdvNum" style="flex:0 0 88px;width:88px;padding:6px 8px" inputmode="decimal" value="${x.p || ''}" placeholder="$0 gratis" onchange="S._mpe.cfg.items[${i}].p=Number(this.value)||0">
+      <button class="btn sm err" aria-label="Quitar" onclick="S._mpe.cfg.items.splice(${i},1);pintarCaja()">✕</button></div>
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center">
+      <div class="pdvTipo" style="margin:0"><button class="${x.t === 'a' ? 'on' : ''}" onclick="S._mpe.cfg.items[${i}].t='a';pintarCaja()">🍽️ Alimento</button><button class="${x.t === 'b' ? 'on' : ''}" onclick="S._mpe.cfg.items[${i}].t='b';pintarCaja()">🥤 Bebida</button></div>
+      <label class="small row" style="gap:4px;align-items:center"><input type="checkbox" ${x.on ? 'checked' : ''} onchange="S._mpe.cfg.items[${i}].on=this.checked;pintarCaja()"> Disponible</label></div>
+    <input class="i" style="margin-top:6px;padding:6px 8px" maxlength="300" value="${esc((x.ops || []).join(', '))}" placeholder="Opciones separadas por coma (ej. revueltos, estrellados, a la mexicana)" onchange="S._mpe.cfg.items[${i}].ops=this.value.split(',').map(s=>s.trim()).filter(Boolean)">
+    <div class="small muted" style="margin-top:4px">${x.prod ? '🔗 Del menú: ' + esc((E.prods.find(p => p.id === x.prod) || {}).n || '—') + ' (descuenta su receta del inventario)' : '🆕 Solo para el personal'}${x.p ? '' : ' · <b>Gratis</b>'}</div></div>`;
+  return `<div class="card"><div class="row between" style="gap:10px;align-items:center"><div><b>🍳 Menú del personal</b><div class="small muted">Platillos con precio especial. Solo en horario de trabajo y se carga directo a su nómina con su código.</div></div>
+      <label class="sw" aria-label="Prender o apagar"><input type="checkbox" ${c.on ? 'checked' : ''} onchange="S._mpe.cfg.on=this.checked;pintarCaja()"><i></i></label></div></div>
+    <h3 style="margin:14px 0 6px">⏰ Reglas</h3>
+    <div class="card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="small">Horario</span><input class="i" type="time" style="flex:1;min-width:110px" value="${c.desde}" onchange="S._mpe.cfg.desde=this.value"><span class="small">a</span><input class="i" type="time" style="flex:1;min-width:110px" value="${c.hasta}" onchange="S._mpe.cfg.hasta=this.value"></div>
+      <div class="small muted" style="margin-top:2px">Vacío = todo el día de trabajo.</div>
+      <label class="row small" style="gap:6px;align-items:center;margin-top:10px"><input type="checkbox" ${c.checado ? 'checked' : ''} onchange="S._mpe.cfg.checado=this.checked"> Solo si ya checó su entrada (en su turno)</label>
+      <div class="row" style="gap:8px;margin-top:10px"><div class="grow"><label class="f">🍽️ Alimentos por día</label><input class="i pdvNum" inputmode="numeric" value="${c.maxA || ''}" placeholder="Sin límite" onchange="S._mpe.cfg.maxA=Number(this.value)||0"></div>
+        <div class="grow"><label class="f">🥤 Bebidas por día</label><input class="i pdvNum" inputmode="numeric" value="${c.maxB || ''}" placeholder="Sin límite" onchange="S._mpe.cfg.maxB=Number(this.value)||0"></div></div></div>
+    <h3 style="margin:14px 0 6px">📋 Platillos (${c.items.length})</h3>
+    ${c.items.map(it).join('') || '<div class="muted small" style="padding:6px 2px">Aún no hay platillos.</div>'}
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn pill" style="flex:1" onclick="S._mpe.cfg.items.push({id:'',n:'',p:0,t:'a',prod:'',ops:[],on:true});pintarCaja()">➕ Platillo nuevo</button>
+      <select class="i" style="flex:1" onchange="if(this.value){const p=S._mpe.prods.find(x=>x.id===this.value);S._mpe.cfg.items.push({id:'',n:p.n,p:p.p,t:/bebida|caf|refresco|jugo|agua|té|licuado|frapp/i.test(p.cat+' '+p.n)?'b':'a',prod:p.id,ops:[],on:true});pintarCaja()}"><option value="">➕ Del menú, con otro precio…</option>${E.prods.map(p => `<option value="${p.id}">${esc(p.n)} · ${money(p.p)}</option>`).join('')}</select></div>
+    <button class="btn pri pill full" style="margin-top:12px" onclick="act(this,menuPerGuardarCfg)">Guardar menú del personal</button>
+    <button class="btn pill full" style="margin-top:8px" onclick="act(this,menuPerReporteVer)">📊 Lo que consumió el personal</button>`;
+}
+async function menuPerGuardarCfg() {
+  const c = S._mpe.cfg; if (c.items.some(x => !String(x.n || '').trim())) throw new Error('Ponle nombre a cada platillo');
+  if (c.desde && c.hasta && c.desde === c.hasta) throw new Error('El horario empieza y termina a la misma hora');
+  const r = await api('menuPerGuardar', { negocioId: S.negocio.id, cfg: c }); S._mpe.cfg = r.cfg; S.negocio.menuPerOn = r.cfg.on;
+  toast('🍳 Menú del personal guardado' + (r.cfg.on ? '' : ' (apagado)')); pintarCaja();
+}
+async function menuPerReporteVer() {
+  const hoy = pdvHoy(), desde = hoy.slice(0, 8) + '01', r = await api('menuPerReporte', { negocioId: S.negocio.id, desde, hasta: hoy });
+  const por = {}; r.lista.forEach(x => { const p = por[x.nombre] = por[x.nombre] || { n: 0, t: 0 }; p.n++; p.t += x.total; });
+  modal(`<div class="row between"><h2 style="margin:0">📊 Menú del personal · este mes</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    ${r.lista.length ? `<div class="card">${Object.entries(por).sort((a, b) => b[1].t - a[1].t).map(([n, p]) => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span>${esc(n)} <span class="small muted">· ${p.n} pedido${p.n === 1 ? '' : 's'}</span></span><b>${p.t ? money(p.t) : 'Gratis'}</b></div>`).join('')}
+      <div class="row between" style="padding:8px 0 0"><b>A nómina</b><b>${money(r.lista.reduce((s, x) => s + x.total, 0))}</b></div></div>
+      <h3 style="margin:12px 0 6px">Detalle</h3>${r.lista.map(x => `<div class="pdvFila g"><span>${fechaCorta(x.creado)} · ${esc(x.nombre)}<small>${x.items.map(i => i.cant + '× ' + esc(i.nombre) + (i.op ? ' (' + esc(i.op) + ')' : '')).join(', ')} · levantó ${esc(String(x.por || '').split(' ')[0])}</small></span><span></span><b>${x.total ? money(x.total) : 'Gratis'}</b></div>`).join('')}`
+      : '<div class="vacio"><span class="big">🍳</span>Este mes nadie ha pedido del menú del personal.</div>'}`);
+}
+
+/** Caja: levantar la comida de alguien del personal; la persona autoriza con su código. */
+async function menuPerAbrir() {
+  const r = await api('menuPerDatos', { negocioId: PDV.nid || S.negocio.id });
+  if (!r.cfg.on) throw new Error('El menú del personal está apagado');
+  S._mp = { cfg: r.cfg, uid: '', car: {}, ops: {}, nota: '', usado: null, motivo: '' }; menuPerPintar();
+}
+async function menuPerQuien(uid) {
+  const M = S._mp; M.uid = uid; M.usado = null; M.motivo = ''; menuPerPintar();
+  if (!uid) return;
+  const r = await api('menuPerDatos', { negocioId: PDV.nid || S.negocio.id, usuarioId: uid }); if (S._mp !== M || M.uid !== uid) return;
+  M.usado = r.usado; M.motivo = r.motivo; menuPerPintar();
+}
+function menuPerCant(id, d) { const M = S._mp; M.car[id] = Math.max(0, Math.min(10, (M.car[id] || 0) + d)); if (!M.car[id]) delete M.car[id]; menuPerPintar(); }
+function menuPerPintar() {
+  const M = S._mp, c = M.cfg, gente = nominaGente(), its = c.items.filter(x => x.on), nom = (gente.find(g => g.uid === M.uid) || {}).nombre || '';
+  const sel = its.filter(x => M.car[x.id]), A = sel.filter(x => x.t === 'a').reduce((s, x) => s + M.car[x.id], 0), B = sel.filter(x => x.t === 'b').reduce((s, x) => s + M.car[x.id], 0);
+  const tot = pdvR(sel.reduce((s, x) => s + M.car[x.id] * x.p, 0)), U = M.usado || { a: 0, b: 0 };
+  const quedaA = c.maxA ? c.maxA - U.a - A : 99, quedaB = c.maxB ? c.maxB - U.b - B : 99;
+  const fila = x => `<div class="row between mpFila" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--ln);align-items:center"><div class="grow"><b>${esc(x.n)}</b> <span class="small ${x.p ? '' : 'ok'}">${x.p ? money(x.p) : 'Gratis'}</span>
+      ${x.ops.length && M.car[x.id] ? `<select class="i" style="margin-top:4px;padding:4px 8px" onchange="S._mp.ops['${x.id}']=this.value"><option value="">¿Cómo lo quiere?</option>${x.ops.map(o => `<option ${M.ops[x.id] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : ''}</div>
+    <div class="row" style="gap:6px;align-items:center">${M.car[x.id] ? `<button class="btn sm pill" onclick="menuPerCant('${x.id}',-1)">−</button><b style="min-width:18px;text-align:center">${M.car[x.id]}</b>` : ''}<button class="btn sm pill ${M.car[x.id] ? '' : 'pri'}" ${(x.t === 'a' ? quedaA : quedaB) <= 0 ? 'disabled' : ''} onclick="menuPerCant('${x.id}',1)">＋</button></div></div>`;
+  const grupo = (t, tit) => { const l = its.filter(x => x.t === t); return l.length ? `<h3 style="margin:12px 0 2px">${tit}${(t === 'a' ? c.maxA : c.maxB) ? ` <span class="small muted">· hoy lleva ${t === 'a' ? U.a : U.b} de ${t === 'a' ? c.maxA : c.maxB}</span>` : ''}</h3><div class="card" style="padding:2px 12px">${l.map(fila).join('')}</div>` : ''; };
+  modal(`<div class="row between"><h2 style="margin:0">🍳 Comida del personal</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    ${c.desde && c.hasta ? `<div class="small muted">Horario: ${esc(c.desde)} a ${esc(c.hasta)}${c.checado ? ' · con entrada checada' : ''}</div>` : c.checado ? '<div class="small muted">Solo con entrada checada (en su turno)</div>' : ''}
+    <label class="f">¿Quién pide?</label><select class="i" onchange="act(null,()=>menuPerQuien(this.value))"><option value="">Elige…</option>${gente.map(g => `<option value="${g.uid}" ${g.uid === M.uid ? 'selected' : ''}>${esc(g.nombre)}</option>`).join('')}</select>
+    ${gente.length ? '' : '<div class="aviso warn small" style="margin-top:6px">Nadie del personal tiene código. Cada quien lo crea en 🔑 Mi código.</div>'}
+    ${M.uid && !M.usado && !M.motivo ? '<div class="muted small" style="padding:8px 0">Revisando…</div>' : ''}
+    ${M.motivo ? `<div class="aviso warn" style="margin-top:8px">${esc(M.motivo)}</div>` : ''}
+    ${M.uid && M.usado && !M.motivo ? `${grupo('a', '🍽️ Alimentos')}${grupo('b', '🥤 Bebidas')}
+      <label class="f">Nota para cocina (opcional)</label><input class="i" maxlength="80" value="${esc(M.nota)}" oninput="S._mp.nota=this.value">
+      ${sel.length ? `<div class="card" style="margin-top:10px"><div class="row between"><b>Total a su nómina</b><b style="font-size:20px">${tot ? money(tot) : 'Gratis'}</b></div>
+        <label class="f">🔑 Código de ${esc(nom.split(' ')[0])} para autorizar</label><input class="i" id="mpPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Lo escribe ${esc(nom.split(' ')[0])}">
+        <button class="btn pri pill full" style="margin-top:10px" onclick="act(this,menuPerMandar)">Autorizar y mandar a cocina</button></div>` : ''}` : ''}`);
+}
+async function menuPerMandar() {
+  const M = S._mp, pin = (($('#mpPin') || {}).value || '').trim(); if (!pin) throw new Error('Falta el código de la persona');
+  if (!navigator.onLine) throw new Error('Se necesita internet para cargar a nómina');
+  const faltaOp = M.cfg.items.find(x => M.car[x.id] && x.ops.length && !M.ops[x.id]); if (faltaOp) throw new Error(faltaOp.n + ': ¿cómo lo quiere?');
+  const items = Object.keys(M.car).map(id => ({ id, cant: M.car[id], op: M.ops[id] || '', nota: M.nota }));
+  const r = await api('menuPerPedir', { negocioId: PDV.nid || S.negocio.id, usuarioId: M.uid, pin, items });
+  if (pdvCocinaOn()) {
+    const ts = Date.now(), ref = pdvCol('comandas').doc(), k = { ventaId: r.id, folio: r.folio, etiqueta: '👥 Personal · ' + r.nombre.split(' ')[0], tipo: 'personal', ronda: 1, agregado: false, dia: pdvDiaTrabajo(), ts,
+      salida: ts + (Number(S.negocio.tiempoPrep) || 15) * 60000, estado: 'preparando', mesero: pdvYo(), personal: true,
+      items: r.items.map(i => ({ k: Math.random().toString(36).slice(2, 10), id: i.prod || '', nombre: i.nombre, llevar: null, cant: i.cant, variante: i.op || '', extras: [], sin: [], nota: i.nota || '' })) };
+    pdvGuardar(ref.set(JSON.parse(JSON.stringify(k)))); (PDV.comandas = PDV.comandas || []).push(Object.assign({ id: ref.id }, k));
+  }
+  cerrarModal(); toast(`🍳 ${r.folio} · ${r.nombre.split(' ')[0]}: ${r.total ? money(r.total) + ' a su nómina' : 'gratis'}${pdvCocinaOn() ? ' · ya está en cocina' : ''}`);
+  if (S.vista === 'caja') pintarCaja();
+}
+
 /* ---------- 2.89 · A cuenta de nómina (caja) y adelantos ---------- */
 const ADEL_TXT = { efectivo: '💵 Adelanto en efectivo', platillo: '🍽️ Consumo a cuenta de nómina', manual: '✍️ Adelanto capturado', saldo: '↪️ Saldo de la nómina anterior' };
 const nominaGente = () => Object.entries(PDV.personal || {}).filter(([, x]) => x && x.pin).map(([uid, x]) => ({ uid, nombre: x.nombre || '' })).sort((a, b) => a.nombre.localeCompare(b.nombre));
