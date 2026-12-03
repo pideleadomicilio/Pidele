@@ -1106,6 +1106,16 @@ body.tNav .nCard .img::after{content:'';position:absolute;bottom:4px;right:4px;w
 body.tNav nav .navMon .fab{background:radial-gradient(circle at 34% 28%,#FFF6CC 0,#F7D774 35%,#E0A82E 75%,#B8862A);box-shadow:0 6px 16px rgba(160,110,20,.45)}
 body.tNav nav .navMon .navMonT{color:#9A6B12}
 @media (min-width:1024px){body.tNav #tVilla{left:104px;bottom:0}body.tNav main{padding-bottom:110px}}
+/* 3.7.41 · En tableta o pantalla grande la barra de la caja fácil (Cuentas · VENDER · Más) se queda abajo; antes tomaba el estilo del menú lateral y se encimaba arriba */
+@media (min-width:1024px){
+  nav.fNav{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));left:12px;right:12px;width:auto;height:68px;max-width:640px;display:grid;grid-template-columns:1fr 1.35fr 1fr;flex-direction:row;align-items:center;gap:6px;padding:0 8px;border:0;border-radius:24px;box-shadow:0 10px 26px rgba(60,44,20,.22);z-index:61}
+  nav.fNav button{width:auto;height:54px;padding:0;border-radius:18px;font-size:14px;max-width:none}
+  nav.fNav button:hover{background:var(--pri-xs)}
+  nav.fNav button.on{background:var(--pri-s)}
+  nav.fNav .fVen,nav.fNav .fVen:hover{background:var(--pri);font-size:18px}
+  nav.fNav .fVen.on{background:var(--pri2)}
+  body.cajaFacil #tVilla,body.tNav.cajaFacil #tVilla{left:0;bottom:calc(84px + env(safe-area-inset-bottom))}
+}
 .monRegla{font-size:14px;font-weight:700;margin:8px 0 0;padding:8px 10px;border-radius:12px;background:var(--bg)}
 .monAlta{max-width:440px;margin:0 auto;padding-top:8px}
 .vtLista{max-height:60vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
@@ -1470,7 +1480,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.40';
+const APP_VER = '3.7.41';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
