@@ -945,6 +945,16 @@ body:has(.invCapFab) #burAlm{bottom:calc(208px + env(safe-area-inset-bottom))}
 #burAlmS{position:fixed;right:0;top:24%;z-index:189;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;font-family:inherit}#burAlmS>*{pointer-events:auto}
 .almBola{background:radial-gradient(circle at 35% 30%,#7fb35f,#3B7A3A 55%,#24552A)!important;box-shadow:0 12px 30px rgba(36,85,42,.5)!important}.almBola::before,.almBola::after{border-color:rgba(59,122,58,.55)!important}
 .almPill{border-color:#3B7A3A!important}.almPill .t1{color:#2C5E2C!important}.almPill .go{background:#3B7A3A!important}
+/* 3.7.34 · Reposición de cierre */
+#burRepo{position:fixed;right:0;top:44%;z-index:188;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;font-family:inherit}#burRepo>*{pointer-events:auto}
+.repoBola{background:radial-gradient(circle at 35% 30%,#8FB4E3,#2C6FB0 55%,#1C4A7A)!important;box-shadow:0 12px 30px rgba(28,74,122,.45)!important}.repoBola::before,.repoBola::after{border-color:rgba(44,111,176,.55)!important}
+.repoPill{border-color:#2C6FB0!important}.repoPill .t1{color:#1C4A7A!important}.repoPill .go{background:#2C6FB0!important}
+.rpChips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.rpChips button{border:0;border-radius:99px;padding:7px 12px;font:inherit;font-weight:900;font-size:13px;background:var(--bg);color:var(--tx2);cursor:pointer}.rpChips button.on{background:var(--pri);color:#fff}
+.rpIt{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}.rpIt:last-child{border:0}
+.rpIt input[type=checkbox]{width:24px;height:24px;accent-color:var(--pri)}
+.rpIt b{display:block;font-size:15px}.rpIt small{font-weight:700;color:var(--tx2)}
+.rpQ{display:flex;align-items:center;gap:3px}.rpQ button{width:32px;height:32px;border-radius:10px;border:0;background:var(--bg);font-weight:900;font-size:17px;cursor:pointer}.rpQ input{width:52px;text-align:center;padding:6px 2px}
+.rpTag{display:inline-block;border-radius:99px;padding:1px 7px;font-size:10.5px;font-weight:900;margin-left:4px;vertical-align:1px}.rpTag.alm{background:#D6EEEF;color:#1D5761}.rpTag.comp{background:#FBE0D8;color:#8F3320}
 @keyframes burEntra2{0%{transform:translateX(-130%)}100%{transform:none}}
 .almFila{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--ln)}
 .almFila input[type=checkbox]{width:24px;height:24px;accent-color:var(--pri)}
@@ -1408,7 +1418,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.33';
+const APP_VER = '3.7.34';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2054,9 +2064,115 @@ function almBurSurtir() {
       <div class="bs"><button class="go" onclick="${marcar}almSurtirAbrir(0);almBurSurtir()">Ver y surtir</button><button class="x" onclick="${marcar}almBurSurtir()">Luego</button></div></div>
       <button class="burBola almBola" onclick="${marcar}almSurtirAbrir(0);almBurSurtir()" aria-label="Pedido de insumos por surtir">📦<span class="burN">${l.length}</span></button></div>`;
 }
+/* ============ 3.7.34 · REPOSICIÓN DE CIERRE ============
+ * Noche: cada área confirma lo que se repone mañana (burbuja una hora antes de cerrar y al checar salida).
+ * Mañana: el encargado revisa la lista junta y la manda (almacén → pedido; compras → por pedir); los demás la revisan.
+ * El dueño recibe el reporte a las 11 pm (o 11:30 pm si faltó alguien). */
+const repoAreaTxt = a => a || 'Sin área';
+function repoBur() {
+  let d = $('#burRepo'); const R = (S._almAv || {}).repo;
+  const noche = R && R.abierta && R.miArea != null && !R.mandada && R.n > 0, manana = R && R.manana && (R.enc || !R.revisado);
+  if ((!noche && !manana) || S.modoCliente || S.vista === 'entrar') { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'burRepo'; document.body.appendChild(d); }
+  const k = (noche ? 'n' : 'm') + pdvHoy(), mini = ls('repoVisto') === k, firma = k + mini + (R.n || 0); if (d._firma === firma) return; d._firma = firma;
+  const fn = noche ? `repoAbrir()` : `repoMananaAbrir()`, marcar = `ls('repoVisto','${k}');`;
+  const t1 = noche ? '📋 Reposición para mañana' : '🌅 Lo que dejó la noche', t2 = noche ? `<b>${esc(repoAreaTxt(R.miArea))}</b> · ${R.n} insumo${R.n === 1 ? '' : 's'} en 0 o bajo el mínimo` : R.enc ? 'Revisa la lista y manda el pedido' : 'Revisa la lista del turno de la noche';
+  d.innerHTML = mini ? `<button class="burBola chica repoBola" onclick="${fn}" aria-label="${t1}">${noche ? '📋' : '🌅'}</button>`
+    : `<div class="burGr"><div class="burPill repoPill"><div class="t1">${t1}</div><div class="t2">${t2}</div><div class="bs"><button class="go" onclick="${marcar}${fn};repoBur()">${noche ? 'Ver lista' : 'Revisar'}</button><button class="x" onclick="${marcar}repoBur()">Luego</button></div></div>
+      <button class="burBola repoBola" onclick="${marcar}${fn};repoBur()" aria-label="${t1}">${noche ? '📋' : '🌅'}</button></div>`;
+}
+async function repoAbrir(area, salida) {
+  const D = S._rp = await api('repoDatos', { negocioId: S.negocio.id, area: area == null ? undefined : area });
+  D.sel = {}; D.items.forEach(i => { D.sel[i.a] = { c: i.c, on: true }; }); D.salida = salida || null;
+  repoPintar();
+}
+function repoPintar() {
+  const D = S._rp, it = D.items, on = it.filter(i => D.sel[i.a] && D.sel[i.a].on).length;
+  const est = a => a.enviado ? (a.enviado.auto ? ' ⚙️' : ' ✓') : ' ⏳';
+  const fila = i => { const x = D.sel[i.a] || { c: i.c, on: false }; return `<div class="rpIt"><input type="checkbox" ${x.on ? 'checked' : ''} onchange="S._rp.sel['${i.a}'].on=this.checked;repoPintar()" aria-label="${esc(i.n)}">
+      <div><b>${esc(i.n)}<span class="rpTag ${i.dest}">${i.dest === 'comp' ? 'compras' : 'almacén'}</span></b><small style="color:${i.e <= 0 ? 'var(--err)' : '#9A6B12'}">${i.e <= 0 ? 'En 0' : 'Quedan ' + i.e}${i.min ? ' · mínimo ' + i.min : ''} ${esc(i.u || '')}</small></div>
+      <div class="rpQ"><button onclick="repoQ('${i.a}',-1)" aria-label="Menos">−</button><input class="i pdvNum" inputmode="decimal" value="${esc(String(x.c))}" onchange="S._rp.sel['${i.a}'].c=Number(this.value)||0"><button onclick="repoQ('${i.a}',1)" aria-label="Más">+</button></div></div>`; };
+  modal(`<div class="row between"><h2 style="margin:0">📋 ${D.salida ? 'Tu pedido no se ha mandado' : '¿Qué hay que reponer mañana?'}</h2><button class="redondo" onclick="S._rp=null;cerrarModal()" aria-label="Cerrar">✕</button></div>
+    ${D.salida ? `<div class="aviso warn" style="margin:6px 0">Antes de checar tu salida: <b>¿deseas mandar el pedido de ${esc(repoAreaTxt(D.area))}?</b></div>` : `<div class="small muted" style="margin:4px 0">Quita lo que no haga falta y ajusta cuánto. Lo que confirmes le aparece al turno de la mañana. Cierre a las ${esc(D.cierre)}.</div>`}
+    ${D.salida ? '' : `<div class="rpChips">${D.areas.map(a => `<button class="${a.area === D.area ? 'on' : ''}" onclick="act(this,()=>repoAbrir('${esc(a.area)}'))">${esc(repoAreaTxt(a.area))}${est(a)}</button>`).join('')}</div>`}
+    ${D.enviada ? `<div class="aviso ok small" style="margin-bottom:8px">✓ Ya se mandó${(D.areas.find(a => a.area === D.area) || {}).enviado ? ' por ' + esc(D.areas.find(a => a.area === D.area).enviado.por) + ' a las ' + esc(D.areas.find(a => a.area === D.area).enviado.hora) : ''}. Si corriges, se reemplaza.</div>` : ''}
+    <div class="card" style="padding:4px 12px">${it.map(fila).join('') || '<div class="muted" style="padding:10px 0">El inventario no marca nada en 0 ni bajo el mínimo en esta área.</div>'}</div>
+    <div class="row" style="gap:6px;margin:4px 0"><input class="i" id="rpBus" list="rpArts" placeholder="＋ Agregar otro insumo…" style="flex:1"><datalist id="rpArts">${D.arts.map(a => `<option value="${esc(a.n)}">`).join('')}</datalist><button class="btn sm" onclick="repoAgregar()">Agregar</button></div>
+    <div class="btns" style="flex-direction:column">
+      <button class="btn pri pill full" onclick="act(this,repoConfirmar)">${D.salida ? 'Mandar pedido y marcar salida' : (on ? `Confirmar lista de ${esc(repoAreaTxt(D.area))} (${on})` : `No hace falta nada en ${esc(repoAreaTxt(D.area))}`)}</button>
+      ${D.salida ? `<button class="btn pill full" onclick="const n=S._rp.salida;S._rp=null;cerrarModal();act(null,()=>asisMarcarFlujo(n,true))">No mandar pedido y marcar salida</button>` : ''}</div>`);
+}
+function repoQ(a, d) { const x = S._rp.sel[a]; x.c = Math.max(0, Math.round(((Number(x.c) || 0) + d) * 100) / 100); x.on = x.c > 0; repoPintar(); }
+function repoAgregar() {
+  const D = S._rp, v = ($('#rpBus') || {}).value || '', a = D.arts.find(z => gNorm(z.n) === gNorm(v));
+  if (!a) { toast('Elige un insumo de la lista', 'err'); return; }
+  if (!D.items.some(i => i.a === a.a)) D.items.push({ a: a.a, n: a.n, u: a.u, e: '', min: 0, c: 1, dest: 'alm' });
+  D.sel[a.a] = { c: (D.sel[a.a] || {}).c || 1, on: true }; repoPintar();
+}
+async function repoConfirmar() {
+  const D = S._rp, items = D.items.filter(i => D.sel[i.a] && D.sel[i.a].on && Number(D.sel[i.a].c) > 0).map(i => ({ a: i.a, c: Number(D.sel[i.a].c), dest: i.dest, e: i.e }));
+  await api('repoMandar', { negocioId: S.negocio.id, area: D.area, items });
+  toast(items.length ? '📋 Lista de ' + repoAreaTxt(D.area) + ' mandada ✓' : 'Listo: no hace falta nada ✓');
+  const sal = D.salida; S._rp = null; cerrarModal(); almCargar(true);
+  if (sal) await asisMarcarFlujo(sal, true);
+}
+/** Al checar la salida (en la noche): si su área no mandó la lista, se la propone. Devuelve true si mostró la pregunta. */
+async function repoAntesSalida(nid) {
+  try {
+    const x = (ls('asisMia') || []).find(y => y.negocioId === nid && y.hoy && y.hoy.fecha === pdvHoy());
+    if (!x || !x.hoy.entrada || x.hoy.salida || !S.negocio || S.negocio.id !== nid || !invOpOn()) return false;
+    const D = await api('repoDatos', { negocioId: nid }); if (!D.abierta || D.enviada || !D.miArea || D.area !== D.miArea || !D.items.length) return false;
+    S._rp = D; D.sel = {}; D.items.forEach(i => { D.sel[i.a] = { c: i.c, on: true }; }); D.salida = nid; repoPintar(); return true;
+  } catch (e) { return false; }
+}
+/* --- la mañana --- */
+async function repoMananaAbrir() {
+  const M = S._rm = await api('repoManana', { negocioId: S.negocio.id });
+  if (!M.hay) { toast('No hay lista pendiente de la noche'); almCargar(true); return; }
+  M.sel = {}; M.items.forEach(i => { M.sel[i.a] = { c: i.c, on: true }; });
+  repoMananaPintar();
+}
+function repoMananaPintar() {
+  const M = S._rm, E = M.puedeMandar, sec = d => M.items.filter(i => (i.dest === 'comp') === (d === 'comp'));
+  const fila = i => { const x = M.sel[i.a]; return `<div class="rpIt" style="${E ? '' : 'grid-template-columns:1fr auto'}">${E ? `<input type="checkbox" ${x.on ? 'checked' : ''} onchange="S._rm.sel['${i.a}'].on=this.checked;repoMananaPintar()" aria-label="${esc(i.n)}">` : ''}
+      <div><b>${esc(i.n)}</b><small>${i.de.map(z => esc(repoAreaTxt(z.area)) + (z.auto ? ' · sin confirmar' : ' · ' + esc(z.por))).join(' + ')}</small></div>
+      ${E ? `<div class="rpQ"><button onclick="repoMQ('${i.a}',-1)">−</button><input class="i pdvNum" inputmode="decimal" value="${esc(String(x.c))}" onchange="S._rm.sel['${i.a}'].c=Number(this.value)||0"><button onclick="repoMQ('${i.a}',1)">+</button></div>` : `<b>${i.c} ${esc(i.u || '')}</b>`}</div>`; };
+  const A = sec('alm'), C = sec('comp'), sinConf = M.areas.filter(a => a.auto);
+  const nA = A.filter(i => M.sel[i.a].on).length, nC = C.filter(i => M.sel[i.a].on).length;
+  modal(`<div class="row between"><h2 style="margin:0">🌅 Lo que dejó la noche</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="small muted" style="margin:4px 0 8px">${M.areas.map(a => esc(repoAreaTxt(a.area)) + (a.auto ? ' ⚙️' : ' ✓ ' + esc(a.por))).join(' · ')}${M.revisaron.length ? ' · Revisó: ' + M.revisaron.map(esc).join(', ') : ''}</div>
+    ${sinConf.length ? `<div class="aviso warn small" style="margin-bottom:8px">⚠️ <b>${sinConf.map(a => esc(repoAreaTxt(a.area))).join(', ')}</b> no confirmó anoche: es lo que marcaba el inventario. Revísalo antes de mandarlo.</div>` : ''}
+    ${A.length ? `<h3 style="margin:8px 0 2px">📦 Pedir al almacén <span class="small muted">${A.length}</span></h3><div class="card" style="padding:4px 12px">${A.map(fila).join('')}</div>` : ''}
+    ${C.length ? `<h3 style="margin:8px 0 2px">🛒 Comprar al proveedor <span class="small muted">${C.length}</span></h3><div class="card" style="padding:4px 12px">${C.map(fila).join('')}</div>` : ''}
+    ${!A.length && !C.length ? '<div class="muted">Anoche no se marcó nada por reponer.</div>' : ''}
+    <div class="btns" style="flex-direction:column">${E ? `<button class="btn pri pill full" onclick="act(this,repoMandarManana)">Mandar pedido${nA ? ' · ' + nA + ' al almacén' : ''}${nC ? ' · ' + nC + ' a compras' : ''}</button>`
+      : M.revisado ? '<div class="aviso ok small">✓ Ya la revisaste. Le avisamos al encargado para que la mande.</div>' : `<button class="btn pri pill full" onclick="act(this,async()=>{S._rm=Object.assign(S._rm,await api('repoRevisar',{negocioId:S.negocio.id}));toast('Revisada ✓ · le pedimos al encargado que la mande');almCargar(true);repoMananaPintar()})">✓ Revisado · pedir al encargado que la mande</button>`}</div>`);
+}
+function repoMQ(a, d) { const x = S._rm.sel[a]; x.c = Math.max(0, Math.round(((Number(x.c) || 0) + d) * 100) / 100); x.on = x.c > 0; repoMananaPintar(); }
+async function repoMandarManana() {
+  const M = S._rm, items = M.items.filter(i => M.sel[i.a].on && Number(M.sel[i.a].c) > 0).map(i => ({ a: i.a, c: Number(M.sel[i.a].c), dest: i.dest }));
+  const r = await api('repoEnviar', { negocioId: S.negocio.id, items, bodegaId: (M.bodegas[0] || {}).id });
+  cerrarModal(); toast(`Listo ✓ ${r.alm ? r.alm + ' al almacén' : ''}${r.alm && r.comp ? ' · ' : ''}${r.comp ? r.comp + ' a compras' : ''}`); almCargar(true);
+}
+/* --- reporte del dueño --- */
+async function repoReporteVer(fecha) {
+  const R = await api('repoReporte', { negocioId: S.negocio.id, fecha: fecha || '' });
+  if (!R.hay) { modal(`<div class="row between"><h2 style="margin:0">🌙 Reporte de cierre</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div><div class="muted" style="margin:8px 0">Todavía no hay reportes de cierre.</div>`); return; }
+  const cero = R.items.filter(i => !(i.e > 0)), bajo = R.items.filter(i => i.e > 0), nA = R.items.filter(i => i.dest !== 'comp').length;
+  const MOT = { nohabia: 'No había', noatienden: 'No atienden', pedido: 'Se hizo el pedido' };
+  modal(`<div class="row between"><h2 style="margin:0">🌙 Cierre · ${esc(R.negocio)}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="small muted" style="margin:2px 0 8px">${new Date(R.fecha + 'T12:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })} · ${R.items.length} insumos por reponer</div>
+    <div class="row" style="gap:8px;margin-bottom:8px"><div class="card" style="flex:1;margin:0"><div class="small muted">📦 Almacén</div><b style="font-size:24px">${nA}</b></div><div class="card" style="flex:1;margin:0"><div class="small muted">🛒 Compras</div><b style="font-size:24px">${R.items.length - nA}</b></div></div>
+    <div class="card">${cero.length ? `<b>En 0 (${cero.length})</b><div class="small" style="margin:2px 0 8px;line-height:1.6">${cero.map(i => esc(i.n) + ' <span class="muted">' + i.c + ' ' + esc(i.u || '') + '</span>').join(' · ')}</div>` : ''}
+      ${bajo.length ? `<b>Bajo el mínimo (${bajo.length})</b><div class="small" style="margin:2px 0;line-height:1.6">${bajo.map(i => esc(i.n) + ' <span class="muted">' + i.c + ' ' + esc(i.u || '') + '</span>').join(' · ')}</div>` : ''}${!R.items.length ? '<div class="muted">No se marcó nada por reponer.</div>' : ''}</div>
+    <div class="card">${R.areas.map(a => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span><b>${esc(repoAreaTxt(a.area))}</b> ${a.auto ? '<span class="muted small">· sin confirmar</span>' : '<span class="muted small">· ' + esc(a.por) + ' ' + esc(a.hora) + '</span>'}</span><span>${a.auto ? '⚠️' : '✓'}${a.enviado ? ' <span class="small muted">mandó ' + esc(a.enviado) + '</span>' : ''}</span></div>`).join('')}</div>
+    ${R.pendCompras.length ? `<div class="aviso warn small">🛒 Compras pendientes: ${R.pendCompras.map(x => '<b>' + esc(x.n) + '</b> (' + (MOT[x.m] || x.m) + (x.por ? ' · ' + esc(x.por) : '') + ')').join(' · ')}</div>` : ''}`);
+}
+
 function almBurbuja() {
   let d = $('#burAlm'); const A = S._almAv;
   const sur = A ? A.porSurtir.length : 0, cam = A && almVeSucursal() ? A.enCamino.length : 0, pp = A && almVeSucursal() && almCompraHora() ? almComprar().length : 0;
+  try { repoBur(); } catch (e) { } // 3.7.34
   if (!cam && !pp) { if (d) d.remove(); almBurSurtir(); return; }
   if (!d) { d = document.createElement('div'); d.id = 'burAlm'; document.body.appendChild(d); }
   const b = (cls, ico, n, fn, lbl) => `<button class="${cls}" onclick="${fn}" aria-label="${lbl}">${ico}<span class="burN">${n}</span></button>`;
@@ -4034,6 +4150,7 @@ async function irDestino(q) {
     return;
   }
   if (d === 'caja') { PDV.tab = q.get('tab') || ''; PDV.cuentaId = ''; await ir('caja'); return; }
+  if (d === 'repo') { if (!S.vista) ir(inicioRol(), null); if (q.get('f') || esDueno()) await repoReporteVer(q.get('f') || ''); else await repoMananaAbrir(); return; } // 3.7.34
   ir(inicioRol(), null);
 }
 
@@ -9299,7 +9416,8 @@ async function asisElegir(nid, f, n) {
   pintarMiAsis();
 }
 /** Escanear → huella → ubicación → enviar. */
-async function asisMarcarFlujo(nid) {
+async function asisMarcarFlujo(nid, sinRepo) {
+  if (!sinRepo && await repoAntesSalida(nid)) return; // 3.7.34: "tu pedido no ha sido mandado"
   const g = gpsAhora('para marcar tu asistencia').catch(e => e);
   const leido = await asisEscanear(nid);
   if (!leido) return;
@@ -15527,6 +15645,7 @@ function pintarInicioFacil() {
       <button onclick="act(this,()=>tabVer('personal'))"><span>👥</span><div><small>Personal</small><b>${pres} de ${tot}</b><small>trabajando</small></div></button></div>
     ${/Todo en orden/.test(ahora) && S._pendN ? '' : ahora}
     ${provDeudaHTML(vis)}${inicioPasos(vis)}${S._pendH}
+    ${vis.some(n => n.inv !== false) ? `<button class="iFVista" style="margin:0 auto 6px" onclick="act(this,()=>repoReporteVer(''))">🌙 Ver el reporte de cierre de anoche</button>` : ''}
     <div class="iFSec">¿Cómo va?</div><div id="iniGraf"><div class="muted small">Cargando…</div></div>
     ${vistaPuedeElegir() ? `<button class="iFVista" onclick="vistaCambiar('completa')">🔀 Ver el Inicio completo</button>` : '<div style="height:90px"></div>'}
     ${abrirFabHTML(l)}`);
