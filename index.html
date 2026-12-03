@@ -1103,6 +1103,8 @@ details.invCat>summary .e{font-size:20px}details.invCat>.card{margin-top:4px}.in
 .ioTabs{overflow-x:auto;flex-wrap:nowrap}.ioTabs button{white-space:nowrap}.ioRep{border:1.5px solid var(--ln)}.ioRep.on{border-color:var(--ok,#2e9b57)}
 .ioSubs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}.ioSubs .chip button{border:0;background:none;color:var(--err,#c33);cursor:pointer;padding:0 2px}
 .ioPend{border-color:var(--warn,#d98b00)!important}
+.busDia{position:relative;display:flex;gap:6px;align-items:center;justify-content:center;padding:8px 10px;border:1.5px solid var(--ln);border-radius:12px;background:var(--card,#fff);cursor:pointer}.busDia input[type=date]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.pdvBus{padding:10px 12px}
 </style>
 </head>
 <body class="sinNav">
@@ -1444,7 +1446,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.36';
+const APP_VER = '3.7.37';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -5094,7 +5096,7 @@ function tarjetaVista() {
 function pintarCajaFacil(tabs, vst) {
   const c = PDV.caja, keys = tabs.map(x => x[0]), tiene = k => keys.includes(k);
   if (PDV.tab !== 'mas' && !tiene(PDV.tab)) PDV.tab = tiene('vender') ? 'vender' : tiene('mesas') ? 'mesas' : keys[0];
-  const t = PDV.tab, enCu = t === 'mesas' || (t === 'ventas' && PDV.fCu === 'ce'), simple = S.params === 'simple';
+  const t = PDV.tab, enCu = t === 'mesas' || (t === 'ventas' && (PDV.fCu === 'ce' || PDV.fCu === 'bus')), simple = S.params === 'simple';
   const nCu = PDV.cuentas.length + (PDV.porEntregar || []).length;
   const nom = String(S.user.nombre || '').split(' ')[0];
   const mes = simple || !pdvPuede('dc'); // 3.7.26: mesero (o quien eligió el rol de mesero hoy)
@@ -5120,7 +5122,7 @@ function pintarCajaFacil(tabs, vst) {
   const volver = ['gastos', 'caja', 'facturas', 'monedero'].includes(t) && !PDV.cuentaId ? `<button class="fVol" onclick="PDV.tab='mas';pintarCaja()">← Más opciones</button>` : '';
   const cuerpo = PDV.cuentaId ? pdvVistaCuenta()
     : t === 'mas' ? `<div class="fTiles">${tiles.join('')}</div>`
-    : enCu ? `<div class="fSub"><button class="${t === 'mesas' ? 'on' : ''}" onclick="PDV.tab='mesas';PDV.fCu='ab';pintarCaja()">Abiertas${nCu ? ' · ' + nCu : ''}</button><button class="${t === 'ventas' ? 'on' : ''}" onclick="PDV.tab='ventas';PDV.fCu='ce';pintarCaja()">Cerradas</button></div>${t === 'mesas' ? pdvVistaMesas() : pdvVistaVentas()}`
+    : enCu ? `<div class="fSub"><button class="${t === 'mesas' ? 'on' : ''}" onclick="PDV.tab='mesas';PDV.fCu='ab';pintarCaja()">Abiertas${nCu ? ' · ' + nCu : ''}</button><button class="${t === 'ventas' && PDV.fCu !== 'bus' ? 'on' : ''}" onclick="PDV.tab='ventas';PDV.fCu='ce';pintarCaja()">Cerradas</button>${pdvBuscaPuede() ? `<button class="${t === 'ventas' && PDV.fCu === 'bus' ? 'on' : ''}" onclick="PDV.tab='ventas';PDV.fCu='bus';pintarCaja()">🔍 Día o folio</button>` : ''}</div>${t === 'mesas' ? pdvVistaMesas() : pdvVistaVentas()}`
     : t === 'facturas' ? facCajaHTML() : t === 'vender' ? pdvVistaVender() : t === 'gastos' ? pdvVistaGastos() : t === 'monedero' ? monVista() : t === 'caja' ? pdvVistaCaja() : t === 'ventas' ? pdvVistaVentas() : pdvVistaMesas();
   const nav = (k, e, txt, on, fn, badge) => `<button class="${k} ${on ? 'on' : ''}" onclick="${fn}">${e ? '<span>' + e + '</span>' : ''}${txt}${badge ? '<i>' + badge + '</i>' : ''}</button>`;
   const y = window.scrollY;
@@ -5937,7 +5939,66 @@ function pdvTrasCobro() { const f = S._trasCobro; S._trasCobro = null; cerrarMod
 function pdvVentasTurno() { return PDV.ventas.filter(v => v.estado === 'pagada' || v.estado === 'cancelada'); }
 /** Tarjeta de indicador (mismo formato del tablero del dueño). */
 const kpiHTML = (t, v, sub, ico) => `<div class="tabKpi"><div class="row between"><span>${t}</span><span style="font-size:20px">${ico}</span></div><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-function pdvVistaVentas() { return facBotonOtroTicket() + pdvVistaVentas0(); }
+/* ---------- 3.7.37 · BUSCAR TICKETS DE OTRO DÍA O POR FOLIO (para facturar o reimprimir) ---------- */
+const pdvBuscaPuede = () => S.params !== 'simple' && pdvPuede('dc') && !esDisp();
+const pdvDiaMas = (dia, n) => { const d = new Date(dia + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const pdvDiaTxt = dia => { const hoy = pdvHoy(); return dia === hoy ? 'Hoy' : dia === pdvDiaMas(hoy, -1) ? 'Ayer' : new Date(dia + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }); };
+function pdvBuscarHTML() {
+  const B = PDV.bus = PDV.bus && PDV.bus.nid === PDV.nid ? PDV.bus : { nid: PDV.nid, dia: pdvHoy(), q: '', modo: 'dia', l: null };
+  if (B.modo === 'dia' && !B.l && !B.cargando) setTimeout(() => pdvBuscarCargar().catch(e => { B.cargando = false; B.err = e.message; pdvBuscarLista(); }), 0);
+  const hoy = pdvHoy();
+  return `<div class="card pdvBus"><div class="pdvTipo" style="margin:0 0 8px"><button class="${B.modo === 'dia' ? 'on' : ''}" onclick="PDV.bus.modo='dia';PDV.bus.l=null;pintarCaja()">📅 Por día</button><button class="${B.modo === 'folio' ? 'on' : ''}" onclick="PDV.bus.modo='folio';PDV.bus.l=null;PDV.bus.folio='';pintarCaja();setTimeout(()=>{const e=$('#busFol');e&&e.focus()},50)">#️⃣ Por folio</button></div>
+    ${B.modo === 'dia' ? `<div class="row" style="gap:6px;align-items:center"><button class="btn sm pill" aria-label="Día anterior" onclick="pdvBuscarDia(-1)">‹</button>
+      <label class="grow busDia"><b>${esc(pdvDiaTxt(B.dia))}</b> <span class="small muted">${B.dia === hoy ? '' : esc(B.dia.slice(8) + '/' + B.dia.slice(5, 7) + '/' + B.dia.slice(0, 4))}</span> 📅<input type="date" value="${B.dia}" max="${hoy}" onchange="if(this.value){PDV.bus.dia=this.value;PDV.bus.l=null;pintarCaja()}"></label>
+      <button class="btn sm pill" aria-label="Día siguiente" ${B.dia >= hoy ? 'disabled' : ''} onclick="pdvBuscarDia(1)">›</button></div>
+      <input class="i" id="busQ" style="margin-top:8px" placeholder="Filtrar por folio, cliente, teléfono o total" value="${esc(B.q)}" oninput="PDV.bus.q=this.value;pdvBuscarLista()">`
+    : `<div class="row" style="gap:6px"><input class="i grow" id="busFol" placeholder="Folio del ticket (ej. KM-12)" value="${esc(B.folio || '')}" onkeydown="if(event.key==='Enter')act(null,pdvBuscarFolio)" autocapitalize="characters"><button class="btn pri pill" onclick="act(this,pdvBuscarFolio)">Buscar</button></div>
+      <div class="small muted" style="margin-top:4px">El folio viene en el ticket impreso o en el WhatsApp del cliente. Si se repite en varios días, salen todos.</div>`}
+    ${B.dia.slice(0, 7) !== hoy.slice(0, 7) && B.modo === 'dia' ? '<div class="aviso warn small" style="margin-top:8px">Ese día es de otro mes. Confirma con tu contador antes de facturar ventas de meses anteriores.</div>' : ''}</div>
+    <div id="busLista">${pdvBuscarListaHTML()}</div>`;
+}
+function pdvBuscarDia(n) { const B = PDV.bus, d = pdvDiaMas(B.dia, n); if (d > pdvHoy()) return; B.dia = d; B.l = null; pintarCaja(); }
+async function pdvBuscarCargar() {
+  const B = PDV.bus; if (B.modo !== 'dia') return;
+  B.cargando = true; B.err = ''; const dia = B.dia;
+  let l;
+  if (dia === pdvHoy()) l = (PDV.ventasDia || []).slice();
+  else { if (!navigator.onLine) throw new Error('Necesitas internet para ver ventas de otros días'); l = (await pdvCol('ventas').where('dia', '==', dia).get()).docs.map(d => Object.assign({ id: d.id }, d.data())); }
+  if (PDV.bus !== B || B.dia !== dia) return;
+  B.l = l.filter(v => v.estado !== 'abierta').sort((a, b) => (b.cerrada || b.ts || 0) - (a.cerrada || a.ts || 0)); B.cargando = false;
+  PDV.ventasOtro = B.l; pdvBuscarLista();
+}
+async function pdvBuscarFolio() {
+  const B = PDV.bus, f = String(($('#busFol') || {}).value || '').trim().toUpperCase().replace(/^#/, '').replace(/\s+/g, '');
+  if (!f) throw new Error('Escribe el folio');
+  if (!navigator.onLine) throw new Error('Necesitas internet para buscar');
+  B.folio = f;
+  const fol = f.includes('-') ? [f] : [f, f.replace(/^([A-Z]+)(\d+)$/, '$1-$2')];
+  const r = await Promise.all([...new Set(fol)].map(x => pdvCol('ventas').where('folio', '==', x).get()).concat([pdvCol('ventas').where('pedidoFolio', '==', f).get()]));
+  const vis = {}; B.l = []; r.forEach(s => s.docs.forEach(d => { if (!vis[d.id]) { vis[d.id] = 1; B.l.push(Object.assign({ id: d.id }, d.data())); } }));
+  B.l = B.l.filter(v => v.estado !== 'abierta').sort((a, b) => (b.cerrada || b.ts || 0) - (a.cerrada || a.ts || 0)).slice(0, 60);
+  PDV.ventasOtro = B.l; pdvBuscarLista();
+}
+function pdvBuscarLista() { const e = $('#busLista'); if (e) e.innerHTML = pdvBuscarListaHTML(); }
+function pdvBuscarListaHTML() {
+  const B = PDV.bus; if (!B) return '';
+  if (B.err) return `<div class="aviso err">${esc(B.err)}</div>`;
+  if (B.modo === 'folio' && !B.folio) return '';
+  if (!B.l) return '<div class="muted" style="padding:10px">Cargando…</div>';
+  const q = gNorm(B.modo === 'dia' ? B.q : '');
+  const l = B.l.filter(v => !q || [v.folio, v.pedidoFolio, v.cliente && v.cliente.nombre, v.cliente && v.cliente.tel, String(v.total), v.mesa].some(x => gNorm(x).includes(q)));
+  if (!l.length) return `<div class="vacio"><span class="big">🧾</span>${B.modo === 'folio' ? 'No encontré ese folio' : q ? 'Nada con ese filtro' : 'No hay ventas ese día'}</div>`;
+  const fac = S.negocio && S.negocio.factura && puedeFacturar() && !esDisp(), ok = l.filter(v => v.estado !== 'cancelada');
+  return `${B.modo === 'dia' ? `<div class="small muted" style="margin:6px 2px">${ok.length} venta${ok.length === 1 ? '' : 's'}${!pdvPuede('d') ? '' : ' · ' + money(pdvR(ok.reduce((s, v) => s + v.total - (v.devTotal || 0), 0)))}</div>` : ''}
+    ${l.slice(0, 200).map(v => { const c = v.estado === 'cancelada'; return `<div class="tabNeg pdvVentaFila ${c ? 'cancelada vtaErr' : ''}" onclick="pdvDetalleVenta('${v.id}')">
+      <div class="row between" style="gap:8px"><b style="font-size:16px">${esc(v.folio || '')} <span class="muted small" style="font-weight:600">${B.modo === 'folio' ? esc(pdvDiaTxt(v.dia || pdvHoy(v.ts))) + ' · ' : ''}${hora(v.cerrada || v.ts)}</span></b>${c ? '<span class="tag t-err">Cancelada</span>' : v.factura ? `<span class="tag t-ok">🧾 ${esc(v.factura.folio || 'Facturada')}</span>` : fac ? `<button class="btn pri sm" onclick="event.stopPropagation();act(this,()=>facDesdeVenta('${v.id}'))">🧾 Facturar</button>` : ''}</div>
+      <div class="row between" style="gap:8px;margin-top:4px"><span class="small">${v.origen === 'app' ? '🛵 App ' + esc(v.pedidoFolio || '') : v.origen === 'cuenta' ? esc(pdvEtiqueta(v)) : v.tipo === 'llevar' ? '🥡 Para llevar' : '🍽️ Mostrador'}${v.cliente ? ' · 👤 ' + esc(v.cliente.nombre || v.cliente.tel || '') : ''}</span><b style="font-size:18px">${money(v.total)}</b></div>
+      <div class="small muted" style="margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(v.items || []).filter(i => !i.cancelado).map(i => i.cant + '× ' + esc(i.nombre)).join(', ')}</div></div>`; }).join('')}`;
+}
+function pdvVistaVentas() {
+  if (PDV.fCu === 'bus' && pdvBuscaPuede()) return (vistaFacil() ? '' : `<button class="btn sm pill" style="margin:0 0 8px" onclick="PDV.fCu='';pintarCaja()">← Ventas del turno</button>`) + pdvBuscarHTML();
+  return (vistaFacil() || !pdvBuscaPuede() ? '' : `<div style="margin:0 0 10px"><button class="btn sm" onclick="PDV.fCu='bus';pintarCaja()">🔍 Buscar por día o folio</button></div>`) + pdvVistaVentas0();
+}
 /** 2.68.4 · Facturar un ticket de otro turno u otro día (dueño, gerente o caja), aunque la caja ya esté cerrada. */
 function facBotonOtroTicket() {
   if (!(S.negocio && S.negocio.factura && puedeFacturar() && !esDisp()) || S.params === 'simple') return '';
@@ -6820,9 +6881,10 @@ function pdvDetalleVenta(id) {
       ${S.negocio && S.negocio.factura && v.estado !== 'cancelada' && !v.factura && puedeFacturar() && !esDisp() ? `<button class="btn pill" onclick="act(this,()=>facDesdeVenta('${v.id}'))">🧾 Facturar</button>` : ''}
       <a class="btn pill" id="waV${v.id}" href="${esc(pdvWaVenta(v))}" target="_blank">${ico('chat', 's')} WhatsApp</a>
       ${pdvPuedeAgregarCliente(v) ? `<button class="btn pill" onclick="act(this,()=>pdvAgregarCliente('${v.id}'))">👛 Agregar cliente</button>` : ''}
-      ${v.estado !== 'cancelada' && pdvPagosCambiables(v).length ? `<button class="btn pill" onclick="act(this,()=>pdvCambiarPago('${v.id}'))">💳 Cambiar forma de pago</button>` : ''}
+      ${v.dia && v.dia !== pdvHoy() ? '' : `${v.estado !== 'cancelada' && pdvPagosCambiables(v).length ? `<button class="btn pill" onclick="act(this,()=>pdvCambiarPago('${v.id}'))">💳 Cambiar forma de pago</button>` : ''}
       ${v.estado !== 'cancelada' && pdvDevolvibles(v).length && PDV.caja && pdvPuede('dcg') ? `<button class="btn pill" onclick="act(this,()=>pdvDevolver('${v.id}'))">↩️ Devolver un producto</button>` : ''}
-      ${v.estado !== 'cancelada' ? `<button class="btn err pill" onclick="act(this,()=>pdvCancelarVenta('${v.id}'))">Cancelar venta</button>` : ''}</div>
+      ${v.estado !== 'cancelada' ? `<button class="btn err pill" onclick="act(this,()=>pdvCancelarVenta('${v.id}'))">Cancelar venta</button>` : ''}`}</div>
+    ${v.dia && v.dia !== pdvHoy() ? '<div class="small muted" style="margin-top:6px">Venta de otro día: se puede reimprimir, mandar o facturar; cancelar o devolver solo el mismo día.</div>' : ''}
     ${(v.devoluciones || []).map(x => `<div class="small" style="margin-top:6px;color:var(--warn)">↩️ Devolución ${money(x.monto)} (${esc(PDV_MET[x.metodo] || x.metodo)}): ${x.items.map(i => i.cant + '× ' + esc(i.nombre)).join(', ')} · ${esc(x.motivo)} · autorizó ${esc(x.autoriza.nombre)} · ${hora(x.ts)}</div>`).join('')}
     ${(v.correcciones || []).map(x => `<div class="small muted" style="margin-top:6px">${x.tipo === 'cambio' ? '🔁' : x.tipo === 'quitar' ? '🗑️' : '✏️'} ${esc(x.antes)}${x.despues ? ' → ' + esc(x.despues) : ' (quitado)'} · ${esc(x.por.nombre.split(' ')[0])} · ${hora(x.ts)}</div>`).join('')}
     ${(v.cambiosPago || []).map(x => `<div class="small muted" style="margin-top:6px">💳 ${PDV_MET[x.de] || x.de} → ${PDV_MET[x.a] || x.a} ${money(x.monto)} · autorizó ${esc(x.autoriza.nombre)} · ${hora(x.ts)}</div>`).join('')}`);
@@ -20385,7 +20447,7 @@ async function vNegPedidos() {
     hoy: l.filter(x => !ACTIVOS.includes(x.estado) || (x.estado === 'EN_CAMINO' && x.propio)) // 2.59.1: con repartidor de fuera, su parte ya terminó
   };
   const vendido = l.filter(x => x.estado === 'ENTREGADO' || x.estado === 'EN_CAMINO').reduce((s, x) => s + x.subtotal, 0);
-  const t = S.tabNeg;
+  const t = S.tabNeg === 'dias' && !hist ? 'hoy' : S.tabNeg;
   const card = x => `<div class="card">
     <div class="row between" onclick="ir('pedido','${x.id}')" style="cursor:pointer"><div><b>${x.folio}</b> · ${esc(x.comprador.nombre)} ${x.porTelefono ? '<span class="tag t-info">📞 Por teléfono</span>' : ''} ${ACTIVOS.includes(x.estado) && !x.servicio && !x.porTelefono ? chipCliente(x.comprador) : ''}
       <div class="muted small">${hora(x.creado)} · ${money(x.subtotal)} · ${x.servicio ? '🛵 Lo recoge el repartidor' : x.tipoEntrega === 'recoger' ? '🏪 Recoge' : '🛵 Domicilio'} · ${PAGO_TXT[x.metodoPago]}</div></div>${etiqueta(x.estado, x)}</div>
@@ -20412,12 +20474,23 @@ async function vNegPedidos() {
     <div class="tabs">
       <button class="${t === 'atender' ? 'on' : ''}" onclick="S.tabNeg='atender';pintar(true)">Por atender (${grupos.atender.length})</button>
       <button class="${t === 'curso' ? 'on' : ''}" onclick="S.tabNeg='curso';pintar(true)">En curso (${grupos.curso.length})</button>
-      <button class="${t === 'hoy' ? 'on' : ''}" onclick="S.tabNeg='hoy';pintar(true)">Hoy (${grupos.hoy.length})</button></div>
+      <button class="${t === 'hoy' ? 'on' : ''}" onclick="S.tabNeg='hoy';pintar(true)">Hoy (${grupos.hoy.length})</button>${hist ? `<button class="${t === 'dias' ? 'on' : ''}" onclick="S.tabNeg='dias';pintar(true)">📅 Otros días</button>` : ''}</div>
     ${nPv ? `<div class="card row between pvBarra" style="cursor:pointer;padding:10px 14px" onclick="act(null,()=>pvPanel())"><span>🎟️ <b>${nPv}</b> preventa(s) apartada(s) para otro día</span><span class="lnk">Ver panel ›</span></div>` : ''}
     ${t === 'hoy' && puedo('ventas') ? `<div class="muted" style="margin-bottom:8px">Vendido hoy (entregados): <b>${money(vendido)}</b></div>` : ''}
-    ${grupos[t].length ? grupos[t].map(card).join('') : `<div class="vacio"><span class="big">${t === 'atender' ? '✨' : '🧾'}</span>${t === 'atender' ? 'Nada pendiente por ahora' : 'Sin pedidos aquí'}</div>`}`);
+    ${t === 'dias' ? pedDiasHTML(card) : grupos[t].length ? grupos[t].map(card).join('') : `<div class="vacio"><span class="big">${t === 'atender' ? '✨' : '🧾'}</span>${t === 'atender' ? 'Nada pendiente por ahora' : 'Sin pedidos aquí'}</div>`}`);
 }
 
+/** 3.7.37 · Pedidos de la app de otro día o por folio; para facturarlo se abre su ticket en la caja. */
+function pedDiasHTML(card) {
+  const P = S._pd = S._pd || { dia: pdvDiaMas(pdvHoy(), -1), folio: '', l: null };
+  if (!P.l && !P.cargando) { P.cargando = true; api('pedidosNegocioDia', P.folio ? { folio: P.folio } : { dia: P.dia }).then(r => { P.l = r.pedidos; P.cargando = false; P.err = ''; S.vista === 'negPedidos' && pintar(true); }).catch(e => { P.cargando = false; P.l = []; P.err = e.message; pintar(true); }); }
+  const hoy = pdvHoy(), irCaja = x => pdvTieneAcceso() ? `<button class="btn sm pill" style="margin-top:6px" onclick="PDV.bus={nid:S.negocio.id,modo:'folio',folio:'${esc(x.folio)}',dia:'${pdvHoy(x.creado)}',q:'',l:null};PDV.tab='ventas';PDV.fCu='bus';ir('caja').then(()=>act(null,pdvBuscarFolio))">🧾 Ver su ticket en caja (facturar)</button>` : '';
+  return `<div class="card"><div class="row" style="gap:6px;align-items:center"><button class="btn sm pill" onclick="S._pd.dia=pdvDiaMas(S._pd.dia,-1);S._pd.folio='';S._pd.l=null;pintar(true)">‹</button>
+      <label class="grow busDia"><b>${esc(pdvDiaTxt(P.dia))}</b> 📅<input type="date" value="${P.dia}" max="${hoy}" onchange="if(this.value){S._pd.dia=this.value;S._pd.folio='';S._pd.l=null;pintar(true)}"></label>
+      <button class="btn sm pill" ${P.dia >= hoy ? 'disabled' : ''} onclick="S._pd.dia=pdvDiaMas(S._pd.dia,1);S._pd.folio='';S._pd.l=null;pintar(true)">›</button></div>
+    <div class="row" style="gap:6px;margin-top:8px"><input class="i grow" id="pdFol" placeholder="O busca por folio del pedido" value="${esc(P.folio)}" onkeydown="if(event.key==='Enter'){S._pd.folio=this.value.trim();S._pd.l=null;pintar(true)}"><button class="btn pill" onclick="S._pd.folio=$('#pdFol').value.trim();S._pd.l=null;pintar(true)">Buscar</button></div></div>
+    ${P.err ? `<div class="aviso err">${esc(P.err)}</div>` : !P.l ? '<div class="muted" style="padding:10px">Cargando…</div>' : P.l.length ? P.l.map(x => card(x).replace(/<\/div>$/, irCaja(x) + '</div>')).join('') : `<div class="vacio"><span class="big">🧾</span>${P.folio ? 'No encontré ese folio' : 'Sin pedidos ese día'}</div>`}`;
+}
 function pendienteAviso() {
   if (!S.user || S.user.estado === 'activo') return avisoSuscripcion();
   if (S.user.rol === 'repartidor') return pasosRepartidor();
