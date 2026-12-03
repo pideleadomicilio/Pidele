@@ -945,6 +945,21 @@ body:has(.invCapFab) #burAlm{bottom:calc(208px + env(safe-area-inset-bottom))}
 #burAlmS{position:fixed;right:0;top:24%;z-index:189;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;font-family:inherit}#burAlmS>*{pointer-events:auto}
 .almBola{background:radial-gradient(circle at 35% 30%,#7fb35f,#3B7A3A 55%,#24552A)!important;box-shadow:0 12px 30px rgba(36,85,42,.5)!important}.almBola::before,.almBola::after{border-color:rgba(59,122,58,.55)!important}
 .almPill{border-color:#3B7A3A!important}.almPill .t1{color:#2C5E2C!important}.almPill .go{background:#3B7A3A!important}
+/* 3.7.35 · Esfera de inventario */
+#invEsf{position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:62;width:64px;height:64px;border-radius:50%;border:3px solid var(--card,#fff);padding:0;cursor:pointer;color:#fff;font:inherit;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 32% 26%,#fff 0,#E9C9A4 14%,#9A6331 65%,#6B3F18);box-shadow:0 8px 20px rgba(80,45,15,.4)}
+#invEsf>span{font-size:30px;line-height:1}
+#invEsf i{position:absolute;top:-6px;right:-6px;min-width:26px;height:26px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:var(--err,#B8432A);color:#fff;font-style:normal;font-weight:900;font-size:14px;line-height:20px;border:3px solid var(--card,#fff)}
+#invEsf small{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;font-size:10.5px;font-weight:800;background:var(--card);color:var(--tx);border-radius:99px;padding:1px 7px;box-shadow:0 1px 4px rgba(0,0,0,.15);white-space:nowrap}
+#invEsf.late{animation:invLate 1.1s ease-in-out infinite}
+@keyframes invLate{0%,100%{transform:scale(1);box-shadow:0 8px 20px rgba(80,45,15,.4),0 0 0 0 rgba(242,193,78,.85)}50%{transform:scale(1.08);box-shadow:0 8px 20px rgba(80,45,15,.4),0 0 0 14px rgba(242,193,78,0),0 0 22px 6px rgba(255,214,102,.9)}}
+@media (prefers-reduced-motion:reduce){#invEsf.late{animation:none;box-shadow:0 0 0 4px #F2C14E}}
+html.tEsf #invEsf::before{content:'';position:absolute;top:-9px;left:50%;width:24px;height:12px;margin-left:-12px;border-radius:4px 4px 2px 2px;background:linear-gradient(#FBE59A,#D9A93A 55%,#A9781E);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+html.tEsf #invEsf::after{content:'';position:absolute;top:-17px;left:50%;width:10px;height:10px;margin-left:-7px;border:2px solid #C9A23A;border-radius:50%}
+.invOp{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;border-bottom:1px solid var(--ln);padding:11px 2px;font:inherit;text-align:left;cursor:pointer;color:var(--tx)}
+.invOp .e{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.invOp b{display:block;font-size:15.5px}.invOp small{font-weight:700;color:var(--tx2);font-size:12.5px}
+.invOp .nn{background:var(--err,#B8432A);color:#fff;border-radius:99px;padding:2px 9px;font-weight:900;font-size:13px}.invOp .fl{font-size:22px;font-weight:900;color:var(--tx2)}
+.invHoja .checar{margin:0 0 8px}
 /* 3.7.34 · Reposición de cierre */
 #burRepo{position:fixed;right:0;top:44%;z-index:188;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;font-family:inherit}#burRepo>*{pointer-events:auto}
 .repoBola{background:radial-gradient(circle at 35% 30%,#8FB4E3,#2C6FB0 55%,#1C4A7A)!important;box-shadow:0 12px 30px rgba(28,74,122,.45)!important}.repoBola::before,.repoBola::after{border-color:rgba(44,111,176,.55)!important}
@@ -1418,7 +1433,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.34';
+const APP_VER = '3.7.35';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -1565,7 +1580,7 @@ function imgLigeras(h) {
   if (ahorro()) h = h.replace(/(drive\.google\.com\/thumbnail\?id=[^"'&\s]+&(?:amp;)?sz=w)(\d+)/g, (x, a, w) => a + Math.max(120, Math.round(w / 2)));
   return h;
 }
-function html(h) { $('#vista').innerHTML = barraChecar() + barraModPed() + imgLigeras(h); limpiarIOS($('#vista')); if (window.revisarTeclado) revisarTeclado(); setTimeout(marcarDeslizables, 0); }
+function html(h) { $('#vista').innerHTML = barraChecar() + barraModPed() + imgLigeras(h); limpiarIOS($('#vista')); if (window.revisarTeclado) revisarTeclado(); setTimeout(marcarDeslizables, 0); setTimeout(() => { try { invEsfera(); } catch (e) { } }, 0); }
 /** 2.91.1 · Filas de pestañas que se deslizan de lado: degradado en la orilla mientras haya más a la derecha. */
 function marcarDeslizables() {
   document.querySelectorAll('#vista .tabChips,#vista .pdvTabs,#vista .catFila').forEach(el => {
@@ -2171,7 +2186,8 @@ async function repoReporteVer(fecha) {
 
 function almBurbuja() {
   let d = $('#burAlm'); const A = S._almAv;
-  const sur = A ? A.porSurtir.length : 0, cam = A && almVeSucursal() ? A.enCamino.length : 0, pp = A && almVeSucursal() && almCompraHora() ? almComprar().length : 0;
+  const sur = A ? A.porSurtir.length : 0, cam = 0, pp = 0; // 3.7.35: lo que llegó y las compras van en la esfera de inventario
+  try { invEsfera(); } catch (e) { }
   try { repoBur(); } catch (e) { } // 3.7.34
   if (!cam && !pp) { if (d) d.remove(); almBurSurtir(); return; }
   if (!d) { d = document.createElement('div'); d.id = 'burAlm'; document.body.appendChild(d); }
@@ -3210,7 +3226,52 @@ function invCapNeg() {
   if (S.negocio && S.negocio.invCap) return S.negocio;
   return (S.negocios || []).find(n => n && n.invCap) || null;
 }
-function invCapFab() {
+/* ============ 3.7.35 · ESFERA DE INVENTARIO ============
+ * Una sola esfera con todo lo de inventario (contar, ¿ya no hay?, preparar, lo que llegó del almacén, compras, pedir al almacén,
+ * agregar insumo). Con pendientes destella y vibra cada 30 s; al tocarla se abren las opciones disponibles. */
+function invEsfDatos() {
+  if (!S.user || rolActual() !== 'negocio' || !S.negocio || S.modoCliente || ['entrar', 'rolDia', 'planIOS'].includes(S.vista)) return null;
+  const nid = S.negocio.id, x = esDueno() ? null : (ls('asisMia') || []).find(y => y.negocioId === nid && y.hoy && y.hoy.fecha === pdvHoy());
+  const A = S._almAv || {}, ve = almVeSucursal(), op = [];
+  let pend = 0;
+  const bar = x ? invBarraEquipo(x) : '';
+  if (x) pend += (x.conteo && x.conteo.arts.length ? 1 : 0) + (x.alertas || []).length + (x.captura && x.captura.estado === 'pendiente' ? 1 : 0) + (x.preps || []).length;
+  const cam = ve ? (A.enCamino || []).length : 0, comp = ve && almCompraHora() ? almComprar().length : 0, rec = ve ? almPorRecibir().length : 0;
+  pend += cam + comp;
+  const fila = (e, bg, t, sub, fn, n) => `<button class="invOp" onclick="cerrarModal();${fn}"><span class="e" style="background:${bg}">${e}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${n ? `<span class="nn">${n}</span>` : '<span class="fl">›</span>'}</button>`;
+  if (cam) op.push(fila('🚚', '#D6EEEF', 'Llegó del almacén', 'Revisa y márcalo de recibido', 'act(null,()=>almRecibirAbrir(0))', cam));
+  if (comp) op.push(fila('🛒', '#FFF3D6', 'Compras pendientes', 'El almacén no los tenía · hasta las 6:30 pm', 'almPorPedirAbrir()', comp));
+  if (rec) op.push(fila('📞', '#EFE6D4', 'Pedidos por recibir', 'Ya se pidieron al proveedor', 'almPorPedirAbrir()', 0));
+  const cap = invCapNeg();
+  if (cap) op.push(fila('➕', '#E1EEDA', 'Agregar insumo nuevo', 'Mientras se arma el inventario', `act(null,()=>invCapModal('${cap.id}',false,true))`, 0));
+  if (esDueno() || puedo('gerente')) op.push(fila('📊', '#E8E1D3', 'Ir al inventario', 'Existencias, conteos y compras', `S._iv={lugar:'${nid}',tab:'exist',q:'',f:''};ir('inventario')`, 0));
+  if (!bar && !op.length) return null;
+  return { bar, op, pend };
+}
+function invEsfera() {
+  let b = $('#invEsf'); const D = invEsfDatos();
+  if (!D) { if (b) b.remove(); S._invPend = 0; return; }
+  if (!b) { b = document.createElement('button'); b.id = 'invEsf'; b.setAttribute('aria-label', 'Inventario'); b.onclick = () => invEsfAbrir(); document.body.appendChild(b); }
+  S._invPend = D.pend;
+  const firma = D.pend + '|' + S.vista; if (b._firma !== firma) { b._firma = firma; b.innerHTML = `<span>📦</span>${D.pend ? `<i>${D.pend}</i>` : ''}<small>Inventario</small>`; }
+  b.classList.toggle('late', D.pend > 0);
+  // abajo a la izquierda, sin encimarse con la barra de abajo, el botón de cobrar ni "Aprende"
+  const cocina = S.vista === 'cocina', caja = document.body.classList.contains('cajaFacil');
+  let y = cocina ? 18 : caja ? ($('.barra') ? 170 : 92) : 96; if (!cocina && $('.aprFab')) y += 58;
+  b.style.bottom = `calc(${y}px + env(safe-area-inset-bottom))`;
+}
+function invEsfAbrir() {
+  const D = invEsfDatos(); if (!D) return;
+  modal(`<div class="row between"><h2 style="margin:0">📦 Inventario</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="small muted" style="margin:2px 0 10px">${D.pend ? D.pend + ' pendiente' + (D.pend === 1 ? '' : 's') : 'Sin pendientes por ahora'}${S.negocio ? ' · ' + esc(S.negocio.nombre) : ''}</div>
+    ${D.bar ? `<div class="invHoja">${D.bar}</div>` : ''}${D.op.join('')}`);
+}
+setInterval(() => { // vibra mientras haya pendientes (el teléfono solo vibra si ya se tocó la app)
+  try { if (S._invPend > 0 && !document.hidden && $('#invEsf') && navigator.vibrate) navigator.vibrate([160, 90, 160]); } catch (e) { }
+}, 30000);
+
+function invCapFab() { invEsfera(); }
+function invCapFabViejo() {
   let b = document.getElementById('invCapFab'); if (b) b.remove();
   if (!enInicio()) return;
   const n = invCapNeg(); if (!n) return;
@@ -9266,12 +9327,12 @@ function barraChecar() {
     if (!x.hoy.entrada && h && aMin(h.e) !== null && ahoraMin < aMin(h.e) - 30)
       return `<div class="checar mini" role="button" onclick="${f}" title="Entras a las ${horaTxt(h.e)} · leer QR" aria-label="Checar entrada (entras a las ${horaTxt(h.e)})">🕒</div>`;
     if (x.hoy.entrada && h && aMin(h.s) !== null && aMin(h.s) > aMin(h.e) && ahoraMin < aMin(h.s) - 30)
-      return `<div class="checar mini" role="button" onclick="${f}" title="Entraste ${hora(x.hoy.entrada)} · sales ${horaTxt(h.s)}" aria-label="Checar salida (sales a las ${horaTxt(h.s)})">🕒</div>${invBarraEquipo(x)}`;
+      return `<div class="checar mini" role="button" onclick="${f}" title="Entraste ${hora(x.hoy.entrada)} · sales ${horaTxt(h.s)}" aria-label="Checar salida (sales a las ${horaTxt(h.s)})">🕒</div>`;
     if (!x.hoy.entrada) {
       const tarde = h ? Math.round((Date.now() - msZ(x.hoy.fecha, h.e)) / 6e4) : 0;
       return `<div class="checar ent" role="button" onclick="${f}"><span style="font-size:30px">🕒</span><span class="grow"><b>Checar entrada</b><small>${h ? 'Tu turno: ' + horaTxt(h.e) + ' – ' + horaTxt(h.s) : 'Hoy'}${tarde > 0 && tarde < 600 ? ' · vas ' + (tarde < 60 ? tarde + ' min' : Math.floor(tarde / 60) + ' h ' + (tarde % 60) + ' min') + ' tarde' : ''}</small></span><button class="btn pill" style="background:#fff;color:var(--pri);font-weight:800" onclick="event.stopPropagation();${f}">📷 Checar</button></div>`;
     }
-    return `<div class="checar sal"><span style="font-size:24px">✅</span><span class="grow"><b style="font-size:15px">Entraste ${hora(x.hoy.entrada)}</b><small>${h ? 'Sales a las ' + horaTxt(h.s) + ' · al terminar, checa tu salida' : 'Al terminar, checa tu salida'}</small></span><button class="btn sm" onclick="${f}">👋 Checar salida</button></div>${invBarraEquipo(x)}`;
+    return `<div class="checar sal"><span style="font-size:24px">✅</span><span class="grow"><b style="font-size:15px">Entraste ${hora(x.hoy.entrada)}</b><small>${h ? 'Sales a las ' + horaTxt(h.s) + ' · al terminar, checa tu salida' : 'Al terminar, checa tu salida'}</small></span><button class="btn sm" onclick="${f}">👋 Checar salida</button></div>`;
   } catch (e) { return ''; }
 }
 /* ---------- 2.70 · el botón de asistencia se repliega cuando nadie está por entrar o salir ---------- */
@@ -9293,6 +9354,7 @@ function relojGrande(nid) {
   });
 }
 function asisRepintarBarra() {
+  try { invEsfera(); } catch (e) { }
   if ($('#modal.on')) return;
   checarPoner(barraChecar(), VISTAS_CHECAR.includes(S.vista) || S.vista === 'tablero');
 }
