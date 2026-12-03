@@ -1139,7 +1139,7 @@ details.invCat>summary .e{font-size:20px}details.invCat>.card{margin-top:4px}.in
 .ioPend{border-color:var(--warn,#d98b00)!important}
 .busDia{position:relative;display:flex;gap:6px;align-items:center;justify-content:center;padding:8px 10px;border:1.5px solid var(--ln);border-radius:12px;background:var(--card,#fff);cursor:pointer}.busDia input[type=date]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .pdvBus{padding:10px 12px}
-.mpIt.off{opacity:.6}.mpFila .ok{color:var(--ok,#2e9b57);font-weight:800}
+.mpIt.off{opacity:.6}.mpRec{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--bg2,#f4efe6)}.mpFila .ok{color:var(--ok,#2e9b57);font-weight:800}
 </style>
 </head>
 <body class="sinNav">
@@ -1481,7 +1481,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.43';
+const APP_VER = '3.7.44';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -13955,7 +13955,7 @@ async function consumoHistorial(uid) {
 function asisVistaMenuPer() {
   const E = S._mpe;
   if (!E || E.nid !== S.negocio.id) {
-    if (!S._mpeCarg) { S._mpeCarg = true; api('menuPerDatos', { negocioId: S.negocio.id, editar: true }).then(r => { S._mpe = { nid: S.negocio.id, cfg: r.cfg, prods: r.prods }; }).catch(e => toast(e.message, 'err')).finally(() => { S._mpeCarg = false; pintarCaja(); }); }
+    if (!S._mpeCarg) { S._mpeCarg = true; api('menuPerDatos', { negocioId: S.negocio.id, editar: true }).then(r => { S._mpe = { nid: S.negocio.id, cfg: r.cfg, prods: r.prods, arts: r.arts }; }).catch(e => toast(e.message, 'err')).finally(() => { S._mpeCarg = false; pintarCaja(); }); }
     return '<div class="muted" style="padding:12px">Cargando…</div>';
   }
   const c = E.cfg, it = (x, i) => `<div class="card mpIt ${x.on ? '' : 'off'}"><div class="row" style="gap:6px;align-items:center">
@@ -13966,7 +13966,8 @@ function asisVistaMenuPer() {
       <div class="pdvTipo" style="margin:0"><button class="${x.t === 'a' ? 'on' : ''}" onclick="S._mpe.cfg.items[${i}].t='a';pintarCaja()">🍽️ Alimento</button><button class="${x.t === 'b' ? 'on' : ''}" onclick="S._mpe.cfg.items[${i}].t='b';pintarCaja()">🥤 Bebida</button></div>
       <label class="small row" style="gap:4px;align-items:center"><input type="checkbox" ${x.on ? 'checked' : ''} onchange="S._mpe.cfg.items[${i}].on=this.checked;pintarCaja()"> Disponible</label></div>
     <input class="i" style="margin-top:6px;padding:6px 8px" maxlength="300" value="${esc((x.ops || []).join(', '))}" placeholder="Opciones separadas por coma (ej. revueltos, estrellados, a la mexicana)" onchange="S._mpe.cfg.items[${i}].ops=this.value.split(',').map(s=>s.trim()).filter(Boolean)">
-    <div class="small muted" style="margin-top:4px">${x.prod ? '🔗 Del menú: ' + esc((E.prods.find(p => p.id === x.prod) || {}).n || '—') + ' (descuenta su receta del inventario)' : '🆕 Solo para el personal'}${x.p ? '' : ' · <b>Gratis</b>'}</div></div>`;
+    <div class="small muted" style="margin-top:4px">${x.prod ? '🔗 Del menú: ' + esc((E.prods.find(p => p.id === x.prod) || {}).n || '—') + ' (descuenta su receta del inventario)' : '🆕 Solo para el personal'}${x.p ? '' : ' · <b>Gratis</b>'}</div>
+    ${x.prod ? '' : mpRecHTML(x, i)}</div>`;
   return `<div class="card"><div class="row between" style="gap:10px;align-items:center"><div><b>🍳 Menú del personal</b><div class="small muted">Platillos con precio especial. Solo en horario de trabajo y se carga directo a su nómina con su código.</div></div>
       <label class="sw" aria-label="Prender o apagar"><input type="checkbox" ${c.on ? 'checked' : ''} onchange="S._mpe.cfg.on=this.checked;pintarCaja()"><i></i></label></div></div>
     <h3 style="margin:14px 0 6px">⏰ Reglas</h3>
@@ -13982,19 +13983,34 @@ function asisVistaMenuPer() {
     <button class="btn pri pill full" style="margin-top:12px" onclick="act(this,menuPerGuardarCfg)">Guardar menú del personal</button>
     <button class="btn pill full" style="margin-top:8px" onclick="act(this,menuPerReporteVer)">📊 Lo que consumió el personal</button>`;
 }
+/** 3.7.44 · 🧾 Lo que lleva un platillo solo del personal (descuenta del inventario y da su costo). */
+function mpRecHTML(x, i) {
+  const E = S._mpe, A = E.arts; if (!A) return '<div class="small muted" style="margin-top:6px">Prende el inventario para ponerle lo que lleva.</div>';
+  const rec = x.rec = x.rec || [], por = {}; A.forEach(a => por[a.id] = a);
+  const costo = rec.reduce((s, r) => s + (por[r.a] ? r.c * por[r.a].f * por[r.a].cb : 0), 0), sel = (E.recSel || {})[i] || {}, cats = [...new Set(A.map(a => a.cat || 'Sin categoría'))].sort((a, b) => a.localeCompare(b));
+  return `<div class="mpRec"><div class="row between"><b class="small">🧾 Lo que lleva</b>${costo ? `<span class="small muted">Cuesta ${money(pdvR(costo))} en insumos</span>` : ''}</div>
+    ${rec.map((r, j) => `<div class="row" style="gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--ln)"><span class="grow small">${esc((por[r.a] || {}).n || '¿insumo borrado?')}</span>
+      <input class="i pdvNum" style="flex:0 0 70px;width:70px;padding:4px 6px" inputmode="decimal" value="${r.c}" onchange="S._mpe.cfg.items[${i}].rec[${j}].c=Number(this.value)||0;pintarCaja()"><span class="small" style="min-width:34px">${esc((por[r.a] || {}).u || '')}</span>
+      <button class="btn sm err" aria-label="Quitar" onclick="S._mpe.cfg.items[${i}].rec.splice(${j},1);pintarCaja()">✕</button></div>`).join('')}
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><select class="i" style="flex:1;min-width:120px;padding:5px 8px" onchange="(S._mpe.recSel=S._mpe.recSel||{})[${i}]={cat:this.value};pintarCaja()"><option value="">Categoría…</option>${cats.map(c => `<option ${sel.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select class="i" style="flex:1.4;min-width:140px;padding:5px 8px" ${sel.cat ? '' : 'disabled'} onchange="if(this.value){S._mpe.cfg.items[${i}].rec.push({a:this.value,c:1});pintarCaja()}"><option value="">+ Insumo…</option>${A.filter(a => (a.cat || 'Sin categoría') === sel.cat && !rec.some(r => r.a === a.id)).map(a => `<option value="${a.id}">${esc(a.n)} (${esc(a.u)})</option>`).join('')}</select></div></div>`;
+}
 async function menuPerGuardarCfg() {
   const c = S._mpe.cfg; if (c.items.some(x => !String(x.n || '').trim())) throw new Error('Ponle nombre a cada platillo');
   if (c.desde && c.hasta && c.desde === c.hasta) throw new Error('El horario empieza y termina a la misma hora');
+  if (c.items.some(x => (x.rec || []).some(r => !(Number(r.c) > 0)))) throw new Error('Revisa las cantidades de lo que lleva cada platillo');
   const r = await api('menuPerGuardar', { negocioId: S.negocio.id, cfg: c }); S._mpe.cfg = r.cfg; S.negocio.menuPerOn = r.cfg.on;
   toast('🍳 Menú del personal guardado' + (r.cfg.on ? '' : ' (apagado)')); pintarCaja();
 }
 async function menuPerReporteVer() {
   const hoy = pdvHoy(), desde = hoy.slice(0, 8) + '01', r = await api('menuPerReporte', { negocioId: S.negocio.id, desde, hasta: hoy });
-  const por = {}; r.lista.forEach(x => { const p = por[x.nombre] = por[x.nombre] || { n: 0, t: 0 }; p.n++; p.t += x.total; });
+  const por = {}; r.lista.forEach(x => { const p = por[x.nombre] = por[x.nombre] || { n: 0, t: 0, c: 0 }; p.n++; p.t += x.total; p.c += x.costo || 0; });
   modal(`<div class="row between"><h2 style="margin:0">📊 Menú del personal · este mes</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
-    ${r.lista.length ? `<div class="card">${Object.entries(por).sort((a, b) => b[1].t - a[1].t).map(([n, p]) => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span>${esc(n)} <span class="small muted">· ${p.n} pedido${p.n === 1 ? '' : 's'}</span></span><b>${p.t ? money(p.t) : 'Gratis'}</b></div>`).join('')}
-      <div class="row between" style="padding:8px 0 0"><b>A nómina</b><b>${money(r.lista.reduce((s, x) => s + x.total, 0))}</b></div></div>
-      <h3 style="margin:12px 0 6px">Detalle</h3>${r.lista.map(x => `<div class="pdvFila g"><span>${fechaCorta(x.creado)} · ${esc(x.nombre)}<small>${x.items.map(i => i.cant + '× ' + esc(i.nombre) + (i.op ? ' (' + esc(i.op) + ')' : '')).join(', ')} · levantó ${esc(String(x.por || '').split(' ')[0])}</small></span><span></span><b>${x.total ? money(x.total) : 'Gratis'}</b></div>`).join('')}`
+    ${r.lista.length ? `<div class="card">${Object.entries(por).sort((a, b) => b[1].t - a[1].t).map(([n, p]) => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span>${esc(n)} <span class="small muted">· ${p.n} pedido${p.n === 1 ? '' : 's'}</span></span><span style="text-align:right"><b>${p.t ? money(p.t) : 'Gratis'}</b>${p.c ? `<br><span class="small muted">insumos ${money(pdvR(p.c))}</span>` : ''}</span></div>`).join('')}
+      <div class="row between" style="padding:8px 0 0"><b>A nómina</b><b>${money(r.lista.reduce((s, x) => s + x.total, 0))}</b></div>
+      <div class="row between" style="padding:4px 0 0"><span>Costo en insumos</span><b>${money(pdvR(r.lista.reduce((s, x) => s + (x.costo || 0), 0)))}</b></div>
+      <div class="small muted">Lo que costó en insumos todo lo que se dio (incluido lo gratis).</div></div>
+      <h3 style="margin:12px 0 6px">Detalle</h3>${r.lista.map(x => `<div class="pdvFila g"><span>${fechaCorta(x.creado)} · ${esc(x.nombre)}<small>${x.items.map(i => i.cant + '× ' + esc(i.nombre) + (i.op ? ' (' + esc(i.op) + ')' : '')).join(', ')} · levantó ${esc(String(x.por || '').split(' ')[0])}</small></span><span></span><b>${x.total ? money(x.total) : 'Gratis'}${x.costo ? `<br><span class="small muted" style="font-weight:400">insumos ${money(x.costo)}</span>` : ''}</b></div>`).join('')}`
       : '<div class="vacio"><span class="big">🍳</span>Este mes nadie ha pedido del menú del personal.</div>'}`);
 }
 
