@@ -741,6 +741,14 @@ body.fabFuera .invCapFab{transform:translateX(-80px);opacity:.15;pointer-events:
 .checar.sal{background:var(--card);border:1px solid var(--ln)}
 .checar b{display:block;font-size:17px}.checar small{display:block;font-size:12px;color:var(--tx2)}
 .checar .btn{flex:none}
+.checar.mini.grande{width:56px;height:56px;font-size:28px;border:3px solid var(--card);background:radial-gradient(circle at 34% 28%,#FFFFFF 0,#CFE6C4 18%,#3B7A3A 75%,#24552A);box-shadow:0 6px 16px rgba(36,85,42,.4);overflow:visible;animation:relLate 2.2s ease-in-out infinite}
+.checar.mini.grande .ic{line-height:1}
+.checar.mini.grande small{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;font-size:10.5px;font-weight:800;background:var(--card);color:var(--tx);border-radius:99px;padding:1px 7px;box-shadow:0 1px 4px rgba(0,0,0,.15);white-space:nowrap}
+@keyframes relLate{0%,100%{box-shadow:0 6px 16px rgba(36,85,42,.4),0 0 0 0 rgba(59,122,58,.45)}50%{box-shadow:0 6px 16px rgba(36,85,42,.4),0 0 0 10px rgba(59,122,58,0)}}
+@media (prefers-reduced-motion:reduce){.checar.mini.grande{animation:none}}
+body:has(.checar.mini.grande) .abrirFab{bottom:calc(172px + env(safe-area-inset-bottom))}
+body.cajaFacil .checar.mini{bottom:calc(96px + env(safe-area-inset-bottom))}
+body.cajaFacil:has(.barra) .checar.mini{bottom:calc(170px + env(safe-area-inset-bottom))}
 .checar.mini{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;width:46px;height:46px;margin:0;padding:0;border-radius:50%;background:var(--card);border:1px solid var(--ln);box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:22px;justify-content:center;align-items:center;cursor:pointer}
 .coc.barra .bListo,.coc.barra .bRech{display:none}
 .cortesWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px -4px 0;padding:0 4px}
@@ -1385,7 +1393,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.28';
+const APP_VER = '3.7.29';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -9025,7 +9033,8 @@ function barraChecar() {
       {
         relojPendRefrescar();
         if (!relojGrande(S.negocio.id)) return `<div class="checar mini reloj" role="button" onclick="act(this,asisMostrarQR)" title="Mostrar el QR de asistencia" aria-label="Mostrar el QR de asistencia">🕒</div>`;
-        return `<div class="checar ent reloj" role="button" onclick="act(this,asisMostrarQR)"><span style="font-size:30px">🕒</span><span class="grow"><b>Registrar ingreso</b><small>Presiona para mostrar el QR</small></span><span style="font-size:26px">🔳</span></div>`;
+        // 3.7.29: ya no es una barra arriba; es una burbuja que late cuando alguien está por entrar o salir
+        return `<div class="checar mini reloj grande" role="button" onclick="act(this,asisMostrarQR)" title="Registrar ingreso · mostrar el QR" aria-label="Registrar ingreso: mostrar el QR de asistencia"><span class="ic">🕒</span><small>Registrar</small></div>`;
       }
     }
     if (!S.user || rolActual() !== 'negocio' || !S.negocio || esDueno() || esDisp() || !VISTAS_CHECAR.includes(S.vista)) return '';
