@@ -930,6 +930,21 @@ input.i,select.i,textarea.i{min-width:0;max-width:100%}
 #burAlm button{position:relative;width:62px;height:62px;border-radius:50%;border:0;cursor:pointer;font-size:30px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.28);font-family:inherit;padding:0;animation:burEntra2 .4s ease}
 #burAlm .ver{background:radial-gradient(circle at 35% 30%,#6f9a55,#3B5A2C 60%,#2C4521)}#burAlm .ama{background:radial-gradient(circle at 35% 30%,#f2c063,#c98a14 60%,#9A6206)}
 #burAlm .burN{min-width:26px;height:26px;font-size:13px;top:-6px;right:-6px;border-width:2px}
+/* 3.7.31 · En temporada las burbujas son esferas navideñas (tapita dorada y argolla) */
+html.tEsf #burAlm button::before,html.tEsf .checar.mini::before,html.tEsf .abrirFab .pwr::before,html.tEsf .invCapFab::before,html.tEsf .burBola.chica::before,html.tEsf .burGr::before{content:'';display:block;position:absolute;inset:auto;left:50%;top:-9px;width:24px;height:12px;margin-left:-12px;border:0;border-radius:4px 4px 2px 2px;background:linear-gradient(#FBE59A,#D9A93A 55%,#A9781E);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.2);animation:none;opacity:1;transform:none;pointer-events:none;z-index:4}
+html.tEsf #burAlm button::after,html.tEsf .checar.mini::after,html.tEsf .abrirFab .pwr::after,html.tEsf .invCapFab::after{content:'';position:absolute;left:50%;top:-17px;width:10px;height:10px;margin-left:-7px;border:2px solid #C9A23A;border-radius:50%;pointer-events:none}
+html.tEsf .burBola.chica::before{top:-9px;left:50%;margin-left:-12px}
+html.tEsf .burGr::before{left:auto;top:calc(50% - 61px);right:calc(12px + 52px - 13px);width:26px;height:13px;margin:0}
+@media (max-width:600px){html.tEsf .burGr::before{top:calc(50% - 49px);right:calc(12px + 40px - 13px)}}
+html.tEsf .abrirFab .pwr{position:relative;background-image:radial-gradient(circle at 32% 26%,rgba(255,255,255,.75) 0,rgba(255,255,255,0) 32%)}
+html.tEsf .checar.mini:not(.grande){background:radial-gradient(circle at 32% 26%,#fff 0,#F6D7D7 16%,#D7263D 70%,#9E1426);color:#fff;border-color:var(--card)}
+html.tEsf .invCapFab{background:radial-gradient(circle at 32% 26%,#fff 0,#E9C9A4 14%,#9A6331 65%,#6B3F18)}
+/* 3.7.31 · burbujas de la izquierda sin encimarse */
+body:has(.aprFab) #burAlm{bottom:calc(148px + env(safe-area-inset-bottom))}
+body:has(.invCapFab) #burAlm{bottom:calc(208px + env(safe-area-inset-bottom))}
+#burAlmS{position:fixed;right:0;top:24%;z-index:189;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;font-family:inherit}#burAlmS>*{pointer-events:auto}
+.almBola{background:radial-gradient(circle at 35% 30%,#7fb35f,#3B7A3A 55%,#24552A)!important;box-shadow:0 12px 30px rgba(36,85,42,.5)!important}.almBola::before,.almBola::after{border-color:rgba(59,122,58,.55)!important}
+.almPill{border-color:#3B7A3A!important}.almPill .t1{color:#2C5E2C!important}.almPill .go{background:#3B7A3A!important}
 @keyframes burEntra2{0%{transform:translateX(-130%)}100%{transform:none}}
 .almFila{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--ln)}
 .almFila input[type=checkbox]{width:24px;height:24px;accent-color:var(--pri)}
@@ -1393,7 +1408,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.30';
+const APP_VER = '3.7.31';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2023,13 +2038,30 @@ async function almCargar(forzar) {
   almBurbuja();
 }
 function almVeSucursal() { return S.vista === 'caja' || S.vista === 'cocina' || esDueno() || puedo('gerente'); }
+/** 3.7.31 · Pedido de insumos por surtir (encargado del almacén o dueño): grande con "Ver y surtir"; al atenderlo o con "Luego" se hace chica. */
+function almBurSurtir() {
+  let d = $('#burAlmS'); const l = (S._almAv || {}).porSurtir || [];
+  if (!l.length || ['entrar'].includes(S.vista) || S.modoCliente) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'burAlmS'; document.body.appendChild(d); }
+  const ids = l.map(x => x.id).join(','), visto = ls('almVisto') || '', mini = ids.split(',').every(id => visto.split(',').includes(id));
+  const firma = ids + '|' + mini; if (d._firma === firma) return; d._firma = firma;
+  if (!mini && (!S._almBeep || Date.now() - S._almBeep > 10 * 60e3)) { S._almBeep = Date.now(); if (!document.hidden) try { beep(); } catch (e) { } }
+  const a = l[0], marcar = `ls('almVisto','${ids}');`;
+  d.innerHTML = mini
+    ? `<button class="burBola chica almBola" onclick="almSurtirAbrir(0)" aria-label="Pedidos de insumos por surtir">📦<span class="burN">${l.length}</span></button>`
+    : `<div class="burGr"><div class="burPill almPill"><div class="t1">📦 Pedido de insumos${l.length > 1 ? ` <span style="font-size:14px;font-weight:700">· ${l.length} por surtir</span>` : ''}</div>
+      <div class="t2"><b>${esc(a.negocio || '')}</b> · ${a.items.length} insumo${a.items.length === 1 ? '' : 's'}${a.por ? ' · pidió ' + esc(a.por) : ''}${a.hora ? ' · ' + esc(a.hora) : ''}${a.nota ? ` · <b>“${esc(a.nota)}”</b>` : ''}</div>
+      <div class="bs"><button class="go" onclick="${marcar}almSurtirAbrir(0);almBurSurtir()">Ver y surtir</button><button class="x" onclick="${marcar}almBurSurtir()">Luego</button></div></div>
+      <button class="burBola almBola" onclick="${marcar}almSurtirAbrir(0);almBurSurtir()" aria-label="Pedido de insumos por surtir">📦<span class="burN">${l.length}</span></button></div>`;
+}
 function almBurbuja() {
   let d = $('#burAlm'); const A = S._almAv;
   const sur = A ? A.porSurtir.length : 0, cam = A && almVeSucursal() ? A.enCamino.length : 0, pp = A && almVeSucursal() ? A.porPedir.length : 0;
-  if (!sur && !cam && !pp) { if (d) d.remove(); return; }
+  if (!cam && !pp) { if (d) d.remove(); almBurSurtir(); return; }
   if (!d) { d = document.createElement('div'); d.id = 'burAlm'; document.body.appendChild(d); }
   const b = (cls, ico, n, fn, lbl) => `<button class="${cls}" onclick="${fn}" aria-label="${lbl}">${ico}<span class="burN">${n}</span></button>`;
-  const h = (sur ? b('ver', '📦', sur, 'almSurtirAbrir(0)', 'Pedidos de insumos por surtir') : '') + (cam ? b('ver', '🚚', cam, 'almRecibirAbrir(0)', 'Entrega del almacén en camino') : '') + (pp ? b('ama', '🛒', pp, 'almPorPedirAbrir()', 'Insumos por pedir a proveedor') : '');
+  almBurSurtir(); // 3.7.31: lo que hay que surtir va arriba a la derecha, grande hasta que lo atiendes
+  const h = (cam ? b('ver', '🚚', cam, 'almRecibirAbrir(0)', 'Entrega del almacén en camino') : '') + (pp ? b('ama', '🛒', pp, 'almPorPedirAbrir()', 'Insumos por pedir a proveedor') : '');
   if (d.innerHTML !== h) d.innerHTML = h;
 }
 const almCant = (v, u) => (Math.round(Number(v) * 100) / 100).toLocaleString('es-MX') + ' ' + (u || '');
@@ -2675,6 +2707,7 @@ function tAplicar() {
   let on = false;
   try { on = temporadaActiva() === 'navidad' && ((esCliente() && S.vista !== 'entrar') || (vistaFacil() && ['caja', 'cocina', 'tablero', 'rolDia'].includes(S.vista))); } catch (e) { } // 3.7.27: también el equipo en vista fácil
   document.body.classList.toggle('tNav', on);
+  try { document.documentElement.classList.toggle('tEsf', temporadaActiva() === 'navidad'); } catch (e) { }
   if (on && !$('#tVilla')) { const d = document.createElement('div'); d.id = 'tVilla'; d.setAttribute('aria-hidden', 'true'); d.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(T_VILLA) + '")'; document.body.appendChild(d); }
 }
 
