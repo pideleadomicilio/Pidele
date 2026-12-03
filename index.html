@@ -1480,7 +1480,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.41';
+const APP_VER = '3.7.42';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -7180,7 +7180,7 @@ function gLinHTML() {
       <div class="row" style="gap:6px;margin-top:6px"><input class="i pdvNum" id="gCant${i}" style="flex:1" inputmode="decimal" placeholder="${pres === u ? '¿Cuántas ' + esc(u) + '?' : '¿Cuántas ' + esc(pres) + 's?'}" value="${esc(x.cant || '')}" oninput="gLinSet(${i},'cant',this.value)">
         <select class="i" style="flex:1.2" onchange="gLinSet(${i},'pres',this.value,1)">${[...new Set([u, 'caja', 'paquete', 'bolsa', 'pza', 'kg', 'l', 'galón', 'rollo', 'costal'])].map(k => `<option ${k === pres ? 'selected' : ''}>${k}</option>`).join('')}</select>
         <input class="i pdvNum" style="flex:1.2" inputmode="decimal" placeholder="$ c/${esc(pres)}" value="${esc(x.costo || '')}" oninput="gLinSet(${i},'costo',this.value)"></div>
-      ${pres !== u ? `<div class="row small" style="gap:6px;align-items:center;margin-top:6px"><span>Cada ${esc(pres)} trae</span><input class="i pdvNum" style="width:80px" inputmode="decimal" value="${esc(x.cont || '')}" oninput="gLinSet(${i},'cont',this.value)"><span>${esc(u)}</span></div>` : ''}
+      ${pres === u ? '' : gLinConv(x) ? `<div class="small muted" style="margin-top:6px">✓ 1 ${esc(pres)} = ${String(gLinConv(x))} ${esc(u)}</div>` : `<div class="row small" style="gap:6px;align-items:center;margin-top:6px"><span>Cada ${esc(pres)} trae</span><input class="i pdvNum" style="width:80px" inputmode="decimal" value="${esc(x.cont || '')}" oninput="gLinSet(${i},'cont',this.value)"><span>${esc(u)} <span class="muted">(opcional)</span></span></div><div class="small muted" style="margin-top:2px">Si no lo sabes, déjalo vacío: el gasto se guarda, pero esta compra no se suma al inventario.</div>`}
       <div class="row small muted" style="gap:6px;align-items:center;margin-top:6px"><span>⏳ Caduca</span><input class="i" type="date" style="flex:1;padding:5px 8px" value="${esc(x.v || '')}" onchange="gLinSet(${i},'v',this.value)"><span>opcional</span></div>
       ${gUlt(x)}
       <div class="small" style="text-align:right;margin-top:4px" id="gSub${i}">${gLinSubTxt(x)}</div></div>`;
@@ -7199,7 +7199,7 @@ function gLinTotTxt() {
 /** 3.5.8 · Subtotal del renglón; si es caja o paquete, también cuánto sale cada pieza. */
 function gLinSubTxt(x) {
   const sub = gLinSub(x); if (!sub) return '';
-  const u = gLinU(x), pres = x.pres || u, cont = Number(x.cont) || 0;
+  const u = gLinU(x), pres = x.pres || u, cont = gLinCont(x);
   return '= <b>' + money(sub) + '</b>' + (pres !== u && cont > 0 && Number(x.costo) > 0 ? ' · ' + money(pdvR(Number(x.costo) / cont)) + ' por ' + esc(u) : '');
 }
 /** 3.5.8 · Nota de la última compra (para saber de dónde salió el precio). */
@@ -7210,8 +7210,18 @@ function gUlt(x) {
 }
 function gLinTot() { const e = $('#gLinTot'); if (e) e.innerHTML = gLinTotTxt(); }
 function gLinPintar() { pdvGastoCampo(); const e = $('#gLin'); if (e) e.innerHTML = gLinHTML(); }
+/** 3.7.42 · kg → g, l → ml… se calcula solo; piezas por kilo no se puede calcular (y es opcional). */
+const G_CONV = { kg: ['g', 1000], g: ['g', 1], l: ['ml', 1000], ml: ['ml', 1], oz: ['g', 28.3495], 'oz fl': ['ml', 29.5735], pza: ['pza', 1] };
+function gLinConv(x) {
+  const pres = x.pres || gLinU(x), a = (S._ivIns || []).find(z => z.id === x.a), u = gLinU(x), cp = G_CONV[pres];
+  const base = a ? a.base : (G_CONV[u] || [u])[0], fac = a ? Number(a.factor) || 1 : (G_CONV[u] || [0, 1])[1];
+  return pres !== u && cp && cp[0] === base && fac > 0 ? Math.round(cp[1] / fac * 10000) / 10000 : 0;
+}
+const gLinCont = x => (x.pres || gLinU(x)) === gLinU(x) ? 1 : Number(x.cont) > 0 ? Number(x.cont) : gLinConv(x);
 function gLinSet(i, k, v, repinta) {
   const x = S._gasto.lineas[i]; if (!x) return; x[k] = v;
+  if (k === 'u') x.uSet = 1;
+  if (k === 'pres' && !x.a && !x.uSet && ['kg', 'g', 'l', 'ml'].includes(v)) x.u = v; // insumo nuevo comprado por kilo: se lleva en kilos (no pregunta piezas)
   if (repinta) { gLinPintar(); return; }
   const e = $('#gSub' + i); if (e) e.innerHTML = gLinSubTxt(x); gLinTot();
 }
@@ -7257,7 +7267,6 @@ async function pdvGuardarGasto() {
       if (!x.nom) throw new Error('Escribe el nombre de cada insumo');
       if (!(Number(x.cant) > 0)) throw new Error(x.nom + ': ¿cuántos se compraron?');
       if (!(Number(x.costo) > 0)) throw new Error(x.nom + ': escribe el costo por ' + pres);
-      if (pres !== u && !(Number(x.cont) > 0)) throw new Error(x.nom + ': ¿cuántos ' + u + ' trae cada ' + pres + '?');
     });
     const suma = pdvR(desg.reduce((s, x) => s + gLinSub(x), 0));
     if (!(monto > 0)) throw new Error('Escribe el total del ticket');
@@ -7288,10 +7297,11 @@ async function pdvGuardarGasto() {
     const ins = desg.filter(x => x.t !== 'r');
     if (ins.length) {
       if (!navigator.onLine) throw new Error('Para registrar la compra en el inventario se necesita internet');
-      await api('invCompra', { negocioId: PDV.nid, gastoId: ref.id, concepto, lineas: ins.map(x => ({ a: x.a || '', nuevo: x.a ? null : Object.assign({ nombre: x.nom, u: gLinU(x) }, x.tx ? taxLeer(x.tx) : {}), pres: x.pres || gLinU(x), cant: Number(x.cant), cont: Number(x.cont) || 1, costo: Number(x.costo), v: x.v || '' })) });
+      const rc = await api('invCompra', { negocioId: PDV.nid, gastoId: ref.id, concepto, lineas: ins.map(x => ({ a: x.a || '', nuevo: x.a ? null : Object.assign({ nombre: x.nom, u: gLinU(x) }, x.tx ? taxLeer(x.tx) : {}), pres: x.pres || gLinU(x), cant: Number(x.cant), cont: gLinCont(x), costo: Number(x.costo), v: x.v || '' })) });
+      if (rc && rc.sinInv && rc.sinInv.length) setTimeout(() => toast('Gasto guardado. No se sumó al inventario: ' + rc.sinInv.join(', ') + ' (no se sabe cuánto trae cada uno)'), 1800);
       S._ivIns = null; // por si se dieron de alta insumos nuevos
     }
-    g.desglose = desg.map(x => x.t === 'r' ? { t: 'r', monto: pdvR(Number(x.costo)) } : { nombre: x.nom, cant: Number(x.cant), pres: x.pres || gLinU(x), cont: Number(x.cont) || 1, u: gLinU(x), costo: Number(x.costo), v: x.v || '' });
+    g.desglose = desg.map(x => x.t === 'r' ? { t: 'r', monto: pdvR(Number(x.costo)) } : { nombre: x.nom, cant: Number(x.cant), pres: x.pres || gLinU(x), cont: gLinCont(x) || '', u: gLinU(x), costo: Number(x.costo), v: x.v || '' });
     g.repartidor = pdvR(desg.filter(x => x.t === 'r').reduce((s, x) => s + Number(x.costo), 0));
   }
   pdvGuardar(ref.set(g));
