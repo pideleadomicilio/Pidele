@@ -1446,7 +1446,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.38';
+const APP_VER = '3.7.39';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -5957,13 +5957,21 @@ function pdvBuscarHTML() {
     ${B.dia.slice(0, 7) !== hoy.slice(0, 7) && B.modo === 'dia' ? '<div class="aviso warn small" style="margin-top:8px">Ese día es de otro mes. Confirma con tu contador antes de facturar ventas de meses anteriores.</div>' : ''}</div>
     <div id="busLista">${pdvBuscarListaHTML()}</div>`;
 }
+/** 3.7.39 · Todas las ventas cerradas en un día: las de ese día de trabajo y las que se cobraron ese día (mesas abiertas desde antes, turnos que cruzan la medianoche, pedidos de la app). */
+async function pdvVentasCerradasDia(dia) {
+  if (!navigator.onLine) { if (dia === pdvHoy()) return (PDV.ventasDia || []).slice(); throw new Error('Necesitas internet para ver ventas de otros días'); }
+  const ini = Date.parse(dia + 'T00:00:00-07:00'), fin = ini + 864e5, vis = {}, l = [];
+  const qs = [pdvCol('ventas').where('dia', '==', dia).get(), pdvCol('ventas').where('cerrada', '>=', ini).where('cerrada', '<', fin).get(), pdvCol('ventas').where('ts', '>=', ini).where('ts', '<', fin).get()];
+  (await Promise.all(qs.map(q => q.catch(e => { console.warn(e); return { docs: [] }; })))).forEach(s => s.docs.forEach(d => { if (!vis[d.id]) { vis[d.id] = 1; l.push(Object.assign({ id: d.id }, d.data())); } }));
+  (dia === pdvHoy() ? PDV.ventasDia || [] : []).forEach(v => { if (!vis[v.id]) { vis[v.id] = 1; l.push(v); } });
+  return l.filter(v => { if (['abierta', 'unida', 'vacia'].includes(v.estado)) return false; const c = v.cerrada || v.ts || 0; return c >= ini && c < fin; });
+}
 function pdvBuscarDia(n) { const B = PDV.bus, d = pdvDiaMas(B.dia, n); if (d > pdvHoy()) return; B.dia = d; B.l = null; pintarCaja(); }
 async function pdvBuscarCargar() {
   const B = PDV.bus; if (B.modo !== 'dia') return;
   B.cargando = true; B.err = ''; const dia = B.dia;
   let l;
-  if (dia === pdvHoy()) l = (PDV.ventasDia || []).slice();
-  else { if (!navigator.onLine) throw new Error('Necesitas internet para ver ventas de otros días'); l = (await pdvCol('ventas').where('dia', '==', dia).get()).docs.map(d => Object.assign({ id: d.id }, d.data())); }
+  l = await pdvVentasCerradasDia(dia);
   if (PDV.bus !== B || B.dia !== dia) return;
   B.l = l.filter(v => v.estado !== 'abierta').sort((a, b) => (b.cerrada || b.ts || 0) - (a.cerrada || a.ts || 0)); B.cargando = false;
   PDV.ventasOtro = B.l; pdvBuscarLista();
@@ -20474,7 +20482,7 @@ async function vNegPedidos() {
     <div class="tabs">
       <button class="${t === 'atender' ? 'on' : ''}" onclick="S.tabNeg='atender';pintar(true)">Por atender (${grupos.atender.length})</button>
       <button class="${t === 'curso' ? 'on' : ''}" onclick="S.tabNeg='curso';pintar(true)">En curso (${grupos.curso.length})</button>
-      <button class="${t === 'hoy' ? 'on' : ''}" onclick="S.tabNeg='hoy';pintar(true)">Hoy (${grupos.hoy.length})</button>${hist ? `<button class="${t === 'dias' ? 'on' : ''}" onclick="S.tabNeg='dias';pintar(true)">📅 Otros días</button>` : ''}</div>
+      <button class="${t === 'hoy' ? 'on' : ''}" onclick="S.tabNeg='hoy';pintar(true)">${hist ? 'App hoy' : 'Hoy'} (${grupos.hoy.length})</button>${hist ? `<button class="${t === 'dias' ? 'on' : ''}" onclick="S.tabNeg='dias';pintar(true)">📅 Todas por día</button>` : ''}</div>
     ${nPv ? `<div class="card row between pvBarra" style="cursor:pointer;padding:10px 14px" onclick="act(null,()=>pvPanel())"><span>🎟️ <b>${nPv}</b> preventa(s) apartada(s) para otro día</span><span class="lnk">Ver panel ›</span></div>` : ''}
     ${t === 'hoy' && puedo('ventas') ? `<div class="muted" style="margin-bottom:8px">Vendido hoy (entregados): <b>${money(vendido)}</b></div>` : ''}
     ${t === 'dias' ? pedDiasHTML(card) : grupos[t].length ? grupos[t].map(card).join('') : `<div class="vacio"><span class="big">${t === 'atender' ? '✨' : '🧾'}</span>${t === 'atender' ? 'Nada pendiente por ahora' : 'Sin pedidos aquí'}</div>`}`);
@@ -20482,7 +20490,7 @@ async function vNegPedidos() {
 
 /** 3.7.37 · Pedidos de la app de otro día o por folio; para facturarlo se abre su ticket en la caja. */
 function pedDiasHTML(card) {
-  const P = S._pd = S._pd || { dia: pdvDiaMas(pdvHoy(), -1), folio: '', l: null, ver: 'todas' };
+  const P = S._pd = S._pd || { dia: pdvHoy(), folio: '', l: null, ver: 'todas' };
   const cajaOk = pdvTieneAcceso() && PDV.db && PDV.nid === S.negocio.id, todas = cajaOk && P.ver !== 'app' && !P.folio; // 3.7.38: todas las ventas cerradas del día (caja y app)
   const verSel = cajaOk ? `<div class="pdvTipo" style="margin:0 0 8px"><button class="${todas ? 'on' : ''}" onclick="S._pd.ver='todas';S._pd.folio='';pintar(true)">🧾 Todas las ventas cerradas</button><button class="${todas ? '' : 'on'}" onclick="S._pd.ver='app';S._pd.l=null;pintar(true)">🛵 Solo de la app</button></div>` : '';
   if (todas) {
