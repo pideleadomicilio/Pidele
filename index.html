@@ -1385,7 +1385,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.27';
+const APP_VER = '3.7.28';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -3798,9 +3798,10 @@ async function activarPush(pedir) {
   if (Notification.permission === 'default') {
     if (!pedir) return false;
     const r = await Notification.requestPermission();
-    if (r !== 'granted') { toast('Sin permiso no podemos avisarte. Puedes activarlo después en Perfil.', 'err'); pintarBannerPush(); return false; }
+    // 3.7.28: en Android el permiso a veces se queda "sin decidir" sin mostrar nada; se explica cómo activarlo y el aviso deja de insistir
+    if (r !== 'granted') { ls('pushNo', 1); pintarBannerPush(); pushGuia(); return false; }
   }
-  if (Notification.permission !== 'granted') return false;
+  if (Notification.permission !== 'granted') { if (pedir) pushGuia(); return false; }
   await cargarFirebase();
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
   const reg = await navigator.serviceWorker.register('sw.js');
@@ -3819,6 +3820,17 @@ async function activarPush(pedir) {
   return true;
 }
 
+/** Cómo permitir las notificaciones cuando el teléfono no mostró la pregunta o quedaron bloqueadas. */
+function pushGuia() {
+  const and = /android/i.test(navigator.userAgent || '');
+  modal(`<div class="row between"><h2 style="margin:0">🔔 Activa los avisos</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted" style="margin:6px 0 10px">El teléfono no dejó que Pídele te avise. Se activa una sola vez:</div>
+    ${and ? `<ol style="margin:0 0 12px;padding-left:20px;line-height:1.5"><li>Mantén presionado el ícono de <b>Pídele</b> en tu pantalla → <b>ⓘ Info de la app</b> → <b>Notificaciones</b> → <b>Permitir</b>.</li>
+      <li>Si la abres desde Chrome: en <b>pidele.app</b> toca el ícono junto a la dirección → <b>Permisos</b> → <b>Notificaciones</b> → <b>Permitir</b>.</li>
+      <li>Cierra Pídele y vuelve a abrirla.</li></ol>`
+    : `<ol style="margin:0 0 12px;padding-left:20px;line-height:1.5"><li>Abre la configuración del sitio <b>pidele.app</b> en tu navegador → <b>Notificaciones</b> → <b>Permitir</b>.</li><li>Vuelve a abrir Pídele.</li></ol>`}
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,async()=>{cerrarModal();ls('pushNo',null);if(await activarPush(false))toast('¡Listo! Te avisaremos de tus pedidos 🔔');else toast('Aún no está permitido en el teléfono','err')})">Ya lo activé</button></div>`);
+}
 async function botonActivarPush(btn) {
   await act(btn, async () => { if (await activarPush(true)) toast('¡Listo! Te avisaremos de tus pedidos 🔔'); });
 }
