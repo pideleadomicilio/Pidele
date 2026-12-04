@@ -1152,20 +1152,43 @@ details.invCat>summary .e{font-size:20px}details.invCat>.card{margin-top:4px}.in
 
 .concBur{position:fixed;right:12px;top:calc(170px + env(safe-area-inset-top));z-index:70;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:10px 16px 10px 10px;background:linear-gradient(135deg,#C8102E,#8f0b20);color:#fff;font:800 14px inherit;box-shadow:0 8px 22px rgba(200,16,46,.4);cursor:pointer;animation:concLat 1.6s ease-in-out infinite}
 .concBur .g{font-size:26px}@keyframes concLat{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-.concMsg{font-size:16px;line-height:1.45;margin:10px 0 12px;text-align:center}
-.concTab{display:grid;gap:10px;margin-top:8px}
-.concCaja{position:relative;aspect-ratio:1;border:0;border-radius:16px;background:var(--c,#C8102E);box-shadow:0 4px 10px rgba(0,0,0,.18);cursor:pointer;overflow:hidden;font:inherit;color:#fff;transition:transform .15s}
-.concCaja:not([disabled]):hover,.concCaja:not([disabled]):active{transform:scale(1.05) rotate(-2deg)}
-.concCaja .lazo::before,.concCaja .lazo::after{content:'';position:absolute;background:#F4D27A}
-.concCaja .lazo::before{left:calc(50% - 6px);top:0;bottom:0;width:12px}.concCaja .lazo::after{top:calc(50% - 6px);left:0;right:0;height:12px}
-.concCaja .num{position:absolute;right:6px;bottom:4px;font-weight:800;font-size:12px;opacity:.85}
-.concCaja[disabled]{cursor:default;opacity:.85}
-.concCaja.ab{background:var(--card,#fff);color:var(--tx,#1E2B22);border:2px dashed var(--ln);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;text-align:center;box-shadow:none}
-.concCaja.ab .p{font-weight:800;font-size:12px;line-height:1.15}.concCaja.ab .n{font-size:11px;color:var(--tx2,#777);margin-top:3px}
-.concCaja.mia{border:2px solid #D4A017;background:#FFF7DD}
-.concCaja.abre{animation:concAbre .9s ease forwards}@keyframes concAbre{0%{transform:scale(1)}30%{transform:scale(1.1) rotate(-6deg)}60%{transform:scale(1.15) rotate(6deg)}100%{transform:scale(1.6);opacity:0}}
-.concRevela{text-align:center;padding:14px 8px;margin:8px 0;border-radius:18px;background:linear-gradient(180deg,#FFF7DD,#fff);position:relative;overflow:hidden}
-.concRevela .pr{font-size:26px;font-weight:900;margin:6px 0;color:#C8102E}
+.concWrap{position:relative;margin:-16px -16px calc(-16px - env(safe-area-inset-bottom));padding:18px 16px calc(22px + env(safe-area-inset-bottom));border-radius:inherit;background:radial-gradient(120% 80% at 50% 0%,#2f6b45 0%,#1d4a30 55%,#12301f 100%);color:#fff;overflow:hidden;min-height:70vh}
+.concWrap .redondo{background:rgba(255,255,255,.15);color:#fff}
+.concNieve{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 20px 30px,#fff8,transparent),radial-gradient(2px 2px at 80px 120px,#fff6,transparent),radial-gradient(3px 3px at 150px 60px,#fff7,transparent),radial-gradient(2px 2px at 230px 160px,#fff5,transparent),radial-gradient(3px 3px at 300px 40px,#fff6,transparent);background-size:320px 220px;animation:concNieve 12s linear infinite;opacity:.8}
+@keyframes concNieve{from{background-position:0 0}to{background-position:40px 220px}}
+.concTit{margin:0;font-size:24px;letter-spacing:.3px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.concMsg{position:relative;font-size:16px;line-height:1.5;margin:12px 4px 16px;text-align:center;color:#FDF3DA}
+.concWrap .aviso{position:relative}
+.concTab{position:relative;display:grid;gap:14px 12px;margin-top:10px;padding-top:10px}
+.concCaja{position:relative;aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:#fff;animation:concFlota 3.2s ease-in-out infinite;animation-delay:var(--d,0s);filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+@keyframes concFlota{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-1.5deg)}}
+.concCaja .cuerpo{position:absolute;left:8%;right:8%;bottom:0;top:30%;border-radius:8px;background:var(--a);background-image:linear-gradient(90deg,transparent 43%,#F4D27A 43%,#F4D27A 57%,transparent 57%),var(--pat,none);box-shadow:inset 0 -8px 0 rgba(0,0,0,.12)}
+.concCaja .tapa{position:absolute;left:2%;right:2%;top:18%;height:18%;border-radius:7px;background:var(--b);background-image:linear-gradient(90deg,transparent 43%,#F7DC93 43%,#F7DC93 57%,transparent 57%);box-shadow:0 3px 0 rgba(0,0,0,.15);transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.concCaja .mono{position:absolute;left:50%;top:-58%;width:56%;height:80%;transform:translateX(-50%)}
+.concCaja .mono::before,.concCaja .mono::after{content:'';position:absolute;top:0;width:50%;height:100%;border:5px solid #F4D27A;border-radius:50% 50% 10% 50%;box-sizing:border-box}
+.concCaja .mono::before{left:0;transform:rotate(-25deg)}.concCaja .mono::after{right:0;transform:rotate(25deg) scaleX(-1)}
+.concCaja .num{position:absolute;right:12%;bottom:6%;font-weight:900;font-size:12px;background:rgba(0,0,0,.25);border-radius:999px;padding:1px 6px}
+.concCaja.t-roja{--a:#C8102E;--b:#a80c25}.concCaja.t-verde{--a:#2F8F4E;--b:#23733d}.concCaja.t-dorada{--a:#D9A21B;--b:#b9860f}
+.concCaja.t-azul{--a:#1E5AA8;--b:#174a8c}.concCaja.t-morada{--a:#7B4FD8;--b:#643cba}.concCaja.t-rosa{--a:#E85D9A;--b:#cc4581}
+.concCaja.t-verde .cuerpo,.concCaja.t-morada .cuerpo{--pat:radial-gradient(circle at 25% 30%,rgba(255,255,255,.35) 3px,transparent 4px),radial-gradient(circle at 75% 70%,rgba(255,255,255,.35) 3px,transparent 4px)}
+.concCaja.t-azul .cuerpo,.concCaja.t-rosa .cuerpo{--pat:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 6px,transparent 6px 14px)}
+.concCaja:not([disabled]):hover .tapa,.concCaja:not([disabled]):active .tapa{transform:translateY(-6px) rotate(-4deg)}
+.concCaja[disabled]{cursor:default;animation:none}
+.concCaja.abre{animation:concSacude .55s ease 2}.concCaja.abre .tapa{transform:translateY(-140%) rotate(-28deg);transition-delay:.5s}
+@keyframes concSacude{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(1.05)}75%{transform:rotate(9deg) scale(1.05)}}
+.concCaja.ab{animation:none;filter:none;background:rgba(255,255,255,.95);color:#1E2B22;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.concCaja.ab .ico{font-size:18px}.concCaja.ab .p{font-weight:800;font-size:11.5px;line-height:1.15}.concCaja.ab .n{font-size:11px;color:#7a6f5a;margin-top:2px}
+.concCaja.mia{background:linear-gradient(160deg,#FFF6D6,#FFE7A3);box-shadow:0 0 0 3px #F4D27A,0 0 18px #F4D27A}
+.concRevela{position:relative;text-align:center;padding:18px 10px 16px;margin:10px 0 4px;border-radius:22px;background:linear-gradient(180deg,#FFF8E3,#FFE9B0);color:#1E2B22;overflow:hidden;box-shadow:0 0 0 3px #F4D27A,0 10px 30px rgba(0,0,0,.35);animation:concAparece .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes concAparece{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.concRevela .rayos{position:absolute;inset:-60%;background:repeating-conic-gradient(from 0deg,rgba(244,210,122,.35) 0 10deg,transparent 10deg 20deg);animation:concGira 14s linear infinite}
+@keyframes concGira{to{transform:rotate(360deg)}}
+.concRevela .reg{position:relative;font-size:64px;animation:concBrinca 1s ease infinite alternate}
+@keyframes concBrinca{from{transform:translateY(0) scale(1)}to{transform:translateY(-8px) scale(1.06)}}
+.concRevela .es{position:relative;font-size:14px;color:#7a6f5a;font-weight:700}
+.concRevela .pr{position:relative;font-size:30px;font-weight:900;margin:4px 0 6px;color:#C8102E;text-shadow:0 2px 0 #fff}
+.concRevela .gr{position:relative;font-size:14px;font-weight:700}
+.concConf{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;pointer-events:none}
 </style>
 </head>
 <body class="sinNav">
@@ -1509,7 +1532,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.2';
+const APP_VER = '3.8.3';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -4284,11 +4307,11 @@ async function concAbrir(nid) {
 function concPintar(revela) {
   const C = S._conc, c = C.r.concurso, porI = {}; c.cajas.forEach(x => porI[x.i] = x);
   const puede = c.abierto && c.invitado && !c.yaAbri;
-  const colores = ['#C8102E', '#2F5D3A', '#D4A017', '#1E5AA8'];
-  const caja = i => { const x = porI[i], mia = c.miCaja === i; return x ? `<div class="concCaja ab ${mia ? 'mia' : ''}"><span class="p">${esc(x.premio)}</span><span class="n">${esc(String(x.nombre).split(' ')[0])}</span></div>`
-    : `<button class="concCaja" style="--c:${colores[i % 4]}" ${puede ? `onclick="act(this,()=>concElegir(${i}))"` : 'disabled'} aria-label="Caja ${i + 1}"><span class="lazo"></span><span class="num">${i + 1}</span></button>`; };
-  modal(`<div class="concWrap"><div class="row between"><h2 style="margin:0">${esc(c.titulo)}</h2><button class="redondo" onclick="cerrarModal();concBuscar()" aria-label="Cerrar">✕</button></div>
-    ${revela ? `<div class="concRevela"><div class="conf"></div><div style="font-size:60px">🎉</div><div class="small muted">Tu regalo es</div><div class="pr">${esc(revela)}</div><div class="small">¡Gracias por todo lo que haces! 💚</div></div>`
+  const temas = ['roja', 'verde', 'dorada', 'azul', 'morada', 'rosa'];
+  const caja = i => { const x = porI[i], mia = c.miCaja === i; return x ? `<div class="concCaja ab ${mia ? 'mia' : ''}"><span class="ico">🎁</span><span class="p">${esc(x.premio)}</span><span class="n">${esc(String(x.nombre).split(' ')[0])}</span></div>`
+    : `<button class="concCaja t-${temas[(i * 7) % temas.length]}" style="--d:${(i % 5) * 0.35}s" ${puede ? `onclick="act(this,()=>concElegir(${i}))"` : 'disabled'} aria-label="Caja ${i + 1}"><span class="cuerpo"></span><span class="tapa"><span class="mono"></span></span><span class="num">${i + 1}</span></button>`; };
+  modal(`<div class="concWrap"><div class="concNieve"></div><div class="row between" style="position:relative"><h2 class="concTit">${esc(c.titulo)}</h2><button class="redondo" onclick="cerrarModal();concBuscar()" aria-label="Cerrar">✕</button></div>
+    ${revela ? `<div class="concRevela"><div class="rayos"></div><div class="reg">🎁</div><div class="es">Tu regalo es</div><div class="pr">${esc(revela)}</div><div class="gr">¡Gracias por todo lo que haces! 💚</div></div>`
       : c.yaAbri ? `<div class="aviso ok" style="margin:8px 0">🎁 Tu regalo: <b>${esc(c.miPremio)}</b> (caja ${c.miCaja + 1})</div>`
       : !c.abierto ? `<div class="aviso info" style="margin:8px 0">Las cajas se abren el ${new Date(c.abre).toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' })}.</div>`
       : c.invitado ? `<p class="concMsg">${esc(c.mensaje || CONC_MSG)}</p>` : '<div class="aviso info" style="margin:8px 0">Este tablero es del equipo. Aquí ves quién ya descubrió su regalo.</div>'}
@@ -4298,8 +4321,28 @@ function concPintar(revela) {
 async function concElegir(i) {
   const C = S._conc, r = await api('concursoAbrir', { negocioId: C.nid, caja: i });
   C.r.concurso = r.concurso;
-  const b = document.querySelector(`.concCaja[aria-label="Caja ${i + 1}"]`); if (b) { b.classList.add('abre'); await new Promise(z => setTimeout(z, 900)); }
-  concPintar(r.premio); concBuscar();
+  const b = document.querySelector(`.concCaja[aria-label="Caja ${i + 1}"]`); if (b) { b.classList.add('abre'); await new Promise(z => setTimeout(z, 1100)); }
+  concPintar(r.premio); concConfeti(); concBuscar();
+  try { navigator.vibrate && navigator.vibrate([60, 40, 120]); } catch (e) { }
+}
+/** Confeti por toda la pantalla (encima de todo) durante unos segundos. */
+function concConfeti() {
+  const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.className = 'concConf'; cv.width = W * dpr; cv.height = H * dpr; document.body.appendChild(cv);
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const col = ['#C8102E', '#F4D27A', '#2F8F4E', '#1E5AA8', '#E85D9A', '#FFFFFF', '#FFB627', '#7B4FD8'], poco = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P = Array.from({ length: poco ? 60 : 260 }, (_, k) => ({ x: Math.random() * W, y: -20 - Math.random() * H * (k < 90 ? 0.2 : 1), w: 6 + Math.random() * 7, h: 8 + Math.random() * 10, c: col[k % col.length],
+    vx: -1.5 + Math.random() * 3, vy: 2 + Math.random() * 3.5, r: Math.random() * 6.3, vr: -0.2 + Math.random() * 0.4, f: Math.random() * 6.3, forma: k % 4 }));
+  const t0 = performance.now(), dura = poco ? 2500 : 5500;
+  const paso = t => {
+    const e = t - t0; g.clearRect(0, 0, W, H);
+    P.forEach(p => { p.f += 0.08; p.x += p.vx + Math.sin(p.f) * 0.8; p.y += p.vy; p.r += p.vr; if (p.y > H + 20 && e < dura - 1500) { p.y = -20; p.x = Math.random() * W; }
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.globalAlpha = Math.max(0, Math.min(1, (dura - e) / 800)); g.fillStyle = p.c;
+      if (p.forma === 0) { g.beginPath(); g.arc(0, 0, p.w / 2, 0, 6.3); g.fill(); } else g.fillRect(-p.w / 2, -p.h / 2 * Math.abs(Math.cos(p.f)), p.w, p.h * Math.abs(Math.cos(p.f)) + 1);
+      g.restore(); });
+    if (e < dura) requestAnimationFrame(paso); else cv.remove();
+  };
+  requestAnimationFrame(paso);
 }
 /* ---- El dueño arma el concurso ---- */
 async function concEditar() {

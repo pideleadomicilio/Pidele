@@ -9,7 +9,7 @@ Publicación diaria: 11:00 pm (America/Mazatlan). Urgentes: al momento.
    - Mueve: el dueño ya no ve la caja en modo mesero ni "Mis ventas" (queda "Mi turno"). Gerentes, cajeros y meseros sin cambio.
 2. ⏳ **El efectivo que cobra el dueño queda "por entregar a caja"**, como el de un mesero.
    - Mueve: ya no entra directo al cajón; sale en "Efectivo por entregar" y en el corte como "sin entregar" si no se registró la entrega. Desde la tableta de caja (cuenta de equipo) o si el dueño abrió la caja, entra directo como antes.
-3. ⏳ **🎁 Regalos de fin de año** (nuevo, web 3.8.2 + archivo de servidor aparte `Concurso.gs`).
+3. ⏳ **🎁 Regalos de fin de año** (nuevo, web 3.8.3: cajas con moño, nieve, revelación con rayos y confeti en toda la pantalla + archivo de servidor aparte `Concurso.gs`).
    - El dueño, en Más → Tu equipo y tu dinero → 🎁 Regalos de fin de año, asigna un regalo a cada persona, escribe el mensaje y la hora de apertura, y manda las invitaciones.
    - Cada quien ve la burbuja "🎁 ¡Tienes un regalo!", abre el tablero de 16 cajas, elige una y le sale su regalo; la caja queda con su nombre y premio. Solo una caja por persona. Al dueño le llega aviso de cada caja abierta.
    - Mueve: nada. Se agrega un botón en el Más del dueño y la burbuja solo aparece a quien tiene regalo sin abrir.
