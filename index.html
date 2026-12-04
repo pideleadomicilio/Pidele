@@ -1140,6 +1140,7 @@ details.invCat>summary .e{font-size:20px}details.invCat>.card{margin-top:4px}.in
 .busDia{position:relative;display:flex;gap:6px;align-items:center;justify-content:center;padding:8px 10px;border:1.5px solid var(--ln);border-radius:12px;background:var(--card,#fff);cursor:pointer}.busDia input[type=date]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .pdvBus{padding:10px 12px}
 .mpIt.off{opacity:.6}.mpRec{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--bg2,#f4efe6)}.mpFila .ok{color:var(--ok,#2e9b57);font-weight:800}
+.pdvTipMet{margin:8px 0 6px;padding:8px 12px;border-radius:12px;background:var(--pri-xs,#eef3ec);font-size:13px;line-height:1.35}
 </style>
 </head>
 <body class="sinNav">
@@ -1481,7 +1482,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.44';
+const APP_VER = '3.7.45';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -5775,7 +5776,7 @@ function pdvPintarCobro() {
     ${k.app ? '' : cliCobroHTML({ tel: PDV.venta.tel, nombre: PDV.venta.nombre }, 'cliCobroVenta')}
     ${k.app ? '' : monCampoCobro(PDV.venta.tel)}
     ${k.pagos.map((p, i) => p.anticipo ? `<div class="pdvLinea"><div class="grow">${p.etq ? esc(p.etq) : '🎟️ Anticipo (' + PDV_MET[p.metodo] + ')'}</div><b>${money(p.monto)}</b></div>` : `<div class="pdvLinea"><div class="grow">${PDV_MET[p.metodo]}${p.propina ? ' · propina ' + money(p.propina) : ''}${p.cambio ? ' · cambio ' + money(p.cambio) : ''}</div><b>${money(p.monto)}</b><button class="redondo" style="width:32px;height:32px" onclick="PDV.cobro.pagos.splice(${i},1);pdvPintarCobro()" aria-label="Quitar">✕</button></div>`).join('')}
-    ${saldo > 0 ? `<div class="pdvMets">${pdvMetsCobro().filter(([m]) => m !== 'monedero' || !k.pagos.length || monCfg().parcial).map(([m, t]) => `<button class="${k.met === m ? 'on' : ''}" onclick="PDV.cobro.met='${m}';pdvPintarCobro()">${t}</button>`).join('')}</div>
+    ${saldo > 0 ? `<div class="pdvTipMet">💡 <b>¿Paga con más de un método?</b> Elige uno, escribe el monto que paga con ese y toca <b>Registrar pago</b>. Después elige el siguiente, hasta completar el total.</div><div class="pdvMets">${pdvMetsCobro().filter(([m]) => m !== 'monedero' || !k.pagos.length || monCfg().parcial).map(([m, t]) => `<button class="${k.met === m ? 'on' : ''}" onclick="PDV.cobro.met='${m}';pdvPintarCobro()">${t}</button>`).join('')}</div>
       ${k.met === 'monedero' ? monAvisoCaja() : ''}
       <label class="f">Monto de este pago</label><input class="i pdvNum" id="cbMonto" inputmode="decimal" value="${saldo}" oninput="pdvCambio()">
       ${k.met === 'efectivo' ? `<label class="f">Recibe</label><div class="pdvBilletes">${[...new Set([saldo, ...[50, 100, 200, 500, 1000].filter(b => b > saldo)].slice(0, 5))].map(b => `<button onclick="$('#cbRecibe').value=${b};pdvCambio()">${money(b)}</button>`).join('')}</div>
@@ -8795,7 +8796,7 @@ function pdvPintarCobroCuenta() {
     ${c.pagado ? '' : pdvEntregaHTML(k.ent, true)}
     ${cliCobroHTML(c.cliente, 'cliCobroCuenta')}
     ${monCampoCobro(k.tel, k.telAnt)}
-    <div class="pdvMets">${pdvMetsCobro().filter(([m]) => m !== 'monedero' || !pdvR(c.pagado) || monCfg().parcial).map(([m, t]) => `<button class="${k.met === m ? 'on' : ''}" onclick="pdvGuardarCampoCobro();PDV.cobro.met='${m}';${m === 'monedero' ? "PDV.cobro.modo='monto';PDV.cobro.monto=null;" : ''}pdvPintarCobroCuenta()">${t}</button>`).join('')}</div>
+    ${k.modo === 'productos' ? '' : `<div class="pdvTipMet">💡 <b>¿Paga con más de un método?</b> Elige uno, escribe el monto que paga con ese y toca <b>Registrar pago</b>. Después elige el siguiente, hasta completar el total.</div>`}<div class="pdvMets">${pdvMetsCobro().filter(([m]) => m !== 'monedero' || !pdvR(c.pagado) || monCfg().parcial).map(([m, t]) => `<button class="${k.met === m ? 'on' : ''}" onclick="pdvGuardarCampoCobro();PDV.cobro.met='${m}';${m === 'monedero' ? "PDV.cobro.modo='monto';PDV.cobro.monto=null;" : ''}pdvPintarCobroCuenta()">${t}</button>`).join('')}</div>
     ${k.met === 'monedero' ? monAvisoCaja() : ''}
     <label class="f">Monto de este pago</label><input class="i pdvNum" id="cbMonto" inputmode="decimal" value="${k.monto != null && k.modo === 'monto' ? k.monto : monto}" ${k.modo === 'productos' ? 'readonly' : ''} oninput="pdvCambio()">
     ${k.met === 'efectivo' ? `<label class="f">Recibe</label><div class="pdvBilletes">${[50, 100, 200, 500, 1000].map(b => `<button onclick="$('#cbRecibe').value=${b};pdvCambio()">${money(b)}</button>`).join('')}</div>
