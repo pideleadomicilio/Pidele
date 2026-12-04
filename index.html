@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover"><!-- 3.8: se permite agrandar con los dedos -->
 <title>Pídele</title>
 <meta name="description" content="Tu comida favorita, a un click · La Cruz de Elota">
 <meta property="og:type" content="website">
@@ -159,6 +159,13 @@ textarea.i{min-height:70px;resize:vertical}
 .conIco svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--tx2)}
 .conIco input{padding-left:42px}
 .tag{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.cotFila{display:block;width:100%;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer;margin-bottom:8px}
+.cotProds{max-height:240px;overflow:auto;border:1px solid var(--ln);border-radius:14px;background:var(--card);margin-top:6px}
+.cotProd{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border:0;border-bottom:1px solid var(--ln);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.cotProd small{display:block;color:var(--tx2);font-size:12px}.cotMas{width:32px;height:32px;border-radius:50%;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.cotLin{background:var(--pri-xs);border-radius:14px;padding:10px 12px;margin-bottom:8px}.cotLin .redondo.sm{width:32px;height:32px;font-size:13px}
+.cotCampos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0}.cotCampos label{font-size:12px;color:var(--tx2);font-weight:700}.cotCampos .i{margin-top:2px;min-height:44px;padding:8px}
+.cotMarco{border:1px solid var(--ln);border-radius:12px;overflow:hidden;margin:10px 0;box-shadow:var(--sh)}
 .t-ok{background:var(--ok-s);color:var(--ok)} .t-warn{background:var(--warn-s);color:var(--warn)} .t-err{background:var(--err-s);color:var(--err)}
 .t-info{background:var(--info-s);color:var(--info)} .t-gray{background:#EEE8DD;color:var(--tx2)} .t-pri{background:var(--pri-s);color:var(--pri)}
 .aviso{border-radius:14px;padding:11px 13px;margin:0 0 12px;font-size:14px;font-weight:700}
@@ -1301,7 +1308,9 @@ try { if (!lsG('yaEntro') && Object.keys(localStorage).some(k => /(^|_)(token|us
 })();
 const enPlay = () => lsG('enPlay') === '1';
 /** El cobro de Google Play está disponible (app de Play con el cobro activado). */
-const playCobro = () => enPlay() && 'getDigitalGoodsService' in window;
+// 3.8: con playActivo apagado en el servidor (Config) nadie paga con Google Play; servidores anteriores no lo mandan y siguen como antes
+const playApagado = () => !!(S.conf && S.conf.playActivo === false);
+const playCobro = () => enPlay() && 'getDigitalGoodsService' in window && !playApagado();
 /** Centro y radio de un municipio (la ubicación registrada en su servidor). */
 async function centroDe(pb) {
   S._centros = S._centros || {};
@@ -1483,7 +1492,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.48';
+const APP_VER = '3.8.0';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -1653,18 +1662,15 @@ function toastIr(titulo, cuerpo, url) {
   t.onclick = () => { t.className = ''; t.onclick = null; abrirDesdeUrl(url); };
   clearTimeout(t._t); t._t = setTimeout(() => { t.className = ''; t.onclick = null; }, 7000);
 }
-/* 3.6.1 · Tamaño fijo en iPhone: sin zoom con dos dedos ni doble toque; el tamaño se cambia solo en Perfil → Tamaño de letra */
+/* 3.6.1 · Tamaño en iPhone. 3.8 (accesibilidad): SÍ se puede agrandar con dos dedos; el doble toque sigue sin acercar
+   y, si Safari se acercó solo al escribir, regresa al tamaño normal al salir del campo. También: Perfil → Tamaño de letra */
 (function () {
-  const no = e => { e.preventDefault(); };
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, no, { passive: false }));
-  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
   // el doble toque ya no acerca: touch-action:manipulation (así los toques rápidos en + y − siguen funcionando)
   // si Safari ya quedó acercado (por ejemplo, después de escribir), se regresa al tamaño normal
   const vp = () => document.querySelector('meta[name=viewport]');
   const reajustar = () => { const m = vp(); if (!m || !window.visualViewport || Math.abs(visualViewport.scale - 1) < 0.01) return; const c = m.content; m.content = c + ',x=1'; setTimeout(() => { m.content = c; }, 30); };
   document.addEventListener('focusout', () => setTimeout(reajustar, 60));
   window.addEventListener('orientationchange', () => setTimeout(reajustar, 300));
-  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) reajustar(); });
 })();
 function modal(h) { $('#modalCaja').innerHTML = imgLigeras(h); $('#modal').classList.add('on'); limpiarIOS($('#modalCaja')); }
 /** 2.94 · En la app de iPhone se quitan los botones para contratar o pagar planes, módulos, banners y mensualidades. */
@@ -3533,6 +3539,8 @@ function aprPracticaSalir(id) {
 window.addEventListener('pidelePractica', () => { aprPracticaCorrer(); });
 /* ---- novedades: al abrir una versión nueva, lo que cambió en su puesto ---- */
 const NOVEDADES = [
+  { ver: '3.8.0', para: P => P.dueno, t: '📝 <b>Cotizaciones:</b> en ☰ Más → Cotizaciones arma un presupuesto con productos de tu menú (cantidad, precio y descuento), con tu logo, dirección y número de cotización. Mándalo en PDF o por WhatsApp.' },
+  { ver: '3.8.0', para: P => P.caja || P.gerente || P.dueno, t: '🔍 <b>Más fácil de leer:</b> ya puedes agrandar la pantalla con dos dedos. Si creas tu código al abrir la caja, sigues con el fondo que ya escribiste, y las charolas o bolsas solo se piden si ya las diste de alta.' },
   { ver: '3.6.3', para: P => P.caja || P.gerente || P.dueno, t: '💸 <b>Gastos en partes:</b> un gasto se puede pagar con dos o más formas (caja, fuera de caja y crédito). A crédito se elige el proveedor y queda la deuda; solo el dueño la paga o abona, y cada proveedor tiene su plazo de pago.', f: null },
   { ver: '3.6.1', para: P => P.dueno || P.caja, t: '🕐 <b>Adelantos por turno:</b> al autorizar un adelanto de la caja puedes elegir qué turno lo entrega. Si ese turno cierra sin entregarlo, lo entrega el siguiente.', f: null },
   { ver: '3.6.0', para: P => P.dueno || P.caja || P.gerente, t: '📅 <b>Adelantos programados:</b> al autorizar un adelanto eliges qué día se entrega y de dónde sale. Si es de la caja, ese día la caja ve el aviso y lo entrega con el código de la persona; si es fuera de caja, al dueño le sale una burbuja naranja hasta que lo marque pagado.', f: null },
@@ -3927,14 +3935,14 @@ function textoPlan(p) {
   return cats + '. ' + p.anuncios + (p.anuncios > 1 ? ' anuncios' : ' anuncio') + (p.fijo ? ' fijo por semana' : ' por día (lo cambias cuando quieras)') +
     ' en el banner de Inicio, visibilidad x' + p.visibilidad + ' y ' + p.segundos + ' s en pantalla.' + extra;
 }
-/** Tarjetas para elegir plan al registrar un negocio (se puede cambiar en el mes de prueba). */
+/** Tarjetas para elegir plan al registrar un negocio (se puede cambiar en los 15 días de prueba). */
 function eligePlanHTML() {
   if (enIOSApp()) return ''; // 2.94: en la app de iPhone no se muestran precios
   const P = planesCfg(), sel = S._plan || 'plus';
   return `<label class="f">Tu plan</label><div>${planesOferta().filter(k => P[k]).map(k => `<div class="opcion ${sel === k ? 'on' : ''}" style="margin:6px 0 0" onclick="S._plan='${k}';const w=$('#rPlanes');if(w)w.innerHTML=eligePlanHTML()">
       <span class="radio"></span><div class="grow"><b>${PLAN_ICO[k]} ${esc(P[k].nombre)} · ${money(P[k].precio)} al mes</b><small>${esc(textoPlan(P[k]))}</small></div></div>`).join('')}</div>
     ${P[sel] && P[sel].app ? `<label class="pdvChk" style="align-items:flex-start;margin-top:10px"><input type="checkbox" id="rEnLinea" ${S._enLinea !== false ? 'checked' : ''} onchange="S._enLinea=this.checked" style="margin-top:3px"> <span><b>📲 Pídele en línea · incluido</b><br><small class="muted">${TXT_EN_LINEA} Lo prendes o apagas cuando quieras.</small></span></label>` : ''}
-    <div class="muted small" style="margin-top:6px">Puedes cambiarlo cuando quieras durante tu mes de prueba.</div>`;
+    <div class="muted small" style="margin-top:6px">Puedes cambiarlo cuando quieras durante tus ${(S.conf && S.conf.diasPrueba) || 15} días sin costo.</div>`;
 }
 function vRegistro(rol) {
   if (EN_SECCION) { S._loginLocal = false; vSeccionCuenta(); return; } // 2.78: en una sección no se crean cuentas: se usa la de Pídele
@@ -4897,8 +4905,8 @@ function pdvPersonalAlDia() {
 function pdvFormPin() {
   const tiene = PDV.personal[S.user.id] && PDV.personal[S.user.id].pin;
   modal(`<div class="row between"><h2 style="margin:0">🔑 Mi código</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
-    <div class="muted" style="margin:6px 0 10px">Tu código personal de ${esc(S.negocio.nombre)} (4 a 6 números). Lo usas para abrir y cerrar caja${pdvPuede('dg') ? ' y para autorizar cancelaciones como gerente' : ''}. No se lo compartas a nadie.</div>
-    ${pdvPuede('dgx') ? '<div class="aviso info small">Como autorizas cancelaciones o eres dueño, tu código es de <b>6 números</b>.</div>' : ''}
+    <div class="muted" style="margin:6px 0 10px">Tu código personal de ${esc(S.negocio.nombre)} (${pdvPuede('dgx') ? '6 números' : '4 a 6 números'}). Lo usas para abrir y cerrar caja${pdvPuede('dg') ? ' y para autorizar cancelaciones como gerente' : ''}. No se lo compartas a nadie.</div>
+    ${pdvPuede('dgx') ? '<div class="aviso info small">Es de 6 números porque autorizas cancelaciones o eres dueño.</div>' : ''}
     <label class="f">${tiene ? 'Nuevo código' : 'Código'}</label><input class="i" id="pin1" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
     <label class="f">Repítelo</label><input class="i" id="pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
     <div class="btns"><button class="btn pri pill full" onclick="act(this,pdvGuardarPin)">Guardar mi código</button></div>`);
@@ -4916,6 +4924,7 @@ async function pdvGuardarPin() {
   PDV.personal[S.user.id] = doc;
   pdvGuardar(pdvCol('personal').doc(S.user.id).set(doc));
   cerrarModal(); toast('Código guardado 🔑'); pintarCaja();
+  const volver = PDV._pinVolver; PDV._pinVolver = null; if (volver) setTimeout(volver, 200); // 3.8 (U-37)
 }
 /** Pide quién es y su código. rol: caja | gerente. Devuelve {uid, nombre}. */
 function pdvPedirPin(titulo, rol, extra) {
@@ -7584,12 +7593,18 @@ function pdvPasoCancelar() { PDV._ab = null; PDV._ci = null; cerrarModal(); }
 /** Personas con código para un rol; si no hay, explica qué hacer (igual que al pedir código). */
 function pdvGenteOk(rol) {
   const g = pdvGente(rol);
-  if (!g.length && !esDisp() && (rol === 'gerente' ? pdvPuede('dg') : pdvPuede('dcg'))) { pdvPasoCancelar(); pdvFormPin(); toast('Primero crea tu código personal de ' + S.negocio.nombre, 'err'); return null; }
+  if (!g.length && !esDisp() && (rol === 'gerente' ? pdvPuede('dg') : pdvPuede('dcg'))) {
+    // 3.8 (U-37): al guardar el código se sigue abriendo la caja con el fondo que ya escribió (antes se perdía)
+    const ab = PDV._ab; pdvPasoCancelar(); PDV._pinVolver = ab ? () => { PDV._ab = ab; pdvAb2(); } : null;
+    pdvFormPin(); toast('Primero crea tu código personal de ' + S.negocio.nombre, 'err'); return null;
+  }
   if (!g.length) throw new Error(rol === 'gerente' ? 'Ningún gerente tiene código todavía. El dueño o un gerente lo crea en Caja → 🔑 Mi código.' : 'Nadie tiene código de caja todavía. Créalo en 🔑 Mi código.');
   return g;
 }
 const pdvBotonesGente = (g, fn) => `<div class="pdvPersonas">${g.map(x => `<button class="btn pill" onclick="${fn}('${esc(x.uid)}')">👤 ${esc(x.nombre.split(' ').slice(0, 2).join(' '))}</button>`).join('')}</div>`;
-const pdvAvisoSinCodigo = rol => { const yo = !esDisp() && (rol === 'gerente' ? pdvPuede('dg') : pdvPuede('dcg')); return yo && !pdvGente(rol).some(x => x.uid === S.user.id) ? `<div class="aviso warn" style="margin:8px 0">🔑 Tú no apareces porque aún no creas tu código en <b>${esc(S.negocio.nombre)}</b>. <button class="lnk" onclick="pdvPasoCancelar();pdvFormPin()">Crear mi código</button></div>` : ''; };
+const pdvAvisoSinCodigo = rol => { const yo = !esDisp() && (rol === 'gerente' ? pdvPuede('dg') : pdvPuede('dcg')); return yo && !pdvGente(rol).some(x => x.uid === S.user.id) ? `<div class="aviso warn" style="margin:8px 0">🔑 Tú no apareces porque aún no creas tu código en <b>${esc(S.negocio.nombre)}</b>. <button class="lnk" onclick="pdvCrearCodigoYSeguir()">Crear mi código</button></div>` : ''; };
+/** 3.8 (U-37): crea el código y, si estaba abriendo caja, sigue en "¿Quién eres?" con el mismo fondo. */
+function pdvCrearCodigoYSeguir() { const ab = PDV._ab; pdvPasoCancelar(); PDV._pinVolver = ab ? () => { PDV._ab = ab; pdvAb2(); } : null; pdvFormPin(); }
 const pdvInputPin = () => `<input class="i pdvNumG" id="pinVal" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="4 a 6 números">`;
 async function pdvPinPaso(uid) {
   const v = ($('#pinVal') || {}).value || '';
@@ -11037,10 +11052,12 @@ async function empAltaGuardar() {
 }
 function empAltaFin() { const f = S._empVolver; cerrarModal(); if (f) f(); }
 /* --- venta directa y pedidos de la app (pantalla de cobro) --- */
-const empReqCobro = () => empActivo() && PDV.venta && (PDV.venta.tipo === 'llevar' || (PDV.cobro && PDV.cobro.app));
+// 3.8 (U-38): "¿En qué va?" solo es obligatorio si el negocio ya tiene charolas o bolsas dadas de alta
+const empHay = () => empLista().length > 0;
+const empReqCobro = () => empActivo() && empHay() && PDV.venta && (PDV.venta.tipo === 'llevar' || (PDV.cobro && PDV.cobro.app));
 function pdvEmpCobro(a, d) { const k = PDV.cobro; k.emp = empMover(k.emp || {}, a, d); pdvPintarCobro(); }
 /* --- cuentas: burbuja en la mesa y "¿en qué va?" en las de llevar --- */
-function empCuentaReq(c) { return empActivo() && !!c && (c.tipo === 'llevar' || !!c.dom || (c.items || []).some(i => i.llevar && !i.cancelado)); }
+function empCuentaReq(c) { return empActivo() && empHay() && !!c && (c.tipo === 'llevar' || !!c.dom || (c.items || []).some(i => i.llevar && !i.cancelado)); }
 function empBurbuja(c) {
   if (!empActivo() || !(c.items || []).length) return '';
   const req = empCuentaReq(c), t = empTxt(c.emp);
@@ -16503,7 +16520,7 @@ function inicioAhora(vis, varios) {
   if (nP) {
     const ps = pasosLista(nP).filter(x => PASOS_ESENC.includes(x[0]) && !x[4]), sig = ps[0];
     S._heroK = 'pasos';
-    return card('warn', `🚀 ${esc(nP.nombre)} aún no ${nP.abierto ? 'está listo' : 'aparece en la app'}`, 'Te falta: ' + ps.map(x => ({ datos: 'datos, ubicación y horario', abrir: 'abrir tu negocio', menu: 'tu menú (al menos 5 productos)' }[x[0]])).join(', ') + '.', sig[2], sig[5]);
+    return card('warn', `🚀 ${esc(nP.nombre)} aún no ${nP.abierto ? 'está listo' : 'aparece en la app'}`, 'Te falta: ' + ps.map(x => ({ datos: 'datos, ubicación y horario', abrir: 'abrir tu negocio', menu: menuFalta(nP.pasos) }[x[0]])).join(', ') + '.', sig[2], sig[5]);
   }
   return `<div class="card iniAhora ok row" style="gap:10px"><span style="font-size:26px">✅</span><div class="grow"><b>Todo en orden</b><div class="sub" style="margin:0">No hay nada urgente por atender.</div></div></div>`;
 }
@@ -16840,6 +16857,14 @@ function inicioCortes(vis) {
       <div class="iCorteMet g"><span>Gastos <b>${v(f.gastos)}</b></span><span>Propinas <b>${v(f.propinas)}</b></span>${f.canc ? `<span>Canceladas <b>${f.canc} (${money(f.montoCanc)})</b></span>` : ''}</div>
       <div class="iCorteMet g"><span>Retiro <b>${v(f.retiro)}</b></span><span>Diferencia <b style="color:${Math.abs(f.dif) < 0.5 ? 'var(--ok)' : f.dif < 0 ? 'var(--err)' : 'var(--ok)'}">${Math.abs(f.dif) < 0.5 ? '✓ cuadró' : money(f.dif)}</b></span></div></div>`).join('')}</div>`;
 }
+/** 3.8 (U-36): qué le falta exactamente al menú: 5 productos y, de ellos, 5 con foto. */
+function menuFalta(p) {
+  p = p || {}; const np = p.nProds || 0, nf = p.nFotos || 0, fp = Math.max(0, 5 - np), ff = Math.max(0, 5 - nf);
+  if (fp && ff > fp) return `tu menú: te faltan ${fp} producto${fp > 1 ? 's' : ''} y fotos (cada producto necesita foto; tienes ${np} producto${np === 1 ? '' : 's'}, ${nf} con foto)`;
+  if (fp) return `tu menú: te falta${fp > 1 ? 'n' : ''} ${fp} producto${fp > 1 ? 's' : ''} con foto (tienes ${np})`;
+  if (ff) return `tu menú: te falta${ff > 1 ? 'n' : ''} ${ff} foto${ff > 1 ? 's' : ''} (tienes ${np} producto${np === 1 ? '' : 's'}, ${nf} con foto)`;
+  return 'tu menú';
+}
 /* ---------- 2.68.1 · PRIMEROS PASOS (dueño) ---------- */
 const PASOS_ESENC = ['datos', 'abrir', 'menu']; // 3.5.8: sin esto no se puede vender
 function pasosLista(n) {
@@ -16849,7 +16874,7 @@ function pasosLista(n) {
     ['datos', '📍', 'Datos, ubicación y horario', 'Sin ubicación y horario no apareces en la app', !!p.datos, ir('miNegocio')],
     ['abrir', '🟢', 'Abre tu negocio', 'Prende el interruptor para empezar a recibir pedidos en la app', !!p.abrir, `tabAbrirCerrar('${n.id}',true)`], // 2.98
     ['imagen', '🖼️', 'Portada y logo', 'Es lo primero que ven tus clientes', !!p.imagen, ir('miNegocio')],
-    ['menu', '🍔', 'Tu menú con fotos', `Al menos 5 productos con foto (llevas ${p.nProds || 0} · ${p.nFotos || 0} con foto)`, !!p.menu, ir('menu')],
+    ['menu', '🍔', 'Tu menú con fotos', `Al menos 5 productos, cada uno con su foto (llevas ${p.nProds || 0} · ${p.nFotos || 0} con foto)`, !!p.menu, ir('menu')],
     ['pagos', '💳', 'Formas de pago', 'Efectivo y/o los datos para transferencia', !!p.pagos, ir('miNegocio'), 'Solo efectivo'],
     ['equipo', '👥', 'Tu equipo', 'Da de alta a quien te ayuda, con sus permisos', !!p.equipo, caja && n.modPersonal !== false ? `(PDV.per={sub:'equipo',fecha:pdvHoy()},${ir('nomina')})` : ir('equipo'), 'Trabajo solo'],
     caja ? ['turnos', '⏱️', 'Turnos del negocio', 'Matutino, vespertino… se usan en caja, asistencia y cortes', c.pTurnos === true, `(PDV.per={sub:'turnos',fecha:pdvHoy()},${ir('nomina')})`] : null,
@@ -16971,7 +16996,8 @@ function vMas() {
       t('📣', 'Banners y promociones', "()=>ir('promos')"),
       t('🛵', 'Repartidores', "()=>ir('repartidores')"),
       t('🗓️', 'Pedidos programados', '()=>progConfig()'),
-      modOn('preventas') ? t('🎟️', 'Preventas', '()=>pvPanel()') : ''])}
+      modOn('preventas') ? t('🎟️', 'Preventas', '()=>pvPanel()') : '',
+      t('📝', 'Cotizaciones', '()=>cotPanel()')])}
     ${sec('Tu equipo y tu dinero', [
       per ? t('👥', 'Personal', "()=>{PDV.per={sub:funOn('personal','asistencia')?'hoy':'equipo',fecha:pdvHoy()};ir('nomina')}") : t('👥', 'Equipo y permisos', "()=>ir('equipo')"),
       caja ? t('📊', 'Ventas y cortes', "()=>{PDV.rep={per:'semana',neg:S.negocio.id,vista:'cortes'};PDV.tab='cortes';ir('ventas')}") : '',
@@ -19568,6 +19594,182 @@ function pvLeer() {
 }
 const PV_EST = { POR_PAGAR: ['Apartada · sin pagar', 't-warn'], PAGO_ENVIADO: ['Anticipo por confirmar', 't-warn'], PROGRAMADO: ['✓ Asegurada', 't-ok'], PREPARANDO: ['Preparando', 't-info'], LISTO: ['Lista', 't-info'], EN_CAMINO: ['En camino', 't-info'], ENTREGADO: ['Entregada', 't-ok'] };
 /** Panel del negocio: cuántas preparar y anticipos. */
+/* ---------- 3.8 · COTIZACIONES (dueño · Más → Cotizaciones) ---------- */
+const cotNum = f => 'No. ' + String(f || 0).padStart(4, '0');
+const cotR2 = x => Math.round(x * 100) / 100;
+function cotCalc(items) {
+  let sub = 0, desc = 0;
+  (items || []).forEach(i => { const b = cotR2((Number(i.cantidad) || 0) * (Number(i.precio) || 0)); sub += b; desc += cotR2(b * (Number(i.descuento) || 0) / 100); });
+  return { sub: cotR2(sub), desc: cotR2(desc), total: cotR2(sub - desc) };
+}
+function cotVence(c) { return c.creado + (c.vigenciaDias || 15) * 864e5; }
+async function cotPanel() {
+  const r = await api('cotLista', {});
+  S._cotL = r;
+  const hoy = Date.now();
+  modal(`<div class="row between"><h2 style="margin:0">📝 Cotizaciones</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="muted small" style="margin:4px 0 10px">Arma un presupuesto con productos de tu menú y mándalo en PDF o por WhatsApp.</div>
+    <button class="btn pri pill full" style="min-height:48px;font-size:16px;margin-bottom:12px" onclick="act(this,cotNueva)">➕ Nueva cotización</button>
+    ${r.lista.length ? r.lista.map(c => `<button class="card cotFila" onclick="cotVerId('${c.id}')">
+      <div class="row between" style="gap:8px"><b>${cotNum(c.folio)} · ${esc(c.cliente)}</b><b>${money(c.total)}</b></div>
+      <div class="row between small muted" style="gap:8px"><span>${esc(fechaLarga(c.creado))} · ${c.items.length} producto${c.items.length === 1 ? '' : 's'}</span>
+      ${c.estado === 'cancelada' ? '<span class="tag t-err">Cancelada</span>' : cotVence(c) < hoy ? '<span class="tag">Vencida</span>' : '<span class="tag t-ok">Vigente</span>'}</div></button>`).join('')
+      : `<div class="vacio"><span class="big">📝</span>Aún no tienes cotizaciones.<br><span class="small">La primera será la ${cotNum(r.siguiente)}.</span></div>`}`);
+}
+async function cotNueva(base) {
+  if (!S._cotL) S._cotL = await api('cotLista', {});
+  S._prods = await api('misProductos');
+  const b = base || {};
+  S._cot = { cliente: b.cliente || '', telefono: b.telefono || '', vig: b.vigenciaDias || 15, notas: b.notas || '', q: '',
+    items: (b.items || []).filter(i => S._prods.some(p => p.id === i.id)).map(i => ({ id: i.id, nombre: i.nombre, precioMenu: i.precioMenu, precio: i.precio, cantidad: i.cantidad, descuento: i.descuento })) };
+  cotForm();
+}
+function cotForm() {
+  const C = S._cot;
+  modal(`<div class="row between"><h2 style="margin:0">📝 Nueva cotización</h2><button class="redondo" onclick="cotPanel()" aria-label="Volver">✕</button></div>
+    <div class="muted small" style="margin:2px 0 10px">Será la <b>${cotNum(S._cotL.siguiente)}</b></div>
+    <label class="f">Cliente</label><input class="i" id="cotCli" placeholder="Nombre o empresa" maxlength="80" value="${esc(C.cliente)}" oninput="S._cot.cliente=this.value">
+    <label class="f">Teléfono del cliente (opcional)</label><input class="i" id="cotTel" inputmode="tel" placeholder="10 dígitos" maxlength="15" value="${esc(C.telefono)}" oninput="S._cot.telefono=this.value">
+    <label class="f" style="margin-top:12px">Productos</label>
+    <div id="cotSel"></div>
+    <input class="i" id="cotQ" placeholder="🔎 Busca en tu menú para agregar" value="${esc(C.q)}" oninput="S._cot.q=this.value;cotPintarProds()">
+    <div id="cotProds" class="cotProds"></div>
+    <div id="cotTot"></div>
+    <div class="row" style="gap:10px;margin-top:10px"><div class="grow"><label class="f">Válida por</label><select class="i" id="cotVig" onchange="S._cot.vig=Number(this.value)">${[7, 15, 30, 60].map(d => `<option value="${d}" ${Number(C.vig) === d ? 'selected' : ''}>${d} días</option>`).join('')}</select></div></div>
+    <label class="f">Notas o condiciones (opcional)</label><textarea class="i" id="cotNotas" rows="2" maxlength="500" placeholder="Ej. Entrega a domicilio sin costo · 50% de anticipo" oninput="S._cot.notas=this.value">${esc(C.notas)}</textarea>
+    <div class="btns"><button class="btn pri pill full" style="min-height:48px;font-size:16px" onclick="act(this,cotGuardarUI)">✓ Guardar y ver</button><button class="btn pill full" onclick="cotPanel()">Cancelar</button></div>`);
+  cotPintarSel(); cotPintarProds();
+}
+function cotPintarProds() {
+  const box = $('#cotProds'); if (!box) return;
+  const q = gNorm(S._cot.q || ''), ya = new Set(S._cot.items.map(i => i.id));
+  const l = (S._prods || []).filter(p => !ya.has(p.id) && (!q || gNorm(p.nombre + ' ' + (p.categoria || '')).includes(q)));
+  box.innerHTML = l.length ? l.slice(0, 40).map(p => `<button class="cotProd" onclick="cotAgregar('${p.id}')"><span class="grow">${esc(p.nombre)}<small>${esc(p.categoria || '')}</small></span><b>${money(p.precio)}</b><span class="cotMas">＋</span></button>`).join('') + (l.length > 40 ? `<div class="muted small" style="padding:6px">Escribe para buscar entre ${l.length} productos…</div>` : '')
+    : `<div class="muted small" style="padding:8px">${(S._prods || []).length ? 'No hay más productos con ese nombre.' : 'Tu menú aún no tiene productos.'}</div>`;
+}
+function cotAgregar(id) {
+  const p = (S._prods || []).find(x => x.id === id); if (!p) return;
+  S._cot.items.push({ id: p.id, nombre: p.nombre, precioMenu: Number(p.precio) || 0, precio: Number(p.precio) || 0, cantidad: 1, descuento: 0 });
+  S._cot.q = ''; const q = $('#cotQ'); if (q) q.value = '';
+  cotPintarSel(); cotPintarProds();
+}
+function cotQuitar(k) { S._cot.items.splice(k, 1); cotPintarSel(); cotPintarProds(); }
+function cotCampo(k, campo, v) { const i = S._cot.items[k]; if (!i) return; i[campo] = v === '' ? '' : Number(v); const imp = $('#cotImp' + k); if (imp) imp.textContent = money(cotCalc([i]).total); cotPintarTot(); }
+function cotPintarSel() {
+  const box = $('#cotSel'); if (!box) return;
+  const L = S._cot.items;
+  box.innerHTML = L.length ? L.map((i, k) => `<div class="cotLin">
+    <div class="row between" style="gap:8px"><b class="grow">${esc(i.nombre)}</b><button class="redondo sm" onclick="cotQuitar(${k})" aria-label="Quitar">✕</button></div>
+    <div class="cotCampos">
+      <label>Cantidad<input class="i" inputmode="decimal" value="${i.cantidad}" oninput="cotCampo(${k},'cantidad',this.value)"></label>
+      <label>Precio c/u<input class="i" inputmode="decimal" value="${i.precio}" oninput="cotCampo(${k},'precio',this.value)"></label>
+      <label>Descuento %<input class="i" inputmode="decimal" value="${i.descuento || ''}" placeholder="0" oninput="cotCampo(${k},'descuento',this.value)"></label>
+    </div>
+    <div class="row between small"><span class="muted">${Number(i.precio) !== Number(i.precioMenu) ? 'En tu menú: ' + money(i.precioMenu) : ''}</span><span>Importe <b id="cotImp${k}">${money(cotCalc([i]).total)}</b></span></div>
+  </div>`).join('') : '<div class="aviso info small" style="margin:0 0 8px">Toca un producto de abajo para agregarlo.</div>';
+  cotPintarTot();
+}
+function cotPintarTot() {
+  const box = $('#cotTot'); if (!box) return;
+  const t = cotCalc(S._cot.items);
+  box.innerHTML = S._cot.items.length ? `<div class="card" style="margin-top:10px"><div class="tot"><span>Subtotal</span><b>${money(t.sub)}</b></div>${t.desc ? `<div class="tot"><span>Descuento</span><b>−${money(t.desc).replace('$', '$')}</b></div>` : ''}<div class="tot" style="font-size:18px"><span>Total</span><b>${money(t.total)}</b></div></div>` : '';
+}
+async function cotGuardarUI() {
+  const C = S._cot;
+  if ((C.cliente || '').trim().length < 2) throw new Error('Escribe el nombre del cliente');
+  if (!C.items.length) throw new Error('Agrega al menos un producto');
+  for (const i of C.items) {
+    if (!(Number(i.cantidad) > 0)) throw new Error('Revisa la cantidad de ' + i.nombre);
+    if (i.precio === '' || !(Number(i.precio) >= 0)) throw new Error('Revisa el precio de ' + i.nombre);
+    if (!(Number(i.descuento || 0) >= 0 && Number(i.descuento || 0) <= 100)) throw new Error('El descuento de ' + i.nombre + ' debe ser de 0 a 100%');
+  }
+  const c = await api('cotGuardar', { cliente: C.cliente.trim(), telefono: C.telefono, vigenciaDias: C.vig, notas: C.notas,
+    items: C.items.map(i => ({ id: i.id, cantidad: Number(i.cantidad), precio: Number(i.precio), descuento: Number(i.descuento || 0) })) });
+  S._cotL.lista.unshift(c); S._cotL.siguiente = c.folio + 1; S._cot = null;
+  toast('Cotización ' + cotNum(c.folio) + ' guardada ✓');
+  await cotVer(c);
+}
+function cotVerId(id) { const c = ((S._cotL || {}).lista || []).find(x => x.id === id); if (c) act(null, () => cotVer(c)); }
+async function cotLogoUrl() {
+  S._cotLogo = S._cotLogo || {};
+  const nid = S.negocio.id;
+  if (S._cotLogo[nid] === undefined) { try { S._cotLogo[nid] = (await api('cotLogo', {})).logo || ''; } catch (e) { S._cotLogo[nid] = S.negocio.logo || ''; } }
+  return S._cotLogo[nid];
+}
+const COT_CSS = `<style>.cotDoc{background:#fff;color:#22281D;font:13px/1.4 Nunito,"Segoe UI",Roboto,Arial,sans-serif;padding:22px 22px 16px;width:100%;max-width:760px;margin:0 auto}
+.cotDoc .cab{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:flex-start;border-bottom:3px solid #3B5A2C;padding-bottom:12px}
+.cotDoc .neg{display:flex;gap:12px;align-items:flex-start;min-width:0}.cotDoc .neg img{width:64px;height:64px;object-fit:contain;border-radius:10px}
+.cotDoc .neg b{font-size:17px;display:block;color:#22281D}.cotDoc .neg div{color:#5E594E;font-size:12px}
+.cotDoc .tit{text-align:right;white-space:nowrap;margin-left:auto}.cotDoc .tit h1{margin:0;font-size:22px;letter-spacing:.08em;color:#3B5A2C}.cotDoc .tit .no{font-size:16px;font-weight:800}.cotDoc .tit div{font-size:12px;color:#5E594E}
+.cotDoc .cli{margin:12px 0;padding:8px 12px;background:#F0F4EA;border-radius:8px;font-size:13px}
+.cotDoc table{width:100%;border-collapse:collapse;font-size:12.5px}.cotDoc th{background:#3B5A2C;color:#fff;padding:7px 8px;text-align:left;font-size:12px}.cotDoc td{padding:7px 8px;border-bottom:1px solid #E8E1D3;vertical-align:top}
+.cotDoc .n{text-align:right;white-space:nowrap}.cotDoc tr{page-break-inside:avoid}
+.cotDoc .tots{margin:10px 0 0 auto;width:250px;font-size:13px}.cotDoc .tots div{display:flex;justify-content:space-between;padding:3px 0}.cotDoc .tots .t{border-top:2px solid #3B5A2C;margin-top:4px;padding-top:6px;font-size:16px;font-weight:800}
+.cotDoc .notas{margin-top:14px;font-size:12px;white-space:pre-wrap}.cotDoc .pie{margin-top:18px;border-top:1px solid #E8E1D3;padding-top:8px;font-size:10.5px;color:#7a7466;text-align:center}
+.cotDoc .canc{color:#B42318;border:2px solid #B42318;display:inline-block;padding:2px 10px;border-radius:6px;font-weight:800;margin-top:4px}</style>`;
+function cotDocHTML(c, logo) {
+  const N = (S._cotL && S._cotL.neg) || { nombre: S.negocio.nombre, direccion: '', telefono: '' };
+  const f = ms => new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  const hayDesc = c.items.some(i => Number(i.descuento) > 0);
+  return `${COT_CSS}<div class="cotDoc">
+    <div class="cab"><div class="neg">${logo ? `<img src="${esc(logo)}" alt="" crossorigin="anonymous" onerror="this.remove()">` : ''}<div style="min-width:0"><b>${esc(N.nombre)}</b>${N.direccion ? `<div>${esc(N.direccion)}</div>` : ''}${N.telefono ? `<div>Tel. ${esc(N.telefono)}</div>` : ''}</div></div>
+      <div class="tit"><h1>COTIZACIÓN</h1><div class="no">${cotNum(c.folio)}</div><div>Fecha: ${esc(f(c.creado))}</div><div>Válida hasta: ${esc(f(cotVence(c)))}</div>${c.estado === 'cancelada' ? '<div class="canc">CANCELADA</div>' : ''}</div></div>
+    <div class="cli">Cliente: <b>${esc(c.cliente)}</b>${c.telefono ? ` · Tel. ${esc(c.telefono)}` : ''}</div>
+    <table><tr><th>Cant.</th><th>Producto</th><th class="n">Precio c/u</th>${hayDesc ? '<th class="n">Desc.</th>' : ''}<th class="n">Importe</th></tr>
+      ${c.items.map(i => `<tr><td>${i.cantidad}</td><td>${esc(i.nombre)}</td><td class="n">${money(i.precio)}</td>${hayDesc ? `<td class="n">${Number(i.descuento) ? i.descuento + '%' : '—'}</td>` : ''}<td class="n">${money(i.importe)}</td></tr>`).join('')}</table>
+    <div class="tots"><div><span>Subtotal</span><b>${money(c.subtotal)}</b></div>${c.descuento ? `<div><span>Descuento</span><b>−${money(c.descuento)}</b></div>` : ''}<div class="t"><span>Total</span><span>${money(c.total)}</span></div></div>
+    ${c.notas ? `<div class="notas"><b>Notas:</b> ${esc(c.notas)}</div>` : ''}
+    <div class="pie">Precios en pesos mexicanos. Esta cotización no es un comprobante fiscal.</div></div>`;
+}
+async function cotVer(c) {
+  const logo = await cotLogoUrl();
+  S._cotV = c;
+  modal(`<div class="row between"><h2 style="margin:0">${cotNum(c.folio)}</h2><button class="redondo" onclick="cotPanel()" aria-label="Volver">✕</button></div>
+    <div class="cotMarco">${cotDocHTML(c, logo)}</div>
+    <div class="btns">
+      <button class="btn pri pill full" style="min-height:48px" onclick="act(this,cotPDF)">📄 Compartir PDF</button>
+      <button class="btn pill full" onclick="cotWA()">💬 Mandar por WhatsApp</button>
+      <button class="btn pill full" onclick="act(this,cotImprimir)">🖨️ Imprimir</button>
+      <button class="btn pill full" onclick="act(this,()=>cotNueva(S._cotV))">📋 Hacer una nueva con estos datos</button>
+      ${c.estado !== 'cancelada' ? `<button class="lnk" style="color:var(--err)" onclick="if(confirm('¿Cancelar la ${cotNum(c.folio)}? El número no se vuelve a usar.'))act(this,cotCancelarUI)">Cancelar cotización</button>` : ''}
+    </div>`);
+}
+async function cotCancelarUI() {
+  const c = await api('cotCancelar', { id: S._cotV.id });
+  const l = S._cotL.lista, k = l.findIndex(x => x.id === c.id); if (k >= 0) l[k] = c;
+  toast('Cotización cancelada'); await cotVer(c);
+}
+function cotNombreArchivo(c) { return 'Cotizacion ' + String(c.folio).padStart(4, '0') + ' ' + (c.cliente || '').replace(/[^\wÁÉÍÓÚÑáéíóúñ ]+/g, '').slice(0, 40) + '.pdf'; }
+async function cotPDF() {
+  const c = S._cotV, logo = await cotLogoUrl();
+  toast('Armando tu PDF…');
+  await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-10000px;top:0;width:760px;background:#fff';
+  box.innerHTML = cotDocHTML(c, logo);
+  document.body.appendChild(box);
+  try {
+    const nombre = cotNombreArchivo(c);
+    const blob = await html2pdf().set({ margin: [10, 8, 12, 8], filename: nombre, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true },
+      jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] } }).from(box.querySelector('.cotDoc')).outputPdf('blob');
+    const file = new File([blob], nombre, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: nombre }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  } finally { box.remove(); }
+}
+function cotTexto(c) {
+  const N = (S._cotL && S._cotL.neg) || { nombre: S.negocio.nombre };
+  return `*COTIZACIÓN ${cotNum(c.folio)}*\n${N.nombre}\nCliente: ${c.cliente}\n\n` + c.items.map(i => `• ${i.cantidad} × ${i.nombre} — ${money(i.importe)}${Number(i.descuento) ? ' (' + i.descuento + '% desc.)' : ''}`).join('\n') +
+    `\n\nSubtotal: ${money(c.subtotal)}${c.descuento ? '\nDescuento: −' + money(c.descuento) : ''}\n*Total: ${money(c.total)}*\nVálida hasta: ${fechaLarga(cotVence(c))}${c.notas ? '\n\n' + c.notas : ''}`;
+}
+function cotWA() {
+  const c = S._cotV, tel = String(c.telefono || '').replace(/\D/g, '');
+  window.open(tel.length >= 10 ? waLink(tel, cotTexto(c)) : 'https://wa.me/?text=' + encodeURIComponent(cotTexto(c)), '_blank');
+}
+async function cotImprimir() {
+  const c = S._cotV, logo = await cotLogoUrl();
+  imprimirNavegador(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(cotNombreArchivo(c))}</title><style>@page{size:letter;margin:12mm}body{margin:0}</style></head><body>${cotDocHTML(c, logo)}</body></html>`);
+}
 async function pvPanel(nid) {
   const l = await api('preventasPanel', { negocioId: nid || S.negocio.id });
   S._pvPanel = l;
@@ -20398,10 +20600,10 @@ function olvideClave() {
 async function olvideRevisar() {
   const tel = String($('#olvTel').value || '').replace(/\D/g, '').slice(-10);
   if (tel.length !== 10) throw new Error('Escribe tu teléfono a 10 dígitos');
-  let r; try { r = await api('telCuenta', { telefono: tel }); } catch (e) { if (/acción|accion|desconocida/i.test(e.message)) r = { cuenta: true }; else throw e; } // servidor anterior: sigue como antes
+  let r; try { r = await api('telCuenta', { telefono: tel, aparato: aparatoId() }); } catch (e) { if (/acción|accion|desconocida/i.test(e.message)) r = { cuenta: true }; else throw e; } // servidor anterior: sigue como antes
   if (!r.cuenta) { sinCuentaModal(tel, 'Ese teléfono no tiene cuenta'); return; }
   // 2.99: código por WhatsApp que se activa solo al enviarlo desde el número de la cuenta
-  let c = null; try { c = await api('claveRecuperar', { telefono: tel }); } catch (e) { if (/acción|accion|desconocida/i.test(e.message)) c = null; else throw e; }
+  let c = null; try { c = await api('claveRecuperar', { telefono: tel, aparato: aparatoId() }); } catch (e) { if (/acción|accion|desconocida/i.test(e.message)) c = null; else throw e; }
   if (!c || !c.codigo || c.sinWhatsapp) { olvideClaveAyuda(tel); return; }
   olvideCodigo(tel, c);
 }
@@ -21635,14 +21837,14 @@ function tagPago(e) { return { pendiente: '<span class="tag t-warn">En revisión
 
 /** "Tu primer mes es de prueba…": desde cuándo corre y antes de cuándo es el primer pago. */
 function textoPrueba(vence, sinPagos, rep) {
-  const dpp = (S.conf && S.conf.diasPorPago) || 30, f = ms => fechaLarga(ms).replace(/ de \d{4}$/, '');
+  const dpp = (S.conf && S.conf.diasPorPago) || 30, dpr = (S.conf && S.conf.diasPrueba) || 15, f = ms => fechaLarga(ms).replace(/ de \d{4}$/, '');
   const fc = S.conf && (rep && S.conf.primerCobroRepartidor || S.conf.primerCobro), pc = fc && Date.parse(fc + 'T12:00:00');
   // solo es "prueba" si la fecha de corte cae en el mes de prueba o en el primer cobro general; con meses regalados o plan Donado no
   const esPrueba = vence && sinPagos && !(S.negocio && S.negocio.plan === 'donado' && !rep) && vence <= Math.max(pc || 0, Date.now() + (dpp + 2) * 864e5) + 2 * 864e5;
   if (rep && vence && sinPagos && vence > Date.now()) return `🎁 Sin costo hasta el <b>${f(vence)}</b>. Ese día pagas tu primera mensualidad de ${money((S.conf && S.conf.mensualidadRepartidor) || 60)} con Google Play; si no, tu cuenta de repartidor queda inactiva.`;
-  if (esPrueba) return `🎁 Tu primer mes es de prueba: empieza a correr el <b>${f(vence - dpp * 864e5)}</b> y tu primer pago es antes del <b>${f(vence)}</b>.`;
+  if (esPrueba) return `🎁 Tienes ${dpr} días sin costo: empezaron el <b>${f(vence - dpr * 864e5)}</b> y tu primer pago es antes del <b>${f(vence)}</b>.`; // 3.8: un solo mensaje de prueba (15 días)
   if (vence && sinPagos) return '';
-  if (!vence && pc && pc > Date.now()) return `🎁 Al aprobar tu cuenta, tu primer mes de prueba empieza a correr el <b>${f(pc - dpp * 864e5)}</b> y tu primer pago es antes del <b>${f(pc)}</b>.`;
+  if (!vence) return rep ? '' : `🎁 Al aprobar tu cuenta empiezan tus ${dpr} días sin costo.`;
   return '';
 }
 /* ---------- 2.78.4 · facturas de Pídele al dueño (suscripción + comisiones por tarjeta), una por periodo ---------- */
@@ -21773,7 +21975,7 @@ async function vSuscripcion() {
         <div class="muted small" style="margin-top:8px">Pídele no te cobra comisión por tus envíos: lo que cobras de envío es tuyo. La mensualidad mantiene tu cuenta activa para recibir pedidos.</div>`
       : planesSusc(d, s)}</div>
     ${!rep && esDueno() ? '<div id="facPidele"></div>' : ''}
-    ${d.cortesia ? `<div class="aviso ok">🎁 Tienes el plan <b>${esc(nombrePlan(d.plan, P))} de cortesía</b>: Pídele te lo regala, no tienes que pagar.</div>` : enPlay() ? seccionPlay(d) : donado ? `<div class="aviso ok">🎁 Tienes el plan <b>Donado</b>: Pídele te lo regala, no tienes que pagar mensualidad.</div>` : d.pendiente ? `<div class="aviso info">🔎 Tu comprobante está en revisión. Te avisamos en cuanto el administrador lo confirme.</div>`
+    ${d.cortesia ? `<div class="aviso ok">🌟 <b>Negocio fundador</b> · Tienes el plan <b>${esc(nombrePlan(d.plan, P))} de cortesía</b>: Pídele te lo regala, no tienes que pagar.</div>` : enPlay() ? seccionPlay(d) : donado ? `<div class="aviso ok">🎁 Tienes el plan <b>Donado</b>: Pídele te lo regala, no tienes que pagar mensualidad.</div>` : d.pendiente ? `<div class="aviso info">🔎 Tu comprobante está en revisión. Te avisamos en cuanto el administrador lo confirme.</div>`
     : esperaValidacion ? '' : mpSuscActivaV(d) ? mpSuscHTML(d) : mpSuscHTML(d) + `
     <h3>${!rep && d.mpDisponible ? '🏦 O paga por transferencia' : 'Pagar'}</h3>
     <div class="card">
@@ -21822,7 +22024,7 @@ function seccionPlay(d) {
       ${p.sucProducto && !p.sucursal ? '<div class="aviso warn" style="margin:8px 0 0">Tu suscripción tiene precio de sucursal, pero tu menú ya no cumple. Cancélala en Google Play y suscríbete al precio normal antes de tu siguiente cobro.</div>' : ''}
       <div class="btns"><a class="btn" href="${urlPlaySubs(p)}" target="_blank">Administrar o cancelar en Google Play</a></div></div>`;
   }
-  if (!p.disponible) return `<div class="card"><b>Pago de tu ${rep ? 'mensualidad' : 'suscripción'}</b><div class="muted small">Comunícate con Pídele para mantener tu cuenta activa.</div>
+  if (!p.disponible || p.activo === false || playApagado()) return `<div class="card"><b>Pago de tu ${rep ? 'mensualidad' : 'suscripción'}</b><div class="muted small">Comunícate con Pídele para mantener tu cuenta activa.</div>
     ${wa ? `<div class="btns"><a class="btn pri" href="${waLink(wa, 'Hola, quiero mantener activa mi cuenta de ' + (rep ? 'repartidor' : 'negocio') + ' en Pídele')}" target="_blank">${ico('chat', 's')} Escribir a Pídele</a></div>` : ''}</div>`;
   if (!playCobro()) return `<div class="aviso warn">Para suscribirte, actualiza la app de Pídele desde Google Play.</div>`;
   const lista = rep ? ['repartidor'] : (d.planElegido ? [d.planSig || d.plan] : planesOferta()).filter(k => P[k] && p.productos[k]);
@@ -21942,7 +22144,7 @@ function planesSusc(d, s) {
   return `<div class="row between"><b>Tu plan</b><span class="tag t-pri">${PLAN_ICO[cur] || ''} ${esc(nombrePlan(cur, P))}</span></div>
     ${cur === 'donado' ? `<div class="muted small" style="margin-top:6px">${esc(textoPlan(P.donado))}</div>`
     : `${PLANES_PAGO.filter(k => P[k]).map(op).join('')}
-    ${d.cambioLibre ? `<div class="muted small" style="margin-top:8px">${conPagos ? 'Elige tu plan antes de pagar.' : 'Estás en tu mes de prueba: cambia de plan cuando quieras, sin costo.'}</div>`
+    ${d.cambioLibre ? `<div class="muted small" style="margin-top:8px">${conPagos ? 'Elige tu plan antes de pagar.' : 'Estás en tus días sin costo: cambia de plan cuando quieras.'}</div>`
       : d.planSig ? `<div class="aviso warn" style="margin:8px 0 0">Pasas al plan ${esc(nombrePlan(d.planSig, P))} el <b>${fechaLarga(d.planDesde)}</b>; hasta entonces conservas tu plan ${esc(nombrePlan(cur, P))}. Tus próximos pagos ya son de ${money(P[d.planSig].precio)}. <button class="lnk small" onclick="act(this,()=>elegirPlanSusc('${cur}'))">Quedarme en ${esc(nombrePlan(cur, P))}</button></div>`
       : `<div class="muted small" style="margin-top:8px">Para subir de plan elígelo en “Plan con este pago”. Si bajas, conservas tu plan hasta tu fecha de corte.</div>`}`}
     ${!enPlay() && (P[d.planSig || cur] || {}).anuncios > 0 ? `<div class="tot" style="margin-top:8px"><span>Banner extra (por banner, al mes)</span><b>${money(d.precioBannerExtra)}</b></div>` : ''}
@@ -22017,7 +22219,7 @@ async function vAdminCobros() {
     return `<div class="card"><div class="row between"><div><b>${esc(n.nombre)}</b>
       <div class="muted small">${n.play ? '<span class="tag t-ok" style="margin-right:4px">▶ Google Play</span>' : ''}${n.mpSusc && n.mpSusc.estado === 'authorized' ? `<span class="tag t-ok" style="margin-right:4px">💳 MP automático · ${money(n.mpSusc.monto)}${n.mpSusc.fallo ? ' ⚠️' : ''}</span>` : n.mpSusc && ['pending', 'paused'].includes(n.mpSusc.estado) ? `<span class="tag t-gray" style="margin-right:4px">💳 MP ${n.mpSusc.estado === 'paused' ? 'pausado' : 'sin tarjeta'}</span>` : ''}${n.donado ? '<span class="tag t-gray" style="margin-right:4px">🎁 Donado</span>' : ''}${n.sucursal ? `<span class="tag ${n.sucursal.aplica ? 't-info' : 't-warn'}" style="margin-right:4px">🏪 ${n.sucursal.aplica ? 'Sucursal −' + n.sucursal.descuento + '%' : 'Sucursal sin descuento'}</span>` : ''}${n.vence ? 'Corte: ' + fechaLarga(n.vence) + (n.estado === 'ok' || n.estado === 'por_vencer' ? ' · ' + (n.dias === 0 ? 'hoy' : 'en ' + n.dias + ' días') : '') : rep ? (n.inscrito ? 'Inscripción pagada · falta aprobarlo' : 'Sin inscripción') : ''}${n.bannersExtra ? ' · ' + n.bannersExtra + ' banner(s) extra' : ''}</div></div>
       ${n.vence ? `<span class="tag ${e[0]}">${e[1]}</span>` : '<span class="tag t-gray">Pendiente</span>'}</div>
-      <div class="btns"><button class="btn sm pri" onclick="formPagoManual('${n.tipo}','${n.id}')">Registrar pago</button>
+      <div class="btns">${esLocal() ? '' : `<button class="btn sm pri" onclick="formPagoManual('${n.tipo}','${n.id}')">Registrar pago</button>`}
         ${n.telefono && n.vence ? `<a class="btn sm" href="${waLink(n.telefono, 'Hola, te recordamos que tu ' + (rep ? 'mensualidad' : 'suscripción') + ' de Pídele ' + (['gracia', 'suspendido'].includes(n.estado) ? 'venció el ' : 'vence el ') + fechaLarga(n.vence) + '. ¡Gracias!')}" target="_blank">${ico('chat', 's')} Recordar</a>` : ''}</div></div>`; };
   html(`<h2>Cobros</h2>
     <div class="kpis"><div class="kpi"><b>${money(d.cobrado30)}</b><span>Cobrado últimos 30 días</span></div>
@@ -23356,7 +23558,7 @@ function tourAdminCiudad() {
     { ir: 'admin', sel: '#vista .card[onclick*="formInvitar"]', titulo: '✉️ Invita negocios', texto: 'Solo cuentan los negocios que entran con <b>tu invitación</b>. Envíasela por WhatsApp desde aquí.' },
     { sel: navDe('adminUsuarios'), titulo: '✅ Aprueba solicitudes', texto: 'En <b>Usuarios</b> apruebas negocios y repartidores y verificas teléfonos. Cada solicitud sin atender en <b>24 horas</b> es una amonestación; con 3 en un mes se te da de baja.' },
     { sel: navDe('adminPedidos'), titulo: '🧾 Pedidos', texto: 'Ves los pedidos de la ciudad para ayudar a negocios, repartidores y clientes.' },
-    { sel: navDe('adminCobros'), titulo: '💵 Cobros', texto: 'Registras pagos en efectivo de mensualidades. Ese efectivo se descuenta de tu comisión del mes.' },
+    { sel: navDe('adminCobros'), titulo: '💵 Cobros', texto: 'Ves quién está al corriente y quién debe. Los pagos en efectivo de mensualidades los registra solo el administrador general.' },
     { sel: navDe('adminComisiones'), titulo: '📊 Mi ciudad', texto: 'Tu tablero: solicitudes por atender con las horas que quedan, tus negocios, comisiones por mes, amonestaciones y las <b>tarifas de envío</b> de tu zona.' }
   ];
 }
