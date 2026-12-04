@@ -1141,6 +1141,7 @@ details.invCat>summary .e{font-size:20px}details.invCat>.card{margin-top:4px}.in
 .pdvBus{padding:10px 12px}
 .mpIt.off{opacity:.6}.mpRec{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--bg2,#f4efe6)}.mpFila .ok{color:var(--ok,#2e9b57);font-weight:800}
 .pdvTipMet{margin:8px 0 6px;padding:8px 12px;border-radius:12px;background:var(--pri-xs,#eef3ec);font-size:13px;line-height:1.35}
+.pasaOp{border:2px solid var(--ln);border-radius:14px;padding:10px 12px;margin-top:8px;cursor:pointer}.pasaOp.on{border-color:var(--pri);background:var(--pri-xs,#eef3ec)}
 </style>
 </head>
 <body class="sinNav">
@@ -1482,7 +1483,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.46';
+const APP_VER = '3.7.47';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -5995,14 +5996,15 @@ function pdvBuscarHTML() {
     ${B.dia.slice(0, 7) !== hoy.slice(0, 7) && B.modo === 'dia' ? '<div class="aviso warn small" style="margin-top:8px">Ese día es de otro mes. Confirma con tu contador antes de facturar ventas de meses anteriores.</div>' : ''}</div>
     <div id="busLista">${pdvBuscarListaHTML()}</div>`;
 }
-/** 3.7.39 · Todas las ventas cerradas en un día: las de ese día de trabajo y las que se cobraron ese día (mesas abiertas desde antes, turnos que cruzan la medianoche, pedidos de la app). */
+/** 3.7.47 · Las ventas cerradas de un día de trabajo: cuentan en el día en que abrió su turno (un turno del martes que cobra después de medianoche sigue siendo martes). */
 async function pdvVentasCerradasDia(dia) {
-  if (!navigator.onLine) { if (dia === pdvHoy()) return (PDV.ventasDia || []).slice(); throw new Error('Necesitas internet para ver ventas de otros días'); }
+  if (!navigator.onLine) { if (dia === pdvDiaTrabajo()) return (PDV.ventasDia || []).filter(v => v.dia === dia); throw new Error('Necesitas internet para ver ventas de otros días'); }
   const ini = Date.parse(dia + 'T00:00:00-07:00'), fin = ini + 864e5, vis = {}, l = [];
-  const qs = [pdvCol('ventas').where('dia', '==', dia).get(), pdvCol('ventas').where('cerrada', '>=', ini).where('cerrada', '<', fin).get(), pdvCol('ventas').where('ts', '>=', ini).where('ts', '<', fin).get()];
+  const qs = [pdvCol('ventas').where('dia', '==', dia).get(), pdvCol('ventas').where('ts', '>=', ini).where('ts', '<', fin).get()];
   (await Promise.all(qs.map(q => q.catch(e => { console.warn(e); return { docs: [] }; })))).forEach(s => s.docs.forEach(d => { if (!vis[d.id]) { vis[d.id] = 1; l.push(Object.assign({ id: d.id }, d.data())); } }));
-  (dia === pdvHoy() ? PDV.ventasDia || [] : []).forEach(v => { if (!vis[v.id]) { vis[v.id] = 1; l.push(v); } });
-  return l.filter(v => { if (['abierta', 'unida', 'vacia'].includes(v.estado)) return false; const c = v.cerrada || v.ts || 0; return c >= ini && c < fin; });
+  (PDV.ventasDia || []).forEach(v => { if (!vis[v.id] && v.dia === dia) { vis[v.id] = 1; l.push(v); } });
+  // con día de trabajo, ese manda; sin él (registros viejos), la hora en que se hizo
+  return l.filter(v => !['abierta', 'unida', 'vacia'].includes(v.estado) && (v.dia ? v.dia === dia : (v.ts >= ini && v.ts < fin)));
 }
 function pdvBuscarDia(n) { const B = PDV.bus, d = pdvDiaMas(B.dia, n); if (d > pdvHoy()) return; B.dia = d; B.l = null; pintarCaja(); }
 async function pdvBuscarCargar() {
@@ -7722,15 +7724,78 @@ function pdvOtrasCajasHTML() {
 }
 const PDV_DEN = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5];
 /** 3.7.33 · Cuentas que impiden cerrar: las de esta caja (y si es la única caja abierta, todas las abiertas). */
-function pdvCuentasPorCerrar(c) {
+function pdvCuentasPorCerrar(c, todas) {
   const otras = (PDV.cajasAbiertas || []).filter(x => x.id !== c.id).length;
-  return PDV.cuentas.filter(x => x.cajaId === c.id || (!otras && (!x.cajaId || !(PDV.cajasAbiertas || []).some(y => y.id === x.cajaId))));
+  const l = PDV.cuentas.filter(x => x.cajaId === c.id || (!otras && (!x.cajaId || !(PDV.cajasAbiertas || []).some(y => y.id === x.cajaId))));
+  return todas ? l : l.filter(x => !(x.pasa && x.pasa.de === c.id && !pdvUltimoTurno(c))); // 3.7.47: las que se pasan al siguiente turno no detienen el cierre
 }
+/** ¿Es el último turno del día? Ahí no se puede pasar ninguna cuenta: hay que cobrarlas todas. */
+const pdvUltimoTurno = c => (Number((c || {}).turno) || 1) >= turnosNeg().length;
+const pdvTurnoNom = n => { const t = turnosNeg()[(Number(n) || 1) - 1]; return t ? t.nombre : 'Turno ' + n; };
 function pdvAvisoCuentasAbiertas(l) {
+  const c = PDV.caja; if (c && !pdvUltimoTurno(c)) return pdvPrecierre(); // 3.7.47: hay otro turno → cobrar o pasar
   modal(`<div style="text-align:center"><div style="font-size:44px">🍽️</div><h2 style="margin:4px 0">No puedes cerrar todavía</h2>
-    <div class="muted" style="margin:6px 0 12px">Hay ${l.length === 1 ? 'una cuenta abierta' : l.length + ' cuentas abiertas'}. Cóbrala${l.length === 1 ? '' : 's'} o haz lo que falte (cancelar, pasar a otra cuenta) y vuelve a cerrar.</div></div>
+    <div class="muted" style="margin:6px 0 12px">Hay ${l.length === 1 ? 'una cuenta abierta' : l.length + ' cuentas abiertas'}. ${c ? 'Es el último turno del día: no se pueden pasar al día siguiente. ' : ''}Cóbrala${l.length === 1 ? '' : 's'} o haz lo que falte (cancelar, pasar a otra cuenta) y vuelve a cerrar.</div></div>
     <div class="btns" style="flex-direction:column">${l.map(x => `<button class="btn ${l.length === 1 ? 'pri' : ''} pill full" style="justify-content:space-between;display:flex" onclick="cerrarModal();PDV.tab='mesas';PDV.fCu='ab';pdvIrCuenta('${x.id}')"><span>${esc(pdvEtiqueta(x))}</span><b>${money(pdvSaldo(x))} · Ir a cerrarla ›</b></button>`).join('')}
       <button class="btn pill full" onclick="cerrarModal()">Regresar</button></div>`);
+}
+/* ---- 3.7.47 · PRECIERRE: la mesa que sigue sentada pasa al turno que entra ---- */
+function pdvPrecierre() {
+  const c = PDV.caja; if (!c) return;
+  const l = pdvCuentasPorCerrar(c, true); if (!l.length) { cerrarModal(); return pdvCerrarCaja(); }
+  const sig = pdvTurnoNom((Number(c.turno) || 1) + 1), listas = l.every(x => x.pasa && x.pasa.de === c.id);
+  modal(`<div class="row between"><h2 style="margin:0">Cerrar caja</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="aviso warn" style="margin:8px 0"><b>⚠️ ${l.length === 1 ? 'Hay una cuenta abierta' : 'Hay ' + l.length + ' cuentas abiertas'}</b><br><span class="small">Cóbrala${l.length === 1 ? '' : 's'} o pásala${l.length === 1 ? '' : 's'} a ${esc(sig)}.</span></div>
+    ${l.map(x => { const p = x.pasa && x.pasa.de === c.id ? x.pasa : null; return `<div class="card"><div class="row between" style="gap:8px"><div><b>${esc(pdvEtiqueta(x))}</b><div class="small muted">${money(pdvTotalCuenta(x))}${x.pagado ? ' · pagado ' + money(x.pagado) : ''} · falta ${money(pdvSaldo(x))}</div></div>${p ? `<span class="tag t-ok">🔁 Pasa a ${esc(sig)}</span>` : ''}</div>
+      ${p ? `<div class="small muted" style="margin-top:6px">${p.pend === 'entrega' ? '🍽️ Falta entregar: ' + esc(p.items.map(i => i.cant + '× ' + i.nombre).join(', ')) : '💵 Solo falta pagar'}${p.nota ? ' · 📝 ' + esc(p.nota) : ''} · <button class="lnk small" onclick="pdvPasarQuitar('${x.id}')">No pasar</button></div>`
+        : `<div class="row" style="gap:6px;margin-top:8px"><button class="btn pri pill" style="flex:1" onclick="cerrarModal();PDV.tab='mesas';PDV.fCu='ab';pdvIrCuenta('${x.id}')">💵 Cobrar</button><button class="btn pill" style="flex:1.3" onclick="pdvPasarAbrir('${x.id}')">🔁 Pasar a ${esc(sig)}</button></div>`}</div>`; }).join('')}
+    ${pdvR(l.reduce((s, x) => s + (x.pagado || 0), 0)) > 0 ? `<div class="small muted" style="margin:6px 2px">Lo que ya pagaron (${money(l.reduce((s, x) => s + (x.pagado || 0), 0))}) entra en este corte; lo que falta lo cobra ${esc(sig)}.</div>` : ''}
+    <button class="btn pri pill full" style="margin-top:8px" ${listas ? '' : 'disabled'} onclick="cerrarModal();pdvCerrarCaja()">Continuar cierre</button>
+    ${listas ? '' : '<div class="small muted" style="text-align:center;margin-top:4px">Se activa cuando todas estén cobradas o pasadas</div>'}`);
+}
+function pdvPasarAbrir(id) {
+  const x = pdvCuenta(id), c = PDV.caja; if (!x || !c) return;
+  const ent = k => { const km = (PDV.comandas || []).find(m => m.ventaId === x.id && (m.items || []).some(i => i.k === k.k)); return !k.ronda ? 'sin enviar' : km && km.estado === 'entregada' ? '' : km && km.estado === 'listo' ? 'lista' : km && km.estado === 'cancelada' ? '' : 'en cocina'; };
+  const its = pdvItemsVivos(x).map(i => ({ k: i.k, nombre: i.nombre, cant: i.cant, est: ent(i) }));
+  PDV._pasa = { id, pend: its.some(i => i.est) ? 'entrega' : 'pago', sel: Object.fromEntries(its.filter(i => i.est).map(i => [i.k, 1])), its, nota: '' };
+  pdvPasarPintar();
+}
+function pdvPasarPintar() {
+  const P = PDV._pasa, x = pdvCuenta(P.id), c = PDV.caja; if (!x || !c) return cerrarModal();
+  const sig = pdvTurnoNom((Number(c.turno) || 1) + 1);
+  modal(`<div class="row between"><h2 style="margin:0">🔁 ${esc(pdvEtiqueta(x))} pasa a ${esc(sig)}</h2><button class="redondo" onclick="pdvPrecierre()" aria-label="Regresar">✕</button></div>
+    <div class="small muted">Falta cobrar ${money(pdvSaldo(x))}</div>
+    <h3 style="margin:12px 0 4px">¿Qué tiene pendiente?</h3>
+    <div class="pasaOp ${P.pend === 'pago' ? 'on' : ''}" onclick="PDV._pasa.pend='pago';pdvPasarPintar()"><b>💵 Solo falta pagar</b><div class="small muted">Ya se le entregó todo; ${esc(sig)} solo cobra.</div></div>
+    <div class="pasaOp ${P.pend === 'entrega' ? 'on' : ''}" onclick="if(PDV._pasa.pend!=='entrega'){PDV._pasa.pend='entrega';pdvPasarPintar()}"><b>🍽️ Falta entregar algo</b><div class="small muted">Marca lo que todavía no se le sirve:</div>
+      ${P.pend === 'entrega' ? P.its.map(i => `<label class="row" style="gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--ln)" onclick="event.stopPropagation()"><input type="checkbox" ${P.sel[i.k] ? 'checked' : ''} onchange="PDV._pasa.sel['${i.k}']=this.checked?1:0"><span class="grow">${i.cant}× ${esc(i.nombre)}</span>${i.est ? `<span class="tag t-warn" style="font-size:10px">${esc(i.est)}</span>` : '<span class="small muted">entregado</span>'}</label>`).join('') : ''}</div>
+    <label class="f">Nota para ${esc(sig)} (opcional)</label><input class="i" id="pasaNota" maxlength="120" placeholder="Pagan con tarjeta, piden factura…" value="${esc(P.nota)}" oninput="PDV._pasa.nota=this.value">
+    <button class="btn pri pill full" style="margin-top:10px" onclick="act(this,pdvPasarGuardar)">Pasar ${esc(pdvEtiqueta(x))} a ${esc(sig)}</button>`);
+}
+async function pdvPasarGuardar() {
+  const P = PDV._pasa, x = pdvCuenta(P.id), c = PDV.caja; if (!x || !c) throw new Error('La cuenta ya no está abierta');
+  if (pdvUltimoTurno(c)) throw new Error('Es el último turno del día: hay que cobrar la cuenta');
+  const items = P.pend === 'entrega' ? P.its.filter(i => P.sel[i.k]).map(i => ({ k: i.k, nombre: i.nombre, cant: i.cant })) : [];
+  if (P.pend === 'entrega' && !items.length) throw new Error('Marca qué falta entregar, o elige "Solo falta pagar"');
+  const pasa = { de: c.id, deTurno: Number(c.turno) || 1, aTurno: (Number(c.turno) || 1) + 1, dia: c.dia, por: pdvYo(), ts: Date.now(), pend: P.pend, items, nota: String(P.nota || '').trim().slice(0, 120), falta: pdvSaldo(x), recibido: null };
+  x.pasa = pasa; pdvGuardar(pdvCol('ventas').doc(x.id).update({ pasa }));
+  toast('🔁 ' + pdvEtiqueta(x) + ' pasa a ' + pdvTurnoNom(pasa.aTurno)); PDV._pasa = null; pdvPrecierre();
+}
+function pdvPasarQuitar(id) { const x = pdvCuenta(id); if (!x) return; x.pasa = null; pdvGuardar(pdvCol('ventas').doc(id).update({ pasa: null })); pdvPrecierre(); }
+/** El turno que entra ve las cuentas que le pasaron y las recibe. */
+function pdvPasadasHTML() {
+  const c = PDV.caja; if (!c) return '';
+  const l = PDV.cuentas.filter(x => x.pasa && !x.pasa.recibido && x.pasa.de !== c.id); if (!l.length) return '';
+  const de = l[0].pasa;
+  return `<div class="aviso warn pasadas" style="margin:0 0 10px"><b>🔁 Vienen de ${esc(pdvTurnoNom(de.deTurno))} (${l.length})</b><div class="small">Las pasó ${esc(((de.por || {}).nombre || '').split(' ')[0])} a las ${hora(de.ts)}. Revísalas y recíbelas.</div>
+    ${l.map(x => `<div style="border-top:1px solid rgba(0,0,0,.08);margin-top:8px;padding-top:8px"><div class="row between"><b>${esc(pdvEtiqueta(x))}</b><span class="tag ${x.pasa.pend === 'entrega' ? 't-warn' : 't-ok'}">${x.pasa.pend === 'entrega' ? '🍽️ Falta entregar' : '💵 Solo cobrar'}</span></div>
+      ${x.pasa.pend === 'entrega' ? `<div class="small">${esc(x.pasa.items.map(i => i.cant + '× ' + i.nombre).join(' · '))}</div>` : ''}<div class="small">Falta cobrar <b>${money(pdvSaldo(x))}</b>${x.pagado ? ' · ya pagaron ' + money(x.pagado) + ' en ' + esc(pdvTurnoNom(x.pasa.deTurno)) : ''}</div>${x.pasa.nota ? `<div class="small">📝 ${esc(x.pasa.nota)}</div>` : ''}</div>`).join('')}
+    <button class="btn pri pill full" style="margin-top:10px" onclick="pdvPasadasRecibir()">✓ Recibí ${l.length === 1 ? 'la cuenta' : 'las ' + l.length + ' cuentas'}</button></div>`;
+}
+function pdvPasadasRecibir() {
+  const c = PDV.caja; if (!c) return; const ts = Date.now();
+  PDV.cuentas.filter(x => x.pasa && !x.pasa.recibido && x.pasa.de !== c.id).forEach(x => { x.pasa.recibido = { por: pdvYo(), ts, cajaId: c.id }; x.cajaId = c.id; pdvGuardar(pdvCol('ventas').doc(x.id).update({ 'pasa.recibido': x.pasa.recibido, cajaId: c.id })); });
+  toast('✓ Cuentas recibidas'); pintarCaja();
 }
 async function pdvCerrarCaja() {
   const c = PDV.caja; if (!c) return;
@@ -7850,6 +7915,7 @@ function pdvFinCierre(r, k, pend) {
   pdvGuardar(pdvCol('cajas').doc(c.id).update({ estado: 'cerrada', cierre }));
   { const pend = (PDV.adelPP || []).filter(a => a.turno && a.turno === c.turno && a.pagar === pdvHoy()); if (pend.length) api('adelTurnoCerrado', { negocioId: S.negocio.id, ids: pend.map(a => a.id), turno: c.turno }).catch(() => { }); } // 3.6.0
   pdvGuardar(pdvFondoDoc(pdvPuestoDe(c)).set({ fondo: fondoDeja, ultima: c.id, ts, quien: r.nombre, turno: c.turno, puesto: pdvPuestoDe(c) }));
+  { const ps = PDV.cuentas.filter(x => x.pasa && x.pasa.de === c.id); if (ps.length) { cierre.pasadas = ps.map(x => ({ id: x.id, et: pdvEtiqueta(x), falta: pdvSaldo(x), pend: x.pasa.pend })); pdvGuardar(pdvCol('cajas').doc(c.id).update({ 'cierre.pasadas': cierre.pasadas })); pdvAvisarDueno({ tipo: 'pasadas', turno: c.turno, caja: pdvMulti() ? pdvNomCaja(c) : '', quien: r.nombre, nota: cierre.pasadas.map(p => p.et + ' (falta $' + p.falta + (p.pend === 'entrega' ? ', falta entregar' : '') + ')').join(', '), monto: pdvR(cierre.pasadas.reduce((s, p) => s + p.falta, 0)) }); } } // 3.7.47
   if (cierre.porOtro) pdvAvisarDueno({ tipo: 'otro', turno: c.turno, caja: pdvMulti() ? pdvNomCaja(c) : '', quien: r.nombre, abrio: c.abre.nombre, nota: cierre.notaOtro });
   if (Math.abs(pdvR(contado - k.esperado)) >= 0.5) pdvAvisarDueno({ tipo: 'corte', turno: c.turno, caja: pdvMulti() ? pdvNomCaja(c) : '', quien: r.nombre, esperado: k.esperado, contado, diferencia: pdvR(contado - k.esperado) });
   pdvGuardar(pdvCol('dias').doc(c.dia).set({ cortes: pdvInc(1), diferencia: pdvInc(cierre.diferencia), ts }, { merge: true }));
@@ -8021,7 +8087,7 @@ function pdvVistaMesas() {
   const ver = PDV.mesasVer === 'cerrados' ? 'cerrados' : 'activos', cerr = pdvCerradas();
   const sel = `<div class="pdvTipo" style="margin:0 0 10px"><button class="${ver === 'activos' ? 'on' : ''}" onclick="PDV.mesasVer='activos';pintarCaja()">🟢 Activos (${PDV.cuentas.length})</button><button class="${ver === 'cerrados' ? 'on' : ''}" onclick="PDV.mesasVer='cerrados';pintarCaja()">✅ Cerrados (${cerr.length})</button></div>`;
   if (ver === 'cerrados') return sel + pdvVistaCerradas(cerr);
-  return sel + pdvVistaActivas();
+  return sel + pdvPasadasHTML() + pdvVistaActivas();
 }
 function pdvVistaCerradas(l) {
   if (!l.length) return '<div class="vacio"><span class="big">✅</span>Aún no hay cuentas cobradas en este turno</div>';
