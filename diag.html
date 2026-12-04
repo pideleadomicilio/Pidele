@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pídele · Diagnóstico</title>
+<style>body{font:15px -apple-system,system-ui,sans-serif;background:#F7F2E8;color:#1E2B22;margin:0;padding:18px}h1{font-size:20px;margin:0 0 8px}.c{background:#fff;border-radius:14px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}.ok{color:#2e7d43}.mal{color:#b3261e;font-weight:700}code{font-size:12px;word-break:break-all}button{width:100%;padding:13px;border:0;border-radius:999px;background:#2F5D3A;color:#fff;font-size:16px;font-weight:700;margin-top:8px}iframe{width:100%;height:420px;border:1px solid #ddd;border-radius:12px;background:#fff}</style></head>
+<body><h1>🔎 Diagnóstico de Pídele</h1><div class="small">Toma captura de toda esta pantalla y mándala.</div>
+<div class="c" id="ua"></div><div class="c" id="sint">Revisando el código…</div><div class="c" id="run">Abriendo la app de prueba…</div><div class="c" id="sw"></div>
+<button onclick="reparar()">Reparar (borrar copia guardada) y abrir Pídele</button>
+<div class="c"><b>Vista de prueba:</b><br><iframe id="fr"></iframe></div>
+<script>
+function $(i){return document.getElementById(i)}
+function e(s){return String(s).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]})}
+$('ua').innerHTML='<b>Teléfono:</b><br><code>'+e(navigator.userAgent)+'</code><br>Pantalla '+screen.width+'×'+screen.height+' · '+new Date().toString();
+var x=new XMLHttpRequest();x.open('GET','index.html?d='+Date.now());x.onload=function(){
+  var t=x.responseText,re=/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g,m,i=0,out=[],ver=(t.match(/APP_VER = '([0-9.]+)'/)||[])[1];
+  while((m=re.exec(t))){var l0=t.slice(0,m.index).split('\n').length-1;try{new Function(m[1]);out.push('<span class="ok">✓ bloque '+i+' bien</span>')}catch(er){out.push('<span class="mal">✗ bloque '+i+': '+e(er.message)+(er.line?' (línea '+(er.line+l0)+')':'')+'</span>')}i++}
+  $('sint').innerHTML='<b>Versión publicada:</b> '+e(ver||'?')+' · '+t.length+' bytes<br>'+out.join('<br>');
+};x.onerror=function(){$('sint').innerHTML='<span class="mal">No pude descargar la app (red)</span>'};x.send();
+var errs=[],fr=$('fr');
+fr.onload=function(){try{var w=fr.contentWindow;w.addEventListener('error',function(ev){errs.push((ev.message||'error')+(ev.lineno?' (línea '+ev.lineno+')':''))});w.addEventListener('unhandledrejection',function(ev){var r=ev.reason;errs.push('Promesa: '+((r&&r.message)||r))})}catch(er){errs.push('iframe: '+er.message)}};
+var orig=window.onerror;
+fr.src='index.html?diag='+Date.now();
+var n=0,iv=setInterval(function(){n++;var w=fr.contentWindow,st='';try{st='main='+(!!w.__pidMain)+' · abrió='+(!!w.__pidOk)+' · vista='+(w.S&&w.S.vista)+' · ver='+(w.APP_VER||'?')}catch(er){st='sin acceso: '+er.message}
+  $('run').innerHTML='<b>App de prueba ('+n+' s):</b> '+e(st)+(errs.length?'<br><span class="mal">'+errs.map(e).join('<br>')+'</span>':'<br><span class="ok">sin errores</span>');if(n>=25)clearInterval(iv)},1000);
+function swInfo(){var s='<b>Copia guardada:</b> ';if(!('serviceWorker' in navigator)){$('sw').innerHTML=s+'no aplica';return}
+  navigator.serviceWorker.getRegistrations().then(function(l){s+=l.length+' registro(s)';if(window.caches)return caches.keys().then(function(k){s+=' · cachés: '+e(k.join(', ')||'ninguna')});}).then(function(){$('sw').innerHTML=s},function(er){$('sw').innerHTML=s+' error '+e(er.message)})}
+swInfo();
+function reparar(){var t=[];try{t.push(navigator.serviceWorker.getRegistrations().then(function(l){return Promise.all(l.map(function(r){return r.unregister()}))}))}catch(er){}try{t.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}))}catch(er){}
+  Promise.all(t).then(function(){location.href='./?r='+Date.now()},function(){location.href='./?r='+Date.now()})}
+</script></body></html>

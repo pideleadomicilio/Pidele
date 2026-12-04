@@ -1,5 +1,5 @@
 /* Pídele · Service worker: guarda la app para abrir rápido y muestra las notificaciones con la app cerrada. */
-const VERSION = 'pidele-v3.7.45';
+const VERSION = 'pidele-v3.7.46';
 const LIBS = 'pidele-libs-1'; // 2.86: librerías y letra en su propia caché: no se vuelven a bajar con cada versión
 const COMPARTIDO = 'pidele-compartido'; // comprobante que llega desde "Compartir" de otra app
 const BASE = ['./', './index.html', './manifest.json', './firebase-config.js', './icons/icon-192.png', './icons/icon-512.png'];
@@ -86,9 +86,22 @@ self.addEventListener('fetch', e => {
     if (res.ok) { const copia = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copia)); }
     return res;
   });
+  // 3.7.46: Safari no abre una página si la respuesta viene de una redirección; se entrega "limpia"
+  const limpia = r => r && r.redirected ? r.blob().then(b => new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })) : r;
+  if (e.request.mode === 'navigate') {
+    // la página se pide primero al sitio (así una corrección llega en la primera apertura); si no responde en 4 s o no hay red, se usa la copia
+    const copia = () => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')).then(limpia);
+    e.respondWith(new Promise(ok => {
+      let listo = false; const t = setTimeout(() => copia().then(r => { if (!listo && r) { listo = true; ok(r); } }), 4000);
+      red.then(limpia).then(r => { if (!listo) { listo = true; clearTimeout(t); ok(r); } }).catch(() => copia().then(r => { if (!listo) { listo = true; clearTimeout(t); ok(r || Response.error()); } }));
+    }));
+    e.waitUntil(red.catch(() => { }));
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true })
       .then(r => r || red)
+      .then(limpia)
       .catch(() => caches.match('./index.html'))
   );
   e.waitUntil(red.catch(() => { }));
