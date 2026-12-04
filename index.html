@@ -1189,6 +1189,8 @@ details.invCat>summary .e{font-size:20px}details.invCat>.card{margin-top:4px}.in
 .concRevela .pr{position:relative;font-size:30px;font-weight:900;margin:4px 0 6px;color:#C8102E;text-shadow:0 2px 0 #fff}
 .concRevela .gr{position:relative;font-size:14px;font-weight:700}
 .concConf{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;pointer-events:none}
+.pdvNegSel{border:0;background:rgba(255,255,255,.14);color:inherit;font:inherit;border-radius:999px;padding:2px 12px;cursor:pointer}
+.fNegSel{display:inline-block;margin-top:4px;border:0;background:rgba(255,255,255,.16);color:#fff;font:700 13px inherit;border-radius:999px;padding:4px 12px;cursor:pointer}
 </style>
 </head>
 <body class="sinNav">
@@ -1532,7 +1534,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.3';
+const APP_VER = '3.8.4';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2822,8 +2824,15 @@ async function elegirNegocio(id) {
   const d = await api('yo');
   fijarSesionNeg(d); cerrarModal();
   S._prods = null; S._grupos = null; S._promosNeg = null; S.firma = '';
-  pintarNav(); ir(inicioRol());
-  toast('Ahora estás en ' + (S.negocio ? S.negocio.nombre : 'tu negocio'));
+  // 3.8.4: te quedas en la misma pantalla, con la información del otro negocio (si ese negocio tiene esa función)
+  const v = S.vista, p = S.params, ini = inicioRol();
+  S._iv = null; S._inv = null; S._mpe = null; S._conc = null; if (PDV.per) { PDV.per.datos = null; PDV.per.todos = false; }
+  const tiene = { inventario: () => modOn('inventario'), inventarioCfg: () => modOn('inventario'), almacen: () => modOn('inventario'), operacion: () => opDisponible(), caja: () => pdvTieneAcceso(), cocina: () => cocTieneAcceso && cocTieneAcceso() };
+  const quedar = v && v !== ini && !['perfil', 'entrar', 'rolDia'].includes(v) && (!tiene[v] || tiene[v]());
+  pintarNav();
+  if (v === 'caja') { PDV.cuentaId = ''; PDV._pasa = null; }
+  if (quedar) { try { await ir(v, p); } catch (e) { console.warn(e); ir(ini); } } else ir(ini);
+  toast('Ahora estás en ' + (S.negocio ? S.negocio.nombre : 'tu negocio') + (v && v !== ini && !quedar ? ' · ese negocio no tiene esa función, te llevé a Inicio' : ''));
 }
 function menuNegocios() {
   const l = S.negocios || [];
@@ -5270,6 +5279,9 @@ function tarjetaVista() {
   return `<div class="card">${m === 'facil' ? '<b>🟢 Vista fácil</b><div class="muted small">Tu negocio usa la vista fácil en la caja y la cocina.</div>' : '<b>👀 Mi vista</b>' + sw.replace('margin-top:4px', 'margin-top:8px')}</div>`;
 }
 /** Caja en vista fácil. Usa las mismas pantallas de la caja; arriba saludo y abajo Cuentas · VENDER · Más. */
+/** 3.8.4 · En la caja, el dueño con varios negocios cambia de negocio sin salir de la pantalla. */
+const pdvVariosNeg = () => !esDisp() && (S.negocios || []).filter(x => x.dueno).length > 1;
+const pdvNegSel = () => pdvVariosNeg() ? `<button class="pdvNegSel" onclick="menuNegocios()" aria-label="Cambiar de negocio">${esc(S.negocio.nombre)} ▾</button>` : esc(S.negocio.nombre);
 function pintarCajaFacil(tabs, vst) {
   const c = PDV.caja, keys = tabs.map(x => x[0]), tiene = k => keys.includes(k);
   if (PDV.tab !== 'mas' && !tiene(PDV.tab)) PDV.tab = tiene('vender') ? 'vender' : tiene('mesas') ? 'mesas' : keys[0];
@@ -5305,7 +5317,7 @@ function pintarCajaFacil(tabs, vst) {
   const nav = (k, e, txt, on, fn, badge) => `<button class="${k} ${on ? 'on' : ''}" onclick="${fn}">${e ? '<span>' + e + '</span>' : ''}${txt}${badge ? '<i>' + badge + '</i>' : ''}</button>`;
   const y = window.scrollY;
   html(`<div class="pdv fCaja ${pdvVeCuentas() ? '' : 'ciego'}">
-    <div class="fCab">${temporadaActiva() === 'navidad' ? tLuces() : '<div style="height:6px"></div>'}<div class="fFila"><div class="grow"><span class="fHola">${temporadaActiva() === 'navidad' ? tNochebuena(18) + ' ¡Felices fiestas, ' + esc(nom) + '!' : 'Hola 👋🏽 ' + esc(nom)}</span><h1>${tit}</h1></div>
+    <div class="fCab">${temporadaActiva() === 'navidad' ? tLuces() : '<div style="height:6px"></div>'}<div class="fFila"><div class="grow"><span class="fHola">${temporadaActiva() === 'navidad' ? tNochebuena(18) + ' ¡Felices fiestas, ' + esc(nom) + '!' : 'Hola 👋🏽 ' + esc(nom)}</span><h1>${tit}</h1>${pdvVariosNeg() ? `<button class="fNegSel" onclick="menuNegocios()" aria-label="Cambiar de negocio">${esc(S.negocio.nombre)} ▾</button>` : ''}</div>
       <button class="fTurno" ${pdvMulti() && (PDV.cajasAbiertas || []).length ? 'onclick="pdvVerOtraCaja()"' : ''}>${c ? '● ' + esc(pdvCajaNom(c)) : '○ Caja cerrada'}</button></div></div>
     ${!navigator.onLine ? '<div class="aviso warn" style="margin:0 0 10px">📴 Sin internet: todo se guarda en este equipo y se sube solo al volver la señal.</div>' : ''}
     ${adelCajaAviso()}${volver}${cuerpo}
@@ -5336,7 +5348,7 @@ function pintarCaja() {
   const sinRed = !navigator.onLine;
   const y = window.scrollY;
   html(`<div class="pdv">
-    <div class="pdvBar"><h1>${nomina ? '👥 Personal · ' : ventasM ? '📊 Ventas · ' : simple ? '🛒 ' : '🧾 '}${esc(S.negocio.nombre)}</h1>
+    <div class="pdvBar"><h1>${nomina ? '👥 Personal · ' : ventasM ? '📊 Ventas · ' : simple ? '🛒 ' : '🧾 '}${pdvNegSel()}</h1>
       <span class="pdvTurno" ${pdvMulti() && (PDV.cajasAbiertas || []).length ? 'style="cursor:pointer" onclick="pdvVerOtraCaja()" title="Cambiar de caja"' : ''}>${c ? esc(pdvCajaNom(c)) + ' · ' + esc(c.abre.nombre.split(' ')[0]) + (pdvMulti() && (PDV.cajasAbiertas || []).length > 1 ? ' ⇄' : '') : (PDV.cajasAbiertas || []).length ? 'Cajas abiertas: ' + PDV.cajasAbiertas.length : 'Caja cerrada'}</span>
       <div class="pdvAcc">${nomina || ventasM ? '' : `${funOn('personal', 'asistencia') && (esDisp() || relojAut(S.negocio.id) || (ls('asisMia') || []).some(x => x.negocioId === S.negocio.id)) ? '<button class="pdvIco" onclick="act(this,asisMenu)" aria-label="Asistencia">🕒<small>Checar</small></button>' : ''}${esDisp() ? '' : `<button class="pdvIco" onclick="modoCliente(true);ir('inicio')" aria-label="Pedir" title="Pedir a cualquier negocio">🛍️<small>Pedir</small></button>`}${(PDV.metas || []).some(m => m.activa !== false) && (metasVisibles() || pdvPuede('dg')) ? '<button class="pdvIco" onclick="act(this,metaMiAvance)" aria-label="Mis metas">🎯<small>Metas</small></button>' : ''}<button class="pdvIco" onclick="pdvFormPin()" aria-label="Mi código">🔑<small>Código</small></button><button class="pdvIco" onclick="pdvAjustes()" aria-label="Ajustes">⚙️<small>Ajustes</small></button>`}${simple && pdvPuede('dcg') ? `<button onclick="PDV.tab='';ir('caja')" aria-label="Caja completa" class="pdvIco">🧾<small>Caja</small></button>` : ''}${!nomina && !ventasM && cocDisponible() ? `<button class="pdvIco" onclick="ir('cocina')" aria-label="Cocina">🍳<small>Cocina</small></button>` : ''}</div><button class="pdvSalir" onclick="${nomina || ventasM ? "ir(esDuenoVarios() ? 'tablero' : 'perfil')" : 'pdvSalirDeCaja()'}">${nomina || ventasM ? '← Inicio' : 'Salir'}</button></div>
     ${sinRed ? '<div class="aviso warn" style="margin:0 0 10px">📴 Sin internet: todo se guarda en este equipo y se sube solo al volver la señal.</div>' : ''}
@@ -12052,8 +12064,10 @@ function pdvVistaPersonal() {
   if (!subs.some(x => x[0] === P.sub)) P.sub = subs.some(x => x[0] === 'hoy') ? 'hoy' : 'equipo';
   if (P.todos) { // 2.75: toda su gente, de todos sus negocios, en esta misma pantalla
     if (!navigator.onLine) return perNegChips() + '<div class="aviso warn">📴 Necesitas internet para ver a todo tu personal.</div>';
+    if (P.todosTab === 'nom') return perNegChips() + perTodosTabs() + perTodosNomHTML(); // 3.8.4
+    if (P.todosTab === 'agui') return perNegChips() + perTodosTabs() + perTodosAguiHTML();
     if (!S._perTodos || Date.now() - S._perTodos.t > 60000) { if (!P.todosCarga) { P.todosCarga = true; perTodosCargar(true).catch(e => { S._perTodos = { negocios: [], t: Date.now(), _error: e.message }; }).finally(() => { P.todosCarga = false; if (S.vista === 'caja' && PDV.tab === 'personal') pintarCaja(); }); } if (!S._perTodos) return perNegChips() + '<div class="cargando">Cargando…</div>'; }
-    return perNegChips() + (S._perTodos._error ? `<div class="aviso err">${esc(S._perTodos._error)}</div>` : perTodosHTML(S._perTodos, P.todosF, true)) + '<div class="muted small" style="margin-top:8px">Para asistencia, vacaciones, nómina o editar a alguien, elige arriba el negocio.</div>';
+    return perNegChips() + perTodosTabs() + (S._perTodos._error ? `<div class="aviso err">${esc(S._perTodos._error)}</div>` : perTodosHTML(S._perTodos, P.todosF, true)) + '<div class="muted small" style="margin-top:8px">Para asistencia, vacaciones, nómina o editar a alguien, elige arriba el negocio.</div>';
   }
   const cab = perNegChips() + perCabecera(subs, P); // 3.0: Hoy · Mi equipo · Pagos
   if (P.sub === 'metas') return cab + asisVistaMetas();
@@ -17388,6 +17402,115 @@ async function perTodosCargar(forzar) {
   return S._perTodos = Object.assign(await api('personalTodos'), { t: Date.now() });
 }
 /** Lista de toda la gente, por negocio. enPantalla: dentro de Personal (los filtros y "abrir" no usan ventana). */
+/* ---------- 3.8.4 · PERSONAL → TODOS: nómina y aguinaldo de todos los negocios en una pantalla ---------- */
+/** Corre fn con la caja (Firestore) de otro negocio: para calcular los bonos de metas de su nómina. Se regresa al negocio abierto al terminar. */
+async function pdvConNeg(nid, fn) {
+  if (!PDV.db || nid === PDV.nid) return fn();
+  const sv = { nid: PDV.nid, metas: PDV.metas, metasCfg: PDV.metasCfg };
+  try {
+    PDV.nid = nid;
+    const l = (await pdvCol('metas').get()).docs.map(d => Object.assign({ id: d.id }, d.data()));
+    PDV.metasCfg = l.find(m => m.id === '_cfg') || {}; PDV.metas = l.filter(m => m.id[0] !== '_');
+    return await fn();
+  } finally { PDV.nid = sv.nid; PDV.metas = sv.metas; PDV.metasCfg = sv.metasCfg; }
+}
+const perNegsDueno = () => (S.negocios || []).filter(x => x.dueno);
+function perTodosTabs() {
+  const P = PDV.per, t = P.todosTab || 'hoy';
+  return `<div class="pdvTipo" style="margin:0 0 10px">${[['hoy', '📋 Hoy'], ['nom', '💵 Nómina'], ['agui', '🎄 Aguinaldo']].map(([k, x]) => `<button class="${t === k ? 'on' : ''}" onclick="PDV.per.todosTab='${k}';pintarCaja()">${x}</button>`).join('')}</div>`;
+}
+/* ---- Nómina de todos ---- */
+function perTodosNomHTML() {
+  const P = PDV.per, per = P.nomPer || 'quincena', clave = per + JSON.stringify(asisPeriodoNom(per)), T = S._nomT;
+  if (!T || T.clave !== clave) { if (!S._nomTCarga) { S._nomTCarga = true; perTodosNomCargar(clave, per).finally(() => { S._nomTCarga = false; if (S.vista === 'caja' && PDV.tab === 'personal') pintarCaja(); }); } return '<div class="cargando">Calculando la nómina de tus negocios…</div>'; }
+  const sel = `<select class="i" style="margin:0 0 8px" onchange="PDV.per.nomPer=this.value;lsG('nomPer',this.value);S._nomT=null;pintarCaja()">${[['semana', 'Esta semana'], ['semanaAnt', 'Semana pasada'], ['quincena', 'Esta quincena'], ['quincenaAnt', 'Quincena pasada']].map(([k, t]) => `<option value="${k}" ${per === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const ok = T.negs.filter(g => g.d), pendDe = g => g.d.personas.filter(p => !p.pagado && p.total > 0), totDe = g => pdvR(pendDe(g).reduce((s, p) => s + p.total, 0));
+  const nP = ok.reduce((s, g) => s + pendDe(g).length, 0), tot = pdvR(ok.reduce((s, g) => s + totDe(g), 0));
+  return `${sel}<div class="card"><div class="row between"><b>${ok[0] ? 'Del ' + asisDiaTxt(ok[0].d.desde) + ' al ' + asisDiaTxt(ok[0].d.hasta) : 'Nómina'}</b><span class="small muted">${ok.reduce((s, g) => s + g.d.personas.length, 0)} personas</span></div>
+      <div class="row between" style="margin-top:6px"><span>Por pagar en ${ok.length} negocio${ok.length === 1 ? '' : 's'}</span><b style="font-size:22px">${money(tot)}</b></div>
+      ${nP ? `<button class="btn pri pill full" style="margin-top:8px" onclick="perTodosNomPagar('')">Pagar a ${nP} persona${nP === 1 ? '' : 's'} · ${money(tot)}</button>` : '<div class="aviso ok small" style="margin-top:8px">✓ No hay nómina pendiente de pago en este periodo</div>'}
+      <button class="btn pill full" style="margin-top:6px" onclick="act(this,perTodosFichas)">🧾 Fichas de todos para imprimir</button></div>
+    ${T.negs.map(g => { if (!g.d) return `<div class="card"><b>${esc(g.nombre)}</b><div class="small muted">${esc(g.err || 'Sin nómina')}</div></div>`; const pe = pendDe(g), rev = (g.d.revisar || []).length;
+      return `<div class="card"><div class="row between"><b>${esc(g.nombre)}</b><span class="small muted">${g.d.personas.length} personas</span></div>
+        ${g.d.desde !== ok[0].d.desde || g.d.hasta !== ok[0].d.hasta ? `<div class="small muted">Del ${asisDiaTxt(g.d.desde)} al ${asisDiaTxt(g.d.hasta)} (su día de corte)</div>` : ''}
+        <div class="row between small" style="margin-top:4px"><span class="muted">Por pagar${pe.length ? ' a ' + pe.length : ''}</span><b>${money(totDe(g))}</b></div>
+        ${pe.length ? `<button class="btn pill full" style="margin-top:6px" onclick="perTodosNomPagar('${g.id}')">Pagar solo ${esc(g.nombre)}</button>` : g.d.personas.length ? '<div class="small" style="margin-top:4px;color:var(--ok)">✓ Pagado</div>' : '<div class="small muted" style="margin-top:4px">Nadie con sueldo en este periodo</div>'}
+        ${rev ? `<button class="lnk small" style="margin-top:6px" onclick="act(this,()=>perCambiarNegNom('${g.id}'))">⚠️ ${rev} cosa${rev === 1 ? '' : 's'} por revisar ›</button>` : ''}
+        <button class="lnk small" style="margin-top:4px;display:block" onclick="act(this,()=>perCambiarNegNom('${g.id}'))">Ver el detalle por persona ›</button></div>`; }).join('')}
+    <div class="small muted" style="margin-top:6px">El finiquito sigue por persona, desde la nómina de su negocio.</div>`;
+}
+async function perTodosNomCargar(clave, per) {
+  const negs = perNegsDueno(), out = [];
+  for (const n of negs) {
+    try { const d = await api('nominaCalcular', Object.assign({ negocioId: n.id }, asisPeriodoNom(per))); await pdvConNeg(n.id, () => asisAplicarIncentivos(d)); out.push({ id: n.id, nombre: n.nombre, d }); }
+    catch (e) { out.push({ id: n.id, nombre: n.nombre, err: e.message }); }
+  }
+  S._nomT = { clave, per, negs: out };
+}
+async function perCambiarNegNom(id) { PDV.per = { sub: 'nomina', fecha: pdvHoy(), nomPer: (PDV.per || {}).nomPer }; await tabEntrar(id, 'nomina'); PDV.tab = 'personal'; pintarCaja(); }
+function perTodosNomPagar(soloId) {
+  const T = S._nomT, negs = T.negs.filter(g => g.d && (!soloId || g.id === soloId)), sinD = negs.reduce((s, g) => s + g.d.personas.filter(p => !p.pagado).reduce((a, p) => a + (p.sinDecidir || 0), 0), 0);
+  S._nomForma = S._nomForma || 'efectivo';
+  modal(`<div class="row between"><h2 style="margin:0">Pagar nómina${soloId ? ' · ' + esc(negs[0].nombre) : ' de todos'}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    ${negs.map(g => { const pe = g.d.personas.filter(p => !p.pagado && p.total > 0); return pe.length ? `<h3 style="margin:10px 0 4px">${esc(g.nombre)}</h3>${pe.map(p => `<label class="pdvChk"><input type="checkbox" class="nomTSel" data-n="${g.id}" value="${p.usuarioId}" checked> ${esc(p.nombre)} · ${money(p.total)}</label>`).join('')}` : ''; }).join('')}
+    ${sinD ? `<div class="aviso warn" style="margin:8px 0">Hay ${sinD} día(s) sin decidir; se cuentan como falta. Si alguno fue permiso, decídelo primero en la nómina de ese negocio.</div>` : ''}
+    <label class="f">¿Cómo les pagas?</label>
+    <div class="pdvMets">${[['efectivo', '💵 Efectivo'], ['transferencia', '🏦 Transferencia'], ['otro', 'Otro']].map(([k, t]) => `<button class="${S._nomForma === k ? 'on' : ''}" onclick="S._nomForma='${k}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${t}</button>`).join('')}</div>
+    <div class="small muted">Cada negocio registra su propio pago, como si lo pagaras desde su nómina.</div>
+    <div class="btns"><button class="btn pri pill full" onclick="act(this,perTodosNomConfirmar)">Marcar como pagado</button></div>`);
+}
+async function perTodosNomConfirmar() {
+  const T = S._nomT, sel = {}; document.querySelectorAll('.nomTSel').forEach(c => { if (c.checked) (sel[c.dataset.n] = sel[c.dataset.n] || []).push(c.value); });
+  if (!Object.keys(sel).length) throw new Error('Elige a quién pagas');
+  let n = 0;
+  for (const g of T.negs.filter(x => sel[x.id])) {
+    const inc = {}, prev = g.d._inc || {}; sel[g.id].forEach(u => { if (prev[u]) inc[u] = prev[u]; });
+    const d = await api('nominaPagar', Object.assign({ negocioId: g.id, usuarioIds: sel[g.id], forma: S._nomForma, confirmado: true, incentivos: inc }, asisPeriodoNom(T.per)));
+    await pdvConNeg(g.id, () => asisAplicarIncentivos(d)); g.d = d; n += sel[g.id].length;
+  }
+  if (PDV.per) PDV.per.datos = null;
+  cerrarModal(); toast(`Nómina pagada a ${n} persona${n === 1 ? '' : 's'} ✓`); pintarCaja();
+}
+function perTodosFichas() {
+  const T = S._nomT, C = fichasCfg(), l = [];
+  T.negs.filter(x => x.d).forEach(g => { const per = nomFichasPer(g.d); g.d.personas.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true })).forEach(p => l.push(fichaHTML(p, C, g.nombre, per))); });
+  if (!l.length) throw new Error('No hay personas en este periodo');
+  const hojas = []; for (let i = 0; i < l.length; i += 9) hojas.push(l.slice(i, i + 9));
+  imprimirNavegador(`<!doctype html><html><head><meta charset="utf-8"><title>Fichas de nómina · todos los negocios</title><style>
+    @page{size:letter;margin:5mm}${FICHAS_CSS}
+    .h{display:grid;grid-template-columns:repeat(3,68mm);grid-auto-rows:88mm;justify-content:center;align-content:start;page-break-after:always;break-after:page}.h:last-child{page-break-after:auto;break-after:auto}
+  </style></head><body>${hojas.map(h => `<div class="h">${h.join('')}</div>`).join('')}</body></html>`);
+}
+/* ---- Aguinaldo de todos ---- */
+function perTodosAguiHTML() {
+  const anio = S._aguiAnio || new Date().getFullYear(), A = S._aguiT;
+  if (!A || A.anio !== anio) { if (!S._aguiTCarga) { S._aguiTCarga = true; perTodosAguiCargar(anio).finally(() => { S._aguiTCarga = false; if (S.vista === 'caja' && PDV.tab === 'personal') pintarCaja(); }); } return '<div class="cargando">Calculando el aguinaldo…</div>'; }
+  const ok = A.negs.filter(g => g.r), pend = g => g.r.personas.filter(p => !p.pagado && !p.baja && (p.calc || 0) > 0), totG = g => pdvR(pend(g).reduce((s, p) => s + (p.calc || 0), 0));
+  const tot = pdvR(ok.reduce((s, g) => s + totG(g), 0)), nP = ok.reduce((s, g) => s + pend(g).length, 0), sinI = ok.reduce((s, g) => s + g.r.personas.filter(p => !p.pagado && !p.baja && p.sinIngreso).length, 0);
+  return `<div class="card"><div class="row between"><b>Aguinaldo ${anio}</b><span class="small muted">proporcional</span></div>
+      <div class="row between" style="margin-top:6px"><span>Por pagar en ${ok.length} negocio${ok.length === 1 ? '' : 's'}</span><b style="font-size:22px">${money(tot)}</b></div>
+      ${nP ? `<button class="btn pri pill full" style="margin-top:8px" onclick="act(this,()=>perTodosAguiPagar(''))">Pagar aguinaldo a ${nP} · ${money(tot)}</button>` : sinI ? '' : '<div class="aviso ok small" style="margin-top:8px">✓ Ya se pagó el aguinaldo de este año</div>'}
+      ${sinI ? `<div class="aviso warn small" style="margin-top:8px">${sinI} persona${sinI === 1 ? '' : 's'} sin fecha de ingreso: captúrala en su ficha o escribe su monto en "Ajustar montos o días".</div>` : ''}</div>
+    ${A.negs.map(g => g.r ? `<h3 style="margin:12px 0 4px">${esc(g.nombre)} · ${money(totG(g))} <span class="small muted">(${g.r.dias} días)</span></h3><div class="card" style="padding:4px 12px">${g.r.personas.filter(p => !p.baja || p.pagado).map(p => `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--ln)"><span>${esc(p.nombre)}${p.sinIngreso ? ' <span class="small" style="color:var(--warn)">· sin fecha de ingreso</span>' : p.meses < 12 ? ` <span class="small muted">· ${p.meses} de 12 meses</span>` : ''}</span><b>${p.pagado ? '✓ ' + money(p.pagado.monto) : money(p.calc || 0)}</b></div>`).join('')}
+        <div class="row" style="gap:6px;padding:8px 0">${pend(g).length ? `<button class="btn sm pill" style="flex:1" onclick="act(this,()=>perTodosAguiPagar('${g.id}'))">Pagar solo ${esc(g.nombre)}</button>` : ''}<button class="btn sm pill" style="flex:1" onclick="act(this,()=>perAguiDe('${g.id}'))">Ajustar montos o días ›</button></div></div>`
+      : `<div class="card"><b>${esc(g.nombre)}</b><div class="small muted">${esc(g.err || '')}</div></div>`).join('')}`;
+}
+async function perTodosAguiCargar(anio) {
+  const out = [];
+  for (const n of perNegsDueno()) { try { out.push({ id: n.id, nombre: n.nombre, r: await api('aguiCalcular', { negocioId: n.id, anio }) }); } catch (e) { out.push({ id: n.id, nombre: n.nombre, err: e.message }); } }
+  S._aguiT = { anio, negs: out };
+}
+async function perAguiDe(id) { await tabEntrar(id, 'nomina'); PDV.tab = 'personal'; PDV.per = Object.assign(PDV.per || {}, { todos: false, sub: 'nomina' }); pintarCaja(); await aguiAbrir(); }
+async function perTodosAguiPagar(soloId) {
+  const A = S._aguiT, negs = A.negs.filter(g => g.r && (!soloId || g.id === soloId)), lista = negs.map(g => ({ g, ids: g.r.personas.filter(p => !p.pagado && !p.baja && (p.calc || 0) > 0).map(p => p.usuarioId) })).filter(x => x.ids.length);
+  const tot = pdvR(lista.reduce((s, x) => s + x.g.r.personas.filter(p => x.ids.includes(p.usuarioId)).reduce((a, p) => a + p.calc, 0), 0)), n = lista.reduce((s, x) => s + x.ids.length, 0);
+  if (!n) throw new Error('No hay aguinaldo pendiente');
+  const sinIng = negs.reduce((s, g) => s + g.r.personas.filter(p => !p.pagado && p.sinIngreso).length, 0);
+  if (!confirm(`¿Marcar como pagado el aguinaldo de ${n} persona(s) por ${money(tot)}?${sinIng ? `\n\n${sinIng} persona(s) sin fecha de ingreso no se incluyen: captura su monto en "Ajustar".` : ''}\nForma de pago: ${S._aguiForma || 'efectivo'}.`)) return;
+  for (const x of lista) x.g.r = await api('aguiPagar', { negocioId: x.g.id, anio: A.anio, usuarioIds: x.ids, montos: {}, forma: S._aguiForma || 'efectivo' });
+  toast(`Aguinaldo pagado a ${n} ✓`); pintarCaja();
+}
+
 function perTodosHTML(d, filtro, enPantalla) {
   filtro = filtro || 'todos';
   const dentro = x => x.entrada && !x.salida, falta = x => ['sin_decidir', 'falta'].includes(x.estado) && !x.entrada;
