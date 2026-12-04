@@ -21,3 +21,6 @@ Publicación diaria: 11:00 pm (America/Mazatlan). Urgentes: al momento.
 ## Para la publicación del 4 dic 2026, 11 pm (web 3.8.5 · servidor sin cambios)
 7. ✅ **Aguinaldo redondeado a múltiplos de $50** (2,240 → 2,250; 2,013 → 2,000; justo a la mitad sube: 1,875 → 1,900), en el aguinaldo de cada negocio y en Personal → Todos; se paga el monto redondeado.
    - Mueve: nada más. Cada persona muestra el cálculo exacto y el redondeado; se puede seguir cambiando el monto a mano antes de pagar.
+
+## 4 dic · 3.8.6 (urgente, publicado al momento)
+8. ✅ Inicio con iconos grandes para el equipo en vista fácil: Mi turno (Vender, Cocina, Checar, Mis tareas, Inventario, Registrar gasto) y Para mí (🎁 Mi regalo en dic, Comida del personal, Mi monedero, Pedir, Aprende, Mi perfil). Barra del equipo fácil: Inicio · Tareas · Nuevo pedido · Menú · Perfil (Monedero pasa a icono). Salir de la caja regresa a Inicio. Dueño y equipo en completa sin cambios.
