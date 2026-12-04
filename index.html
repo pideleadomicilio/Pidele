@@ -1483,7 +1483,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.7.47';
+const APP_VER = '3.7.48';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -16976,6 +16976,7 @@ function vMas() {
       per ? t('👥', 'Personal', "()=>{PDV.per={sub:funOn('personal','asistencia')?'hoy':'equipo',fecha:pdvHoy()};ir('nomina')}") : t('👥', 'Equipo y permisos', "()=>ir('equipo')"),
       caja ? t('📊', 'Ventas y cortes', "()=>{PDV.rep={per:'semana',neg:S.negocio.id,vista:'cortes'};PDV.tab='cortes';ir('ventas')}") : '',
       caja && funOn('caja', 'gastos') ? t('💸', 'Gastos', "async()=>{await ir('caja');PDV.tab='gastos';PDV.cuentaId='';pintarCaja()}") : '',
+      caja && modOn('lealtad') ? t('👛', 'Clientes y lealtad', "async()=>{await ir('caja');PDV.tab='monedero';PDV.cuentaId='';pintarCaja()}") : '', // 3.7.48
       opDisponible() ? t('✅', 'Tareas y limpieza', "()=>ir('operacion')") : '',
       modOn('inventario') ? t('📦', 'Inventario', "()=>{S._iv={lugar:S.negocio.id,tab:'exist',q:'',f:''};ir('inventario')}") : '',
       modOn('facturas') ? t('🧾', 'Facturar a clientes', `()=>facIrNegocio('${n.id}')`) : '',
