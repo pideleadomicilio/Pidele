@@ -19,5 +19,5 @@ Publicación diaria: 11:00 pm (America/Mazatlan). Urgentes: al momento.
 6. ✅ **Personal → Todos con pestañas Hoy · Nómina · Aguinaldo**: totales de todos los negocios, pagar a todos o solo un negocio (cada negocio registra su propio pago), fichas de todos; aguinaldo de todos con pagar a todos o por negocio y "Ajustar montos o días".
 
 ## Para la publicación del 4 dic 2026, 11 pm (web 3.8.5 · servidor sin cambios)
-7. ⏳ **Aguinaldo redondeado a múltiplos de $50** (2,240 → 2,250; 2,013 → 2,000; justo a la mitad sube: 1,875 → 1,900), en el aguinaldo de cada negocio y en Personal → Todos; se paga el monto redondeado.
+7. ✅ **Aguinaldo redondeado a múltiplos de $50** (2,240 → 2,250; 2,013 → 2,000; justo a la mitad sube: 1,875 → 1,900), en el aguinaldo de cada negocio y en Personal → Todos; se paga el monto redondeado.
    - Mueve: nada más. Cada persona muestra el cálculo exacto y el redondeado; se puede seguir cambiando el monto a mano antes de pagar.
