@@ -1492,7 +1492,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.0';
+const APP_VER = '3.8.1';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -3642,7 +3642,7 @@ function vMonederoAlta() {
 }
 /** 3.0 · Pedidos del dueño: con caja, la pestaña "Mesas y pedidos"; sin caja, la lista de pedidos. */
 async function irPedidosD() {
-  if (pdvTieneAcceso()) { await ir('caja', 'simple'); PDV.tab = 'mesas'; PDV.cuentaId = ''; pintarCaja(); return; }
+  if (pdvTieneAcceso()) { await ir('caja', esDueno() ? undefined : 'simple'); PDV.tab = 'mesas'; PDV.fCu = 'ab'; PDV.cuentaId = ''; pintarCaja(); return; } // 3.8.1: el dueño va a la caja completa
   return ir('negPedidos');
 }
 const MAS_V = ['mas', 'admNegocio', 'miNegocio', 'promos', 'repartidores', 'suscripcion', 'planIOS', 'perfil', 'equipo', 'inventario', 'inventarioCfg', 'operacion', 'monedero', 'almacen'];
@@ -5053,7 +5053,10 @@ function pdvRepintar() {
 function vVentas() { history.replaceState({ v: 'caja', p: 'ventas' }, ''); return ir('caja', 'ventas', true); }
 function vNomina() { history.replaceState({ v: 'caja', p: 'nomina' }, ''); if (PDV.per) PDV.per.datos = null; S._tEd = null; return ir('caja', 'nomina', true); }
 /** 2.38 · Pestaña "Vender": la caja en modo sencillo (vender, mesas y mis ventas). */
-function vVender() { history.replaceState({ v: 'caja', p: 'simple' }, ''); return ir('caja', 'simple', true); }
+function vVender() {
+  if (esDueno()) { PDV.tab = 'vender'; PDV.cuentaId = ''; history.replaceState({ v: 'caja' }, ''); return ir('caja', undefined, true); } // 3.8.1: el dueño cobra desde la caja completa
+  history.replaceState({ v: 'caja', p: 'simple' }, ''); return ir('caja', 'simple', true);
+}
 /** Pestaña "Nuevo pedido" (negocios sin caja): abre Pedidos con la captura del pedido por teléfono. */
 async function vNuevoPedido() {
   history.replaceState({ v: 'negPedidos' }, '');
@@ -5230,7 +5233,8 @@ function pintarCaja() {
 /** 3.4.1 · ¿Este cobro en efectivo lo trae alguien que debe entregarlo a la caja? Solo quien no es de caja (el mesero) y cobró
  *  en su propio teléfono. No: quien abrió la caja, cajeros, gerentes, el dueño ni lo cobrado en un equipo del negocio (ya está en la caja). */
 function pdvDebeEntregar(por, c) {
-  if (!por || !por.uid || por.equipo || por.uid === c.abre.uid || por.uid === PDV.gid) return false;
+  if (!por || !por.uid || por.equipo || por.uid === c.abre.uid) return false;
+  if (por.uid === PDV.gid) return true; // 3.8.1: lo que cobra el dueño (fuera de la tableta de caja) se entrega a caja, como un mesero
   const p = PDV.personal[por.uid];
   return !!(p && !p.caja && !p.gerente);
 }
