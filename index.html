@@ -1534,7 +1534,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.4';
+const APP_VER = '3.8.5';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -12309,21 +12309,23 @@ const fechaDMA = f => f ? new Date(f + 'T12:00').toLocaleDateString('es-MX', { d
 const NOM_FORMAS = [['efectivo', '💵 Efectivo'], ['transferencia', '🏦 Transferencia'], ['otro', 'Otro']];
 const nomFormasHTML = (k, v) => `<div class="pdvMets">${NOM_FORMAS.map(([f, t]) => `<button class="${v === f ? 'on' : ''}" onclick="${k}='${f}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${t}</button>`).join('')}</div>`;
 async function aguiAbrir(anio) {
-  S._agui = await api('aguiCalcular', { negocioId: S.negocio.id, anio: anio || S._aguiAnio || new Date().getFullYear() });
+  S._agui = aguiR50(await api('aguiCalcular', { negocioId: S.negocio.id, anio: anio || S._aguiAnio || new Date().getFullYear() }));
   S._aguiAnio = S._agui.anio; S._aguiForma = S._aguiForma || 'efectivo'; S._agMan = null; S._agSel = null; aguiPintar();
 }
+/** 3.8.5 · El aguinaldo se redondea a múltiplos de $50 (2,240 → 2,250; 2,013 → 2,000). */
+const aguiR50 = r => { ((r && r.personas) || []).forEach(p => { if (p.calc != null && !p.pagado && p.calcExacto == null) { p.calcExacto = p.calc; p.calc = Math.round(p.calc / 50) * 50; } }); return r; };
 function aguiPintar() {
   const r = S._agui, hoyA = new Date().getFullYear(), pend = r.personas.filter(p => !p.pagado && !p.baja), pag = r.personas.filter(p => p.pagado);
   const fila = p => p.pagado ? `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--ln)"><div><b>${esc(p.nombre)}</b>${p.baja ? ' <small class="muted">(ya no está)</small>' : ''}<div class="small muted">✓ Pagado ${new Date(p.pagado.fecha).toLocaleDateString('es-MX')} · ${esc(p.pagado.forma)}${p.pagado.por ? ' · ' + esc(p.pagado.por) : ''}</div></div>
       <div style="text-align:right"><b>${money(p.pagado.monto)}</b><div><button class="lnk small" onclick="act(this,()=>aguiDeshacer('${p.pagado.id}'))">Quitar pago</button></div></div></div>`
     : `<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><label class="pdvChk" style="margin:0"><input type="checkbox" class="agSel" value="${p.usuarioId}" ${(S._agSel ? S._agSel.includes(p.usuarioId) : p.calc > 0) ? 'checked' : ''} onchange="aguiTotal()"> <b>${esc(p.nombre)}</b></label>
       <div class="row between" style="gap:8px;align-items:center"><div class="small muted" style="flex:1">${p.sinIngreso ? '<span style="color:var(--warn)">Sin fecha de ingreso: escribe el monto o captúrala en su ficha</span>'
-        : `Ingresó ${fechaDMA(p.ingreso)} · ${p.meses === 12 ? '100%' : p.meses + ' de 12 meses (' + p.pct + '%)'} · ${money(p.diario)} al día × ${p.dias} días`}</div>
+        : `Ingresó ${fechaDMA(p.ingreso)} · ${p.meses === 12 ? '100%' : p.meses + ' de 12 meses (' + p.pct + '%)'} · ${money(p.diario)} al día × ${p.dias} días${p.calcExacto != null && pdvR(p.calcExacto) !== p.calc ? ' = ' + money(p.calcExacto) + ' → redondeado ' + money(p.calc) : ''}`}</div>
       <input class="i pdvNum agM" data-uid="${p.usuarioId}" data-calc="${p.calc}" inputmode="decimal" style="width:110px;text-align:right" value="${(S._agMan || {})[p.usuarioId] != null ? S._agMan[p.usuarioId] : (p.calc || '')}" placeholder="$0" oninput="if(pdvR(this.value)>0)this.closest('div').parentNode.querySelector('.agSel').checked=true;aguiTotal()"></div></div>`;
   modal(`<div class="row between"><h2 style="margin:0">🎄 Aguinaldo</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="row" style="gap:8px;align-items:flex-end;margin-top:6px"><div style="flex:1"><label class="f" style="margin-top:0">Año</label><select class="i" onchange="act(null,()=>aguiAbrir(+this.value))">${[hoyA + 1, hoyA, hoyA - 1].map(a => `<option ${a === r.anio ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
       <div style="flex:1"><label class="f" style="margin-top:0">Días que paga tu negocio</label><input class="i pdvNum" id="agDias" inputmode="decimal" value="${r.dias}"></div>
-      <button class="btn pill" onclick="act(this,async()=>{S._agui=await api('aguiCalcular',{negocioId:S.negocio.id,anio:S._aguiAnio,dias:$('#agDias').value});S._agMan=null;S._agSel=null;aguiPintar();toast('Días guardados ✓')})">Calcular</button></div>
+      <button class="btn pill" onclick="act(this,async()=>{S._agui=aguiR50(await api('aguiCalcular',{negocioId:S.negocio.id,anio:S._aguiAnio,dias:$('#agDias').value}));S._agMan=null;S._agSel=null;aguiPintar();toast('Días guardados ✓')})">Calcular</button></div>
     <div class="small muted" style="margin:6px 0">100% a quien entró el 1 de enero o antes. A los demás, los meses completos que lleva al 31 de diciembre ÷ 12. Las faltas no cuentan. Se paga aparte de la nómina. Puedes cambiar cualquier monto antes de pagar.</div>
     ${pend.length ? `<div class="card" style="padding:4px 12px">${pend.map(fila).join('')}</div>
       <label class="f">¿Cómo lo pagas?</label>${nomFormasHTML('S._aguiForma', S._aguiForma)}
@@ -12343,15 +12345,15 @@ function aguiTotal() {
 async function aguiPagar() {
   const ids = aguiSel(); if (!ids.length) throw new Error('Elige a quién le pagas');
   const montos = {};
-  document.querySelectorAll('.agM').forEach(i => { if (ids.includes(i.dataset.uid) && pdvR(i.value) !== pdvR(i.dataset.calc)) montos[i.dataset.uid] = i.value; });
+  document.querySelectorAll('.agM').forEach(i => { if (ids.includes(i.dataset.uid)) montos[i.dataset.uid] = i.value; }); // 3.8.5: se manda el monto redondeado de todos
   const tot = [...document.querySelectorAll('.agM')].filter(i => ids.includes(i.dataset.uid)).reduce((s, i) => s + (pdvR(i.value) || 0), 0);
   if (!confirm(`¿Marcar como pagado el aguinaldo de ${ids.length} persona(s) por ${money(pdvR(tot))}?`)) return;
-  S._agui = await api('aguiPagar', { negocioId: S.negocio.id, anio: S._aguiAnio, usuarioIds: ids, montos, forma: S._aguiForma });
+  S._agui = aguiR50(await api('aguiPagar', { negocioId: S.negocio.id, anio: S._aguiAnio, usuarioIds: ids, montos, forma: S._aguiForma }));
   S._agMan = null; S._agSel = null; toast('Aguinaldo pagado ✓'); aguiPintar();
 }
 async function aguiDeshacer(id) {
   if (!confirm('¿Regresar este aguinaldo a "por pagar"?')) return;
-  S._agui = await api('aguiDeshacer', { negocioId: S.negocio.id, id }); aguiPintar();
+  S._agui = aguiR50(await api('aguiDeshacer', { negocioId: S.negocio.id, id })); aguiPintar();
 }
 const docEstilo = `<style>body{font-family:Arial,sans-serif;color:#111;margin:24px;font-size:13px}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 6px}table{width:100%;border-collapse:collapse}td{padding:5px 4px;border-bottom:1px solid #ddd;vertical-align:top}td.m{text-align:right;white-space:nowrap}tr.t td{font-weight:bold;border-top:2px solid #111;border-bottom:0}.s{color:#555;font-size:11px}.firma{margin-top:56px;display:flex;justify-content:space-around;text-align:center}.firma div{border-top:1px solid #111;width:40%;padding-top:4px}.pag{page-break-after:always}</style>`;
 function aguiImprimir() {
@@ -17487,7 +17489,7 @@ function perTodosAguiHTML() {
   if (!A || A.anio !== anio) { if (!S._aguiTCarga) { S._aguiTCarga = true; perTodosAguiCargar(anio).finally(() => { S._aguiTCarga = false; if (S.vista === 'caja' && PDV.tab === 'personal') pintarCaja(); }); } return '<div class="cargando">Calculando el aguinaldo…</div>'; }
   const ok = A.negs.filter(g => g.r), pend = g => g.r.personas.filter(p => !p.pagado && !p.baja && (p.calc || 0) > 0), totG = g => pdvR(pend(g).reduce((s, p) => s + (p.calc || 0), 0));
   const tot = pdvR(ok.reduce((s, g) => s + totG(g), 0)), nP = ok.reduce((s, g) => s + pend(g).length, 0), sinI = ok.reduce((s, g) => s + g.r.personas.filter(p => !p.pagado && !p.baja && p.sinIngreso).length, 0);
-  return `<div class="card"><div class="row between"><b>Aguinaldo ${anio}</b><span class="small muted">proporcional</span></div>
+  return `<div class="card"><div class="row between"><b>Aguinaldo ${anio}</b><span class="small muted">proporcional · redondeado a $50</span></div>
       <div class="row between" style="margin-top:6px"><span>Por pagar en ${ok.length} negocio${ok.length === 1 ? '' : 's'}</span><b style="font-size:22px">${money(tot)}</b></div>
       ${nP ? `<button class="btn pri pill full" style="margin-top:8px" onclick="act(this,()=>perTodosAguiPagar(''))">Pagar aguinaldo a ${nP} · ${money(tot)}</button>` : sinI ? '' : '<div class="aviso ok small" style="margin-top:8px">✓ Ya se pagó el aguinaldo de este año</div>'}
       ${sinI ? `<div class="aviso warn small" style="margin-top:8px">${sinI} persona${sinI === 1 ? '' : 's'} sin fecha de ingreso: captúrala en su ficha o escribe su monto en "Ajustar montos o días".</div>` : ''}</div>
@@ -17497,7 +17499,7 @@ function perTodosAguiHTML() {
 }
 async function perTodosAguiCargar(anio) {
   const out = [];
-  for (const n of perNegsDueno()) { try { out.push({ id: n.id, nombre: n.nombre, r: await api('aguiCalcular', { negocioId: n.id, anio }) }); } catch (e) { out.push({ id: n.id, nombre: n.nombre, err: e.message }); } }
+  for (const n of perNegsDueno()) { try { out.push({ id: n.id, nombre: n.nombre, r: aguiR50(await api('aguiCalcular', { negocioId: n.id, anio })) }); } catch (e) { out.push({ id: n.id, nombre: n.nombre, err: e.message }); } }
   S._aguiT = { anio, negs: out };
 }
 async function perAguiDe(id) { await tabEntrar(id, 'nomina'); PDV.tab = 'personal'; PDV.per = Object.assign(PDV.per || {}, { todos: false, sub: 'nomina' }); pintarCaja(); await aguiAbrir(); }
@@ -17507,7 +17509,7 @@ async function perTodosAguiPagar(soloId) {
   if (!n) throw new Error('No hay aguinaldo pendiente');
   const sinIng = negs.reduce((s, g) => s + g.r.personas.filter(p => !p.pagado && p.sinIngreso).length, 0);
   if (!confirm(`¿Marcar como pagado el aguinaldo de ${n} persona(s) por ${money(tot)}?${sinIng ? `\n\n${sinIng} persona(s) sin fecha de ingreso no se incluyen: captura su monto en "Ajustar".` : ''}\nForma de pago: ${S._aguiForma || 'efectivo'}.`)) return;
-  for (const x of lista) x.g.r = await api('aguiPagar', { negocioId: x.g.id, anio: A.anio, usuarioIds: x.ids, montos: {}, forma: S._aguiForma || 'efectivo' });
+  for (const x of lista) { const montos = {}; x.g.r.personas.forEach(p => { if (x.ids.includes(p.usuarioId)) montos[p.usuarioId] = p.calc; }); x.g.r = aguiR50(await api('aguiPagar', { negocioId: x.g.id, anio: A.anio, usuarioIds: x.ids, montos, forma: S._aguiForma || 'efectivo' })); }
   toast(`Aguinaldo pagado a ${n} ✓`); pintarCaja();
 }
 
