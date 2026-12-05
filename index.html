@@ -1542,7 +1542,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.9';
+const APP_VER = '3.8.11';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -4339,11 +4339,11 @@ async function concVivo() {
     const antes = C.r.concurso.cajas.length; C.r = r; if (r.concurso.cajas.length !== antes) concPintar(); } catch (e) { }
 }
 function concPintar(revela) {
-  const C = S._conc, c = C.r.concurso, porI = {}; c.cajas.forEach(x => porI[x.i] = x);
+  const C = S._conc, c = C.r.concurso, porI = {}, todos = {}; c.cajas.forEach(x => { (todos[x.i] = todos[x.i] || []).push(x); porI[x.i] = porI[x.i] || x; }); // 3.8.8: dos en la misma caja
   const puede = c.abierto && c.invitado && !c.yaAbri;
   const temas = ['roja', 'verde', 'dorada', 'azul', 'morada', 'rosa'];
   const vistos = C.vistos || null; C.vistos = c.cajas.map(x => x.i);
-  const caja = i => { const x = porI[i], mia = c.miCaja === i; return x ? `<div class="concCaja ab ${mia ? 'mia' : ''} ${vistos && !vistos.includes(i) ? 'nueva' : ''}"><span class="ico">🎁</span><span class="p">${esc(x.premio)}</span><span class="n">${esc(String(x.nombre).split(' ')[0])}</span>${x.neg && (C.r.negocios || []).length > 1 ? `<span class="ng">${esc(String(x.neg).split(' y ')[0].split(' ')[0])}</span>` : ''}</div>`
+  const caja = i => { const x = porI[i], mia = c.miCaja === i; return x ? `<div class="concCaja ab ${mia ? 'mia' : ''} ${vistos && !vistos.includes(i) ? 'nueva' : ''}"><span class="ico">🎁</span>${todos[i].map(y => `<span class="p">${esc(y.premio)}</span><span class="n">${esc(String(y.nombre).split(' ')[0])}</span>${y.neg && (C.r.negocios || []).length > 1 && todos[i].length === 1 ? `<span class="ng">${esc(String(y.neg).split(' y ')[0].split(' ')[0])}</span>` : ''}`).join('')}</div>`
     : `<button class="concCaja t-${temas[(i * 7) % temas.length]}" style="--d:${(i % 5) * 0.35}s" ${puede ? `onclick="act(this,()=>concElegir(${i}))"` : c.yaAbri ? `onclick="toast('Solo puedes elegir 1 regalo 😋')"` : 'disabled'} aria-label="Caja ${i + 1}"><span class="cuerpo"></span><span class="tapa"><span class="mono"></span></span><span class="num">${i + 1}</span></button>`; };
   modal(`<div class="concWrap"><div class="concNieve"></div><div class="row between" style="position:relative"><h2 class="concTit">${esc(c.titulo)}</h2><button class="redondo" onclick="cerrarModal();concBuscar()" aria-label="Cerrar">✕</button></div>
     ${revela ? `<div class="concRevela"><div class="rayos"></div><div class="reg">🎁</div><div class="es">Tu regalo es</div><div class="pr">${esc(revela)}</div><div class="gr">¡Gracias por todo lo que haces! 💚</div></div>`

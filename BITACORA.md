@@ -29,8 +29,14 @@ Publicación diaria: 11:00 pm (America/Mazatlan). Urgentes: al momento.
 9. ✅ Inventario por restaurante: en 🗂️ Ordenar inventario → pestaña "🏪 Por restaurante" (solo dueño con 2+ restaurantes). Vista previa y botón "Separar": cada insumo queda donde tiene captura (existencias, conteos, compras, salidas, capturas o recetas); en los dos si tiene en ambos; solo-almacén al restaurante que elijas; sin captura se borra (se puede desmarcar); los que ya tenían restaurante elegido no se tocan. Desde ahora lo nuevo queda donde se capturó y si el otro lo captura con el mismo nombre se agrega ahí. Servidor: archivo aparte "Almacen" (Almacen.gs).
 10. ✅ Concurso: si alguien ya abrió su caja y toca otra → "Solo puedes elegir 1 regalo 😋". Si otra persona abrió esa caja un instante antes → aviso "ya la abrió…" y el tablero se actualiza solo.
 
-## 4 dic · 3.8.9 (pendiente de tu visto bueno · para las 11 pm)
+## 4 dic · 3.8.11 (pendiente de tu visto bueno · para las 11 pm)
 11. ⏳ Recetas en su propia pantalla: chip 🧾 en cada producto del Menú (✓ / Falta variante / Sin separar por variante / Sin receta) y botón "🧾 Recetas y quién las arma". Pestaña por variante con copia de la anterior (lo cambiado en amarillo), Ingredientes · Desechables (siempre) · Solo para llevar, costo y margen por variante; extras y opciones abajo. El formulario del producto ya no trae la receta: botón "Editar receta". Permisos: dueño y gerente todas; área Cocina lo que no es de barra; área Barra las categorías de barra; los demás solo consultan. Recuadro "Quién arma las recetas" por negocio (con "Sin área"). Icono 🧾 Recetas en el Inicio del equipo. Servidor: archivo aparte "Recetas" (Recetas.gs).
 
 ## 4 dic · 3.8.8 (urgente, publicado al momento)
 12. ✅ Concurso: un solo concurso para los dos negocios (se juntan los que había, sin perder cajas abiertas), lista de regalos agrupada por negocio, el negocio aparece en cada caja abierta y el tablero se actualiza solo cada 10 s con animación. Servidor: Concurso.gs 2.0 (reemplaza al anterior).
+
+## 4 dic · 3.8.10 (urgente, publicado al momento)
+13. ✅ Concurso: el tablero cabe en la pantalla del teléfono (4 columnas sin salirse).
+
+## Pendiente sin publicar (espera visto bueno)
+14. ⏳ Concurso: si dos personas ya tenían la misma caja (de tableros distintos), se quedan las dos en ella (Concurso.gs local).

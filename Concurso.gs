@@ -36,9 +36,8 @@ function concursoDe_(nid, escribir) {
   viejos.sort(function (a, b) { return num_(b.actualizado) - num_(a.actualizado); });
   const base = viejos[0], asign = [], ya = {}, cajas = {}, enCaja = {};
   viejos.forEach(function (c) { (parse_(c.asign) || []).forEach(function (a) { if (!ya[a.uid]) { ya[a.uid] = 1; asign.push(a); } }); });
-  const libre = function () { let i = 0; while (cajas[i]) i++; return i; };
-  viejos.forEach(function (c) { const cj = parse_(c.cajas) || {}; Object.keys(cj).forEach(function (k) { const x = cj[k]; if (enCaja[x.uid]) return; enCaja[x.uid] = 1; cajas[cajas[k] ? libre() : k] = x; }); });
-  const maxI = Object.keys(cajas).reduce(function (m, k) { return Math.max(m, +k + 1); }, 0);
+  viejos.forEach(function (c) { const cj = parse_(c.cajas) || {}; Object.keys(cj).forEach(function (k) { const x = cj[k]; if (enCaja[x.uid]) return; enCaja[x.uid] = 1; cajas[cajas[k] ? k + '~' + x.uid : k] = x; /* si dos ya habían elegido la misma caja (en concursos distintos), se quedan los dos en ella */ }); });
+  const maxI = Object.keys(cajas).reduce(function (m, k) { return Math.max(m, parseInt(k, 10) + 1); }, 0);
   const o = { negocioId: G.clave, asign: JSON.stringify(asign), cajas: JSON.stringify(cajas), nCajas: Math.max(16, Math.ceil(Math.max(asign.length, maxI) / 4) * 4),
     estado: viejos.some(function (c) { return c.estado === 'activo'; }) ? 'activo' : base.estado, avisado: viejos.reduce(function (m, c) { return Math.max(m, num_(c.avisado)); }, 0) || '', actualizado: ahora_() };
   if (!escribir) return Object.assign({}, base, o);
@@ -57,9 +56,9 @@ function concursoVista_(c, u, dueno, per) {
   const asign = parse_(c.asign) || [], cajas = parse_(c.cajas) || {}, n = Math.max(16, num_(c.nCajas) || 16);
   const mia = asign.filter(function (a) { return a.uid === u.id; })[0] || null, miCaja = Object.keys(cajas).filter(function (k) { return cajas[k].uid === u.id; })[0];
   const o = { id: c.id, titulo: c.titulo, mensaje: c.mensaje, abre: num_(c.abre), abierto: num_(c.abre) <= ahora_(), nCajas: n,
-    cajas: Object.keys(cajas).map(function (k) { return { i: +k, nombre: cajas[k].nombre, premio: cajas[k].premio, ts: cajas[k].ts, neg: negDe[cajas[k].uid] || '' }; }),
-    invitado: !!mia, yaAbri: miCaja != null, miCaja: miCaja != null ? +miCaja : null, miPremio: miCaja != null ? cajas[miCaja].premio : null };
-  if (dueno) o.asign = asign.map(function (a) { const k = Object.keys(cajas).filter(function (x) { return cajas[x].uid === a.uid; })[0]; return { uid: a.uid, nombre: a.nombre, premio: a.premio, abrio: k != null, caja: k != null ? +k : null, neg: negDe[a.uid] || '' }; });
+    cajas: Object.keys(cajas).map(function (k) { return { i: parseInt(k, 10), nombre: cajas[k].nombre, premio: cajas[k].premio, ts: cajas[k].ts, neg: negDe[cajas[k].uid] || '' }; }),
+    invitado: !!mia, yaAbri: miCaja != null, miCaja: miCaja != null ? parseInt(miCaja, 10) : null, miPremio: miCaja != null ? cajas[miCaja].premio : null };
+  if (dueno) o.asign = asign.map(function (a) { const k = Object.keys(cajas).filter(function (x) { return cajas[x].uid === a.uid; })[0]; return { uid: a.uid, nombre: a.nombre, premio: a.premio, abrio: k != null, caja: k != null ? parseInt(k, 10) : null, neg: negDe[a.uid] || '' }; });
   return o;
 }
 function concursoVer(d, u) {
@@ -90,7 +89,7 @@ function concursoAbrir(d, u) {
   const mia = asign.filter(function (a) { return a.uid === u.id; })[0];
   if (!mia) throw new Error('No encontramos tu invitación a este concurso');
   const ya = Object.keys(cajas).filter(function (k) { return cajas[k].uid === u.id; })[0];
-  if (ya != null) return { ok: true, ya: true, caja: +ya, premio: cajas[ya].premio, concurso: concursoVista_(c, u, false, per) };
+  if (ya != null) return { ok: true, ya: true, caja: parseInt(ya, 10), premio: cajas[ya].premio, concurso: concursoVista_(c, u, false, per) };
   if (!(i >= 0 && i < n)) throw new Error('Caja inválida');
   if (cajas[i]) throw new Error('Esa caja ya la abrió ' + String(cajas[i].nombre || '').split(' ')[0] + '. Elige otra.');
   cajas[i] = { uid: u.id, nombre: mia.nombre, premio: mia.premio, ts: ahora_() };
@@ -107,7 +106,7 @@ function concursoGuardar(d, u) {
   let c = concursoDe_(nid, true); const t = ahora_(), cajas = c ? parse_(c.cajas) || {} : {};
   Object.keys(cajas).forEach(function (k) { const a = asign.filter(function (x) { return x.uid === cajas[k].uid; })[0]; if (a) cajas[k].premio = a.premio; }); // si ya abrió, se respeta su caja
   const o = { titulo: txt_(d.titulo, 60) || '🎄 Regalo de Navidad', mensaje: txt_(d.mensaje, 300), abre: num_(d.abre) || t, asign: JSON.stringify(asign), cajas: JSON.stringify(cajas),
-    nCajas: Math.max(16, Math.ceil(Math.max(asign.length, Object.keys(cajas).reduce(function (m, k) { return Math.max(m, +k + 1); }, 0)) / 4) * 4), estado: d.estado === 'pausado' ? 'pausado' : 'activo', actualizado: t };
+    nCajas: Math.max(16, Math.ceil(Math.max(asign.length, Object.keys(cajas).reduce(function (m, k) { return Math.max(m, parseInt(k, 10) + 1); }, 0)) / 4) * 4), estado: d.estado === 'pausado' ? 'pausado' : 'activo', actualizado: t };
   if (c) actualizarCeldas_('Concurso', c, o); else { c = Object.assign({ id: id_('CO'), negocioId: G.clave, avisado: '', creado: t }, o); insertar_('Concurso', c); }
   return concursoVer(d, u);
 }
