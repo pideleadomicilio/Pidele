@@ -4433,6 +4433,7 @@ function abrirDesdeUrl(url) {
     mpConectarFin(q.get('code'), q.get('state')); return true;
   }
   if (q.get('ir') && S.token) { irDestino(q).catch(e => { console.warn(e); toast(e.message || 'No se pudo abrir', 'err'); if (!S.vista) ir(inicioRol(), null); }); return true; }
+  if (v === 'misfacturas' && S.token && S.user) { ir('perfil'); setTimeout(() => act(null, facAbrir), 700); return true; } // 3.8.15: link desde el WhatsApp de Pídele
   if (!S.token || (!ped && !v)) return false;
   if (v === 'disponibles' && esAdminU()) { modoRepartidor(true); return true; } // aviso de un pedido de muestra
   if (ped && rolActual() === 'negocio' && conPdvPedidos() && pdvTieneAcceso()) { pdvIrPedido(ped); return true; }
