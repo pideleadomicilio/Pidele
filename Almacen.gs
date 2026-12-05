@@ -1,4 +1,4 @@
-/* =========================== ALMACÉN POR RESTAURANTE (archivo aparte, 1.2) ===========================
+/* =========================== ALMACÉN POR RESTAURANTE (archivo aparte, 1.3) ===========================
  * Va en su propio archivo de Apps Script ("Almacen"), junto a Code.gs y Concurso, para no mezclarse con ellos.
  * 1) Una sola vez: cada insumo queda en el restaurante donde tiene captura (existencias, conteos, compras, salidas,
  *    capturas o recetas). Lo que no tiene captura en ningún lado se borra (se desactiva; no se pierde el historial).
@@ -198,3 +198,19 @@ function almAvisoRapido_() {
   const f = function (d, u) { const r = orig(d, u); try { almAvisoRapido_(); } catch (e) { console.warn('almAvisoRapido: ' + e.message); } return r; };
   f._almRapido = true; ACCIONES[nombre] = f;
 });
+
+/* =========================== 1.3 · INSUMOS APAGADOS (para el recordatorio de la burbuja "!") =========================== */
+Object.assign(ACCIONES, { invApagados: invApagados });
+LECTURA.push('invApagados');
+function invApagados(d, u) {
+  rol_(u, 'negocio');
+  const nid = String(d.negocioId || ''), n = porId_('Negocios')[nid];
+  if (!n || !accesoNeg_(u, nid) || !invActivo_(n)) return { l: [] };
+  const g = invGrupo_(n), f = invFila_(g, nid), ag = f ? parseObj_(f.agot) || {} : {}, arts = invArts_(g);
+  const ks = Object.keys(ag).filter(function (k) { return ag[k] && ag[k].e === 'agotado' && arts[k]; }); if (!ks.length) return { l: [] };
+  const P = leer_('Productos').filter(function (p) { return p.negocioId === nid && p.disponible !== 'eliminado' && (p.agotInv || p.varx); });
+  return { l: ks.map(function (k) {
+    const prods = P.filter(function (p) { if ((parse_(p.agotInv) || []).indexOf(k) >= 0) return true; const vx = varx_(p); return Object.keys(vx).some(function (v) { return (vx[v].ai || []).indexOf(k) >= 0; }); }).map(function (p) { return p.nombre; });
+    return { a: k, n: arts[k].nombre, u: arts[k].u, ts: num_(ag[k].ts), por: ag[k].por || '', prods: prods };
+  }).sort(function (a, b) { return a.ts - b.ts; }) };
+}
