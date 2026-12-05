@@ -1,4 +1,4 @@
-/* =========================== ALMACÉN POR RESTAURANTE (archivo aparte, 1.1) ===========================
+/* =========================== ALMACÉN POR RESTAURANTE (archivo aparte, 1.2) ===========================
  * Va en su propio archivo de Apps Script ("Almacen"), junto a Code.gs y Concurso, para no mezclarse con ellos.
  * 1) Una sola vez: cada insumo queda en el restaurante donde tiene captura (existencias, conteos, compras, salidas,
  *    capturas o recetas). Lo que no tiene captura en ningún lado se borra (se desactiva; no se pierde el historial).
@@ -173,3 +173,28 @@ function repoQuitar(d, u) {
   try { almSenal_(g); } catch (e) { }
   return repoManana(d, u);
 }
+
+/* =========================== 1.2 · ALMACÉN MÁS RÁPIDO =========================== */
+/* Al pedir, surtir o recibir solo cambia el aviso del almacén: se actualiza solo esa parte del aviso de la app
+ * (con lo que ya estaba guardado) en lugar de releer toda la hoja de Pedidos de clientes. Si no hay aviso guardado,
+ * se hace como siempre. */
+function almAvisoRapido_() {
+  const ids = Object.keys(_sigNegs || {}); if (!ids.length) return;
+  if (!cuentaFCM_()) { ids.forEach(function (k) { delete _sigNegs[k]; }); return; }
+  const cache = CacheService.getScriptCache(), docs = {}, guardar = {};
+  ids.forEach(function (nid) {
+    const k = 'avapp_' + (typeof _ciu !== 'undefined' && _ciu ? _ciu.id : '') + '_' + nid, prev = cache.get(k); if (!prev) return; // sin aviso guardado: va por el camino completo
+    let o; try { o = JSON.parse(prev); } catch (e) { return; }
+    try { o.a = almHuella_(nid); } catch (e) { return; }
+    const f = JSON.stringify(o); delete _sigNegs[nid];
+    if (f === prev) return;
+    docs['negocios/' + nid + '/avisos/app'] = o; guardar[k] = f;
+  });
+  if (!Object.keys(docs).length) return;
+  try { fsEscribir_(docs); Object.keys(guardar).forEach(function (k) { cache.put(k, guardar[k], 21600); }); } catch (e) { console.error('aviso almacén: ' + e.message); }
+}
+['almPedir', 'almSurtir', 'almRecibir', 'repoEnviar', 'repoQuitar'].forEach(function (nombre) {
+  const orig = ACCIONES[nombre]; if (typeof orig !== 'function' || orig._almRapido) return;
+  const f = function (d, u) { const r = orig(d, u); try { almAvisoRapido_(); } catch (e) { console.warn('almAvisoRapido: ' + e.message); } return r; };
+  f._almRapido = true; ACCIONES[nombre] = f;
+});
