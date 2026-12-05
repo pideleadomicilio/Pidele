@@ -4328,7 +4328,7 @@ function concPintar(revela) {
   const puede = c.abierto && c.invitado && !c.yaAbri;
   const temas = ['roja', 'verde', 'dorada', 'azul', 'morada', 'rosa'];
   const caja = i => { const x = porI[i], mia = c.miCaja === i; return x ? `<div class="concCaja ab ${mia ? 'mia' : ''}"><span class="ico">🎁</span><span class="p">${esc(x.premio)}</span><span class="n">${esc(String(x.nombre).split(' ')[0])}</span></div>`
-    : `<button class="concCaja t-${temas[(i * 7) % temas.length]}" style="--d:${(i % 5) * 0.35}s" ${puede ? `onclick="act(this,()=>concElegir(${i}))"` : 'disabled'} aria-label="Caja ${i + 1}"><span class="cuerpo"></span><span class="tapa"><span class="mono"></span></span><span class="num">${i + 1}</span></button>`; };
+    : `<button class="concCaja t-${temas[(i * 7) % temas.length]}" style="--d:${(i % 5) * 0.35}s" ${puede ? `onclick="act(this,()=>concElegir(${i}))"` : c.yaAbri ? `onclick="toast('Solo puedes elegir 1 regalo 😋')"` : 'disabled'} aria-label="Caja ${i + 1}"><span class="cuerpo"></span><span class="tapa"><span class="mono"></span></span><span class="num">${i + 1}</span></button>`; };
   modal(`<div class="concWrap"><div class="concNieve"></div><div class="row between" style="position:relative"><h2 class="concTit">${esc(c.titulo)}</h2><button class="redondo" onclick="cerrarModal();concBuscar()" aria-label="Cerrar">✕</button></div>
     ${revela ? `<div class="concRevela"><div class="rayos"></div><div class="reg">🎁</div><div class="es">Tu regalo es</div><div class="pr">${esc(revela)}</div><div class="gr">¡Gracias por todo lo que haces! 💚</div></div>`
       : c.yaAbri ? `<div class="aviso ok" style="margin:8px 0">🎁 Tu regalo: <b>${esc(c.miPremio)}</b> (caja ${c.miCaja + 1})</div>`
@@ -4338,7 +4338,14 @@ function concPintar(revela) {
     ${C.r.dueno ? `<button class="btn pill full" style="margin-top:10px" onclick="act(this,concEditar)">⚙️ Ver asignaciones y avisos</button>` : ''}</div>`);
 }
 async function concElegir(i) {
-  const C = S._conc, r = await api('concursoAbrir', { negocioId: C.nid, caja: i });
+  const C = S._conc;
+  let r;
+  try { r = await api('concursoAbrir', { negocioId: C.nid, caja: i }); }
+  catch (e) { // 3.8.7: alguien la abrió primero: el tablero se actualiza para que la vea abierta
+    if (/ya la abrió/.test(e.message)) { try { C.r = await api('concursoVer', { negocioId: C.nid }); concPintar(); } catch (e2) { } }
+    throw e;
+  }
+  if (r.ya) { C.r.concurso = r.concurso; concPintar(); toast('Solo puedes elegir 1 regalo 😋'); return; }
   C.r.concurso = r.concurso;
   const b = document.querySelector(`.concCaja[aria-label="Caja ${i + 1}"]`); if (b) { b.classList.add('abre'); await new Promise(z => setTimeout(z, 1100)); }
   concPintar(r.premio); concConfeti(); concBuscar();

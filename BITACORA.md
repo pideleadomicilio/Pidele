@@ -27,3 +27,4 @@ Publicación diaria: 11:00 pm (America/Mazatlan). Urgentes: al momento.
 
 ## 4 dic · 3.8.7 (pendiente de tu visto bueno · para las 11 pm)
 9. ⏳ Inventario por restaurante: en 🗂️ Ordenar inventario → pestaña "🏪 Por restaurante" (solo dueño con 2+ restaurantes). Vista previa y botón "Separar": cada insumo queda donde tiene captura (existencias, conteos, compras, salidas, capturas o recetas); en los dos si tiene en ambos; solo-almacén al restaurante que elijas; sin captura se borra (se puede desmarcar); los que ya tenían restaurante elegido no se tocan. Desde ahora lo nuevo queda donde se capturó y si el otro lo captura con el mismo nombre se agrega ahí. Servidor: archivo aparte "Almacen" (Almacen.gs).
+10. ⏳ Concurso: si alguien ya abrió su caja y toca otra → "Solo puedes elegir 1 regalo 😋". Si otra persona abrió esa caja un instante antes → aviso "ya la abrió…" y el tablero se actualiza solo.
