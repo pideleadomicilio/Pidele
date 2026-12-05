@@ -1542,7 +1542,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.11';
+const APP_VER = '3.8.13';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -11753,7 +11753,7 @@ function invCapPintar() {
   if (f && f.a) {
     const a = D.arts.find(z => z.id === f.a), hecho = D.hechos.includes(a.id);
     form = hecho ? `<div class="aviso info">Ya registraste <b>${esc(a.nombre)}</b> hoy. Busca otro.</div>` : `<div class="gLin"><b>✔️ ${esc(a.nombre)}</b> <span class="small muted">· el sistema dice ${invTxt(a, a.e)}</span>${esDueno() ? ` <button class="lnk small" onclick="invUnidadModal('${a.id}','${D.nid}',${esc(JSON.stringify({ nombre: a.nombre, u: a.u, base: a.base, factor: a.factor }))},async()=>{const nd=await api('invCapDatos',S._cap.captura?{id:S._cap.captura.id}:{negocioId:S._cap.nid});S._cap.arts=nd.arts;invCapPintar()})">✏️ Cambiar cómo se mide</button>` : ''}
-      ${invCapCantHTML(a.base, a.u, a.tara)}
+      ${invCapCantHTML(a.base, a.u, a.tara, false, a.factor)}
       <div class="row small muted" style="gap:6px;align-items:center;margin-top:6px"><span>⏳ Caduca</span><input class="i" type="date" id="cpV" style="flex:1;padding:5px 8px"><span>opcional</span></div>
       <button class="btn pri pill full" style="margin-top:8px" onclick="act(this,()=>invCapGuardar('existe'))">✅ Confirmar cuánto hay</button></div>`;
   } else if (f && f.nombre) {
@@ -11782,11 +11782,21 @@ function invCapPintar() {
     <div class="btns"><button class="btn pill full" onclick="cerrarModal()">${lib || c.hechos >= c.total ? 'Listo' : 'Hacerlo después'}</button></div>`);
 }
 /** Cantidad directa o, en lo que se mide en peso, pesando con envase (se restan 50 g o lo que pese su envase). */
-function invCapCantHTML(base, u, tara, opc) {
-  const pesar = S._cap.pesar && base === 'g';
-  return `${base === 'g' ? `<div class="pdvTipo" style="margin-top:6px"><button class="${pesar ? '' : 'on'}" onclick="S._cap.pesar=false;invCapPintar()">Contar</button><button class="${pesar ? 'on' : ''}" onclick="S._cap.pesar=true;invCapPintar()">⚖️ Pesar</button></div>` : ''}
-    ${pesar ? `<div class="row" style="gap:6px;margin-top:6px"><div class="grow"><label class="f">Peso con envase (g)</label><input class="i pdvNum" id="cpPeso" inputmode="decimal" oninput="invCapNeto()"></div><div class="grow"><label class="f">Envase (g)</label><input class="i pdvNum" id="cpTara" inputmode="decimal" value="${tara == null ? 50 : tara}" oninput="invCapNeto()"></div></div><div class="small" id="cpNeto" style="margin-top:4px"></div>`
+function invCapCantHTML(base, u, tara, opc, factor) {
+  const pzOk = invPzAbOk(base, u, factor), pzab = S._cap.pzab && pzOk, pesar = S._cap.pesar && base === 'g' && !pzab;
+  return `${base === 'g' || pzOk ? `<div class="pdvTipo" style="margin-top:6px"><button class="${pesar || pzab ? '' : 'on'}" onclick="S._cap.pesar=false;S._cap.pzab=false;invCapPintar()">Contar</button>${base === 'g' ? `<button class="${pesar ? 'on' : ''}" onclick="S._cap.pesar=true;S._cap.pzab=false;invCapPintar()">⚖️ Pesar</button>` : ''}${pzOk ? `<button class="${pzab ? 'on' : ''}" onclick="S._cap.pzab=true;S._cap.pesar=false;invCapPintar()">📦 Piezas + abierto</button>` : ''}</div>` : ''}
+    ${pzab ? `<div class="row" style="gap:6px;margin-top:6px"><div class="grow"><label class="f">Cerrad${/^(bolsa|caja|lata|botella|pieza|charola|barra|cubeta|garrafa)/i.test(u) ? 'a' : 'o'}s (${esc(u)})</label><input class="i pdvNum" id="cpPz1" inputmode="decimal" placeholder="0" oninput="invPzAbTot('cpPz1','cpAb','cpPzT',${factor},'${esc(u)}','${base}')"></div><div class="grow"><label class="f">Abierto (${base})</label><input class="i pdvNum" id="cpAb" inputmode="decimal" placeholder="0" oninput="invPzAbTot('cpPz1','cpAb','cpPzT',${factor},'${esc(u)}','${base}')"></div></div><div class="small" id="cpPzT" style="margin-top:4px">Cada ${esc(u)} trae ${pedCant(factor)} ${base}.</div>`
+    : pesar ? `<div class="row" style="gap:6px;margin-top:6px"><div class="grow"><label class="f">Peso con envase (g)</label><input class="i pdvNum" id="cpPeso" inputmode="decimal" oninput="invCapNeto()"></div><div class="grow"><label class="f">Envase (g)</label><input class="i pdvNum" id="cpTara" inputmode="decimal" value="${tara == null ? 50 : tara}" oninput="invCapNeto()"></div></div><div class="small" id="cpNeto" style="margin-top:4px"></div>`
       : `<label class="f">¿Cuánto hay? (${esc(u)})${opc ? ' <span class="small muted">· opcional</span>' : ''}</label><input class="i pdvNum" id="cpC" inputmode="decimal"${opc ? ' placeholder="Déjalo vacío si no lo contaste"' : ''}>`}`;
+}
+/* 3.8.12 · Piezas cerradas + lo abierto (en g o ml): la app suma y convierte a la unidad del insumo */
+const invPzAbOk = (base, u, factor) => (base === 'g' || base === 'ml') && Number(factor) > 1 && !['kg', 'g', 'l', 'ml', 'pza', 'oz', 'oz fl'].includes(String(u || '').toLowerCase()); // solo envases: pieza, barra, bolsa, galón…
+const invPzAbCant = (pz, ab, factor) => Math.round(((Number(pz) || 0) + (Number(ab) || 0) / Number(factor)) * 10000) / 10000;
+function invPzAbTot(idPz, idAb, idT, factor, u, base) {
+  const pz = ($('#' + idPz) || {}).value, ab = ($('#' + idAb) || {}).value, e = $('#' + idT); if (!e) return;
+  if (pz === '' && ab === '') { e.textContent = 'Cada ' + u + ' trae ' + pedCant(factor) + ' ' + base + '.'; return; }
+  const tot = (Number(pz) || 0) * factor + (Number(ab) || 0), kg = base === 'g' ? 'kg' : 'L';
+  e.innerHTML = `Total: <b>${pedCant(invPzAbCant(pz, ab, factor))} ${esc(u)}</b> = ${tot >= 1000 ? pedCant(tot / 1000) + ' ' + kg : pedCant(tot) + ' ' + base} <span class="muted">(${pedCant(Number(pz) || 0)} × ${pedCant(factor)} ${base} + ${pedCant(Number(ab) || 0)} ${base})</span>`;
 }
 function invCapNeto() {
   const p = Number(($('#cpPeso') || {}).value), t = Number(($('#cpTara') || {}).value) || 0, e = $('#cpNeto'); if (!e) return;
@@ -11795,14 +11805,15 @@ function invCapNeto() {
 function invCapBuscar(v) {
   const D = S._cap, q = String(v || '').trim(); if (!q) { D.f = null; invCapPintar(); return; }
   const a = D.arts.find(z => gNorm(z.nombre) === gNorm(q));
-  D.f = a ? { a: a.id } : { nombre: q, u: 'pza' }; D.pesar = false; invCapPintar();
-  setTimeout(() => { const el = $('#cpC') || $('#cpPeso'); if (el) el.focus(); }, 50);
+  D.f = a ? { a: a.id } : { nombre: q, u: 'pza' }; D.pesar = false; D.pzab = false; invCapPintar();
+  setTimeout(() => { const el = $('#cpC') || $('#cpPeso') || $('#cpPz1'); if (el) el.focus(); }, 50);
 }
 async function invCapGuardar(tipo) {
   const D = S._cap, f = D.f, v = id => ($('#' + id) || {}).value;
   const d = Object.assign({ tipo, caducidad: v('cpV') || '' }, D.captura ? { id: D.captura.id } : { negocioId: D.nid });
   const opc = tipo === 'nuevo' && D.libre && !D.captura; // 3.5.7: desde la burbuja, el conteo inicial es opcional
-  if (D.pesar && $('#cpPeso')) { if (!v('cpPeso')) { if (!opc) throw new Error('Escribe el peso'); } else { d.peso = Number(v('cpPeso')); d.tara = v('cpTara') === '' ? 50 : Number(v('cpTara')); } }
+  if (D.pzab && $('#cpPz1')) { const pz = v('cpPz1'), ab = v('cpAb'); if (pz === '' && ab === '') { if (!opc) throw new Error('¿Cuánto hay?'); } else d.cantidad = invPzAbCant(pz, ab, (D.arts.find(z => z.id === f.a) || {}).factor || 1); }
+  else if (D.pesar && $('#cpPeso')) { if (!v('cpPeso')) { if (!opc) throw new Error('Escribe el peso'); } else { d.peso = Number(v('cpPeso')); d.tara = v('cpTara') === '' ? 50 : Number(v('cpTara')); } }
   else { if (v('cpC') === '' || v('cpC') == null) { if (!opc) throw new Error('¿Cuánto hay?'); } else d.cantidad = Number(v('cpC')); }
   if (tipo === 'existe') d.a = f.a;
   else { const env = $('#cpPz') ? envaseLeer('cpPz') : { factor: '', base: '' }; if ($('#cpPz') && !(env.factor > 0)) throw new Error('¿Qué trae cada ' + v('cpU') + '?'); Object.assign(d, { nombre: f.nombre, u: v('cpU') || 'pza', piezas: env.factor, base: env.base }, taxLeer(f.tx || {})); }
@@ -12001,12 +12012,13 @@ function invConteoCompleto(id) {
   const arts = D.arts.filter(a => ids.includes(a.id)), areas = [...new Set(arts.map(a => a.area || 'Sin área'))];
   modal(`<div class="row between"><h2 style="margin:0">🔢 ${id ? 'Inventario semanal' : 'Contar inventario'}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="small muted" style="margin:4px 0 8px">Cuenta lo que hay realmente. Lo que dejes en blanco no se toca.</div>
-    <div style="max-height:58vh;overflow:auto">${areas.map(ar => `<h3 style="margin:10px 0 4px">${esc(ar)}</h3>${arts.filter(a => (a.area || 'Sin área') === ar).map(a => `<div class="row between" style="gap:6px;padding:4px 0"><span class="grow">${esc(a.nombre)}</span><input class="i pdvNum icT" data-a="${a.id}" inputmode="decimal" style="width:90px"><span class="small" style="min-width:40px">${esc(a.u)}</span></div>`).join('')}`).join('')}</div>
+    <div style="max-height:58vh;overflow:auto">${areas.map(ar => `<h3 style="margin:10px 0 4px">${esc(ar)}</h3>${arts.filter(a => (a.area || 'Sin área') === ar).map(a => `<div class="row between" style="gap:6px;padding:4px 0"><span class="grow">${esc(a.nombre)}${invPzAbOk(a.base, a.u, a.factor) ? `<br><button class="lnk small" onclick="const b=this.closest('.row').nextElementSibling;b.hidden=!b.hidden">📦 + abierto</button>` : ''}</span><input class="i pdvNum icT" id="icT_${a.id}" data-a="${a.id}" inputmode="decimal" style="width:90px" ${invPzAbOk(a.base, a.u, a.factor) ? `oninput="invPzAbTot('icT_${a.id}','icA_${a.id}','icS_${a.id}',${a.factor},'${esc(a.u)}','${a.base}')"` : ''}><span class="small" style="min-width:40px">${esc(a.u)}</span></div>${invPzAbOk(a.base, a.u, a.factor) ? `<div hidden style="padding:0 0 6px"><div class="row" style="gap:6px;justify-content:flex-end;align-items:center"><span class="small muted">Cerrados a la izquierda · abierto:</span><input class="i pdvNum icA" id="icA_${a.id}" data-a="${a.id}" data-f="${a.factor}" inputmode="decimal" style="width:90px" placeholder="0" oninput="invPzAbTot('icT_${a.id}','icA_${a.id}','icS_${a.id}',${a.factor},'${esc(a.u)}','${a.base}')"><span class="small" style="min-width:40px">${a.base}</span></div><div class="small" id="icS_${a.id}" style="text-align:right"></div></div>` : ''}`).join('')}`).join('')}</div>
     <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>invConteoCompletoGuardar('${id}'))">✅ Guardar conteo</button></div>`);
 }
 async function invConteoCompletoGuardar(id) {
   const val = {}; let n = 0;
-  document.querySelectorAll('.icT').forEach(i => { val[i.dataset.a] = i.value.trim() === '' ? '' : (n++, Number(i.value)); });
+  document.querySelectorAll('.icT').forEach(i => { const ab = $('#icA_' + i.dataset.a), abV = ab && !ab.closest('[hidden]') ? ab.value.trim() : '';
+    val[i.dataset.a] = i.value.trim() === '' && abV === '' ? '' : (n++, abV !== '' ? invPzAbCant(i.value, abV, ab.dataset.f) : Number(i.value)); });
   if (!n) throw new Error('Cuenta al menos un insumo');
   const r = await api('invContar', id ? { id, valores: val } : { lugar: S._iv.lugar, valores: Object.fromEntries(Object.entries(val).filter(([, v]) => v !== '')) });
   S._iv.D = r.panel; cerrarModal();

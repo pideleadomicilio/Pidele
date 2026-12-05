@@ -29,7 +29,7 @@ Publicación diaria: 11:00 pm (America/Mazatlan). Urgentes: al momento.
 9. ✅ Inventario por restaurante: en 🗂️ Ordenar inventario → pestaña "🏪 Por restaurante" (solo dueño con 2+ restaurantes). Vista previa y botón "Separar": cada insumo queda donde tiene captura (existencias, conteos, compras, salidas, capturas o recetas); en los dos si tiene en ambos; solo-almacén al restaurante que elijas; sin captura se borra (se puede desmarcar); los que ya tenían restaurante elegido no se tocan. Desde ahora lo nuevo queda donde se capturó y si el otro lo captura con el mismo nombre se agrega ahí. Servidor: archivo aparte "Almacen" (Almacen.gs).
 10. ✅ Concurso: si alguien ya abrió su caja y toca otra → "Solo puedes elegir 1 regalo 😋". Si otra persona abrió esa caja un instante antes → aviso "ya la abrió…" y el tablero se actualiza solo.
 
-## 4 dic · 3.8.11 (pendiente de tu visto bueno · para las 11 pm)
+## 4 dic · 3.8.13 (pendiente de tu visto bueno · para las 11 pm)
 11. ⏳ Recetas en su propia pantalla: chip 🧾 en cada producto del Menú (✓ / Falta variante / Sin separar por variante / Sin receta) y botón "🧾 Recetas y quién las arma". Pestaña por variante con copia de la anterior (lo cambiado en amarillo), Ingredientes · Desechables (siempre) · Solo para llevar, costo y margen por variante; extras y opciones abajo. El formulario del producto ya no trae la receta: botón "Editar receta". Permisos: dueño y gerente todas; área Cocina lo que no es de barra; área Barra las categorías de barra; los demás solo consultan. Recuadro "Quién arma las recetas" por negocio (con "Sin área"). Icono 🧾 Recetas en el Inicio del equipo. Servidor: archivo aparte "Recetas" (Recetas.gs).
 
 ## 4 dic · 3.8.8 (urgente, publicado al momento)
@@ -40,3 +40,7 @@ Publicación diaria: 11:00 pm (America/Mazatlan). Urgentes: al momento.
 
 ## Pendiente sin publicar (espera visto bueno)
 14. ⏳ Concurso: si dos personas ya tenían la misma caja (de tableros distintos), se quedan las dos en ella (Concurso.gs local).
+
+## 5 dic · 3.8.12 (aprobado · sale a las 11 pm; versión lista sobre main en scratchpad/m3812)
+15. ✅ Inventario: "📦 Piezas + abierto" en la captura de existencia (burbuja) y "📦 + abierto" en Contar inventario, para insumos que vienen en envase con gramos o ml (pieza, barra, bolsa…): cerradas + lo abierto, la app suma y convierte. No cambia nada más.
+(recetas pasa a 3.8.13)
