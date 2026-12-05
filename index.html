@@ -1070,6 +1070,7 @@ html.tEsf #invEsf::after{content:'';position:absolute;top:-17px;left:50%;width:1
 .masT span{font-size:30px;line-height:1}.masT:active{transform:scale(.97)}
 .masT{position:relative}.masT i{position:absolute;top:7px;right:8px;background:#C8202F;color:#fff;font-style:normal;font-size:11.5px;font-weight:900;border-radius:9px;padding:1px 7px}
 .masT.reg{background:linear-gradient(135deg,#C8202F,#8E1520);color:#fff}
+.almEnv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:#1f2a1a;color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;z-index:9999;box-shadow:0 6px 20px #0004;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .almCam{background:#EEF4FF;color:#1f4a9a;border-radius:10px;padding:5px 8px;font-size:12.5px;margin-top:3px}.almCamPick,.rpMenu{background:var(--card);border:1.5px solid var(--ln);border-radius:14px;padding:10px;margin:4px 0 10px;display:flex;flex-direction:column;gap:6px}.almCamOp{display:flex;justify-content:space-between;gap:8px;border:0;background:none;padding:9px 6px;border-bottom:1px solid var(--ln);font:inherit;text-align:left;cursor:pointer}.almCamOp:active{background:#E1EEDA}
 .rpMas{border:0;background:none;font-size:20px;color:var(--tx2);padding:4px 6px;cursor:pointer}.rpMenu>button:not(.btn){border:0;background:none;text-align:left;font:inherit;font-weight:800;padding:8px;border-radius:10px;cursor:pointer}.rpMenu>button small{display:block;font-weight:600;color:var(--tx2);font-size:12px}.rpMenu>button.r{color:var(--err,#b3261e)}.rpMenu>button:not(.btn):active{background:var(--bg2,#f4efe6)}.masT.reg i{background:#fff;color:#C8202F}
 .masFila{display:flex;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--ln);background:none;width:100%;font:inherit;color:var(--tx);text-decoration:none;cursor:pointer;text-align:left}.masFila:last-child{border-bottom:0}.masFila span:first-child{font-size:22px}
@@ -1539,7 +1540,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.12';
+const APP_VER = '3.8.13';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2377,8 +2378,22 @@ async function almPedirEnviar() {
   document.querySelectorAll('#modal .almFila').forEach(f => { const c = f.querySelector('input[type=checkbox]'), q = f.querySelector('.q'); const id = (c.getAttribute('onchange').match(/'([^']+)'/) || [])[1]; if (id && c.checked) D.sel[id] = Number(String(q.value).replace(',', '.')) || 0; });
   const items = Object.keys(D.sel).filter(k => D.sel[k] > 0).map(k => ({ a: k, c: D.sel[k] }));
   if (!items.length) throw new Error('Elige al menos un insumo');
-  await api('almPedir', { negocioId: D.negocioId, bodegaId: D.bod, items, nota: D.nota || '' });
-  cerrarModal(); toast('📦 Pedido enviado al almacén'); almCargar(true);
+  return almFondo('Mandando tu pedido al almacén', 'almPedir', { negocioId: D.negocioId, bodegaId: D.bod, items, nota: D.nota || '' }, () => { toast('📦 Pedido enviado al almacén ✓'); almCargar(true); });
+}
+/* 3.8.13 · Respuesta inmediata: la ventana se cierra al momento y el servidor confirma en segundo plano.
+ * Si falla, avisa con el motivo y deja reintentar con lo mismo (no se pierde nada). */
+async function almFondo(txt, accion, datos, ok, quitar) {
+  const prev = S._almAv ? JSON.parse(JSON.stringify(S._almAv)) : null;
+  cerrarModal(); if (quitar && S._almAv) { try { quitar(S._almAv); almBurbuja(); } catch (e) { } }
+  const ind = document.createElement('div'); ind.className = 'almEnv'; ind.textContent = '⏳ ' + txt + '…'; document.body.appendChild(ind);
+  try { const r = await api(accion, datos); ind.remove(); ok && ok(r); }
+  catch (e) {
+    ind.remove(); if (prev) { S._almAv = prev; almBurbuja(); }
+    modal(`<div class="row between"><h2 style="margin:0">⚠️ No se pudo</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+      <div style="margin:8px 0">${esc(txt)}: <b>${esc(e.message || 'sin conexión')}</b></div><div class="small muted">No se perdió nada: puedes intentarlo otra vez.</div>
+      <div class="btns"><button class="btn pill" onclick="cerrarModal()">Cerrar</button><button class="btn pri pill" style="flex:1" id="almReint">Intentar otra vez</button></div>`);
+    const b = $('#almReint'); if (b) b.onclick = () => almFondo(txt, accion, datos, ok, quitar);
+  }
 }
 /** 2 · El almacén surte: palomea lo que lleva y luego decide lo que no tiene. */
 function almSurtirAbrir(i) {
@@ -2422,8 +2437,9 @@ async function almSurtirSigue() {
 async function almSurtirMandar() {
   const S2 = S._almS, items = S2.p.items.map((x, k) => Object.assign({ k, s: S2.ll[k] ? S2.s[k] : 0, x: S2.x[k] }, S2.cam[k] && S2.ll[k] && S2.s[k] > 0 ? { cambio: S2.cam[k].a } : {}));
   const sin = items.find(o => !o.cambio && o.s < S2.p.items[o.k].c && !o.x); if (sin) throw new Error(S2.p.items[sin.k].n + ': elige pedir a proveedor, agotado o va incompleto');
-  S._almAv = await api('almSurtir', { id: S2.p.id, items }); S._almAvT = Date.now();
-  cerrarModal(); toast('🚚 Listo: la sucursal ya sabe qué le llega'); almBurbuja();
+  const pid = S2.p.id;
+  return almFondo('Mandando la respuesta del almacén', 'almSurtir', { id: pid, items }, r => { S._almAv = r; S._almAvT = Date.now(); toast('🚚 Listo: la sucursal ya sabe qué le llega ✓'); almBurbuja(); },
+    A => { A.porSurtir = (A.porSurtir || []).filter(x => x.id !== pid); });
 }
 /* 3.8.12 · Cambiar lo que piden por otro insumo del almacén (lo pidieron mal o hay otra presentación) */
 async function almCamAbrir(k) {
@@ -2462,9 +2478,8 @@ function almRecibirAbrir(i) {
 }
 async function almRecibir(id) {
   const r = {}; document.querySelectorAll('.almR').forEach(e => { r[e.dataset.k] = Number(String(e.value).replace(',', '.')) || 0; });
-  S._almAv = await api('almRecibir', { id, recibido: r }); S._almAvT = Date.now();
-  cerrarModal(); toast('✅ Recibido: ya está en tu inventario'); almBurbuja();
-  if (S.vista === 'inventario' && S._iv) { S._iv.D = null; vInventario(); }
+  return almFondo('Marcando recibido', 'almRecibir', { id, recibido: r }, x => { S._almAv = x; S._almAvT = Date.now(); toast('✅ Recibido: ya está en tu inventario ✓'); almBurbuja();
+    if (S.vista === 'inventario' && S._iv) { S._iv.D = null; vInventario(); } }, A => { A.enCamino = (A.enCamino || []).filter(x => x.id !== id); });
 }
 /* 3.7.32 · Compras pendientes: la esfera 🛒 se ve hasta las 6:30 pm; después pasa al turno de la mañana y lo pendiente
  * se suma al pedido del cierre. "Se hizo el pedido" la pasa a "por recibir" (sale grande al registrar la compra). */
