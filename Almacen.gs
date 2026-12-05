@@ -1,4 +1,4 @@
-/* =========================== ALMACÉN POR RESTAURANTE (archivo aparte, 1.0) ===========================
+/* =========================== ALMACÉN POR RESTAURANTE (archivo aparte, 1.1) ===========================
  * Va en su propio archivo de Apps Script ("Almacen"), junto a Code.gs y Concurso, para no mezclarse con ellos.
  * 1) Una sola vez: cada insumo queda en el restaurante donde tiene captura (existencias, conteos, compras, salidas,
  *    capturas o recetas). Lo que no tiene captura en ningún lado se borra (se desactiva; no se pierde el historial).
@@ -95,3 +95,81 @@ function almSepEnvolver_(nombre) {
   f._almSep = true; ACCIONES[nombre] = f;
 }
 ['almArtNuevo', 'invCapturar', 'invCompra', 'invEmpCfg', 'invPiezasAplicar', 'invImportar'].forEach(almSepEnvolver_);
+
+/* =========================== 1.1 · CAMBIAR LO QUE PIDEN Y LIMPIAR "LO QUE DEJÓ LA NOCHE" =========================== */
+Object.assign(ACCIONES, { almCambioArts: almCambioArts, repoQuitar: repoQuitar, repoArts: repoArts });
+LECTURA.push('almCambioArts', 'repoArts');
+
+/** Lo que hay en el almacén para mandar en lugar de lo que pidieron. */
+function almCambioArts(d, u) {
+  rol_(u, 'negocio');
+  const p = leer_('OpPedidos').filter(function (x) { return x.id === String(d.id || ''); })[0];
+  if (!p || p.tipo !== 'bodega') throw new Error('Pedido no encontrado');
+  const b = leer_('InvBod').filter(function (x) { return x.id === p.destId; })[0];
+  if (!invBodAcc_(u, b)) throw new Error('Solo el encargado del almacén surte este pedido');
+  const A = invArts_(p.grupo), ex = invExist_(p.grupo, 'b:' + b.id);
+  return { arts: Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return a.inv; })
+    .map(function (a) { return { a: a.id, n: a.nombre, u: a.u, hay: Math.round(num_(ex[a.id]) / (a.factor || 1) * 100) / 100 }; })
+    .sort(function (x, y) { return (y.hay > 0) - (x.hay > 0) || x.n.localeCompare(y.n); }) };
+}
+/** Antes de surtir: lo que se cambió queda como el insumo nuevo (con lo que pidieron guardado en "pid"). */
+(function () {
+  const orig = ACCIONES.almSurtir; if (typeof orig !== 'function' || orig._almCambio) return;
+  const f = function (d, u) {
+    const cam = (Array.isArray(d && d.items) ? d.items : []).filter(function (x) { return x && x.cambio && num_(x.s) > 0; });
+    if (cam.length) {
+      const p = leer_('OpPedidos').filter(function (x) { return x.id === String(d.id || ''); })[0];
+      if (p && p.tipo === 'bodega' && p.estado === 'enviado') {
+        const b = leer_('InvBod').filter(function (x) { return x.id === p.destId; })[0];
+        if (!invBodAcc_(u, b)) throw new Error('Solo el encargado del almacén surte este pedido');
+        const its = pedItems_(p), A = invArts_(p.grupo), filas = {};
+        invDe_('InvArt', p.grupo).forEach(function (a) { filas[a.id] = a; });
+        cam.forEach(function (x) {
+          const k = num_(x.k), i = its[k], a = A[String(x.cambio)]; if (!i || !a || a.id === i.a) return;
+          its[k] = { a: a.id, n: a.nombre, c: Math.round(num_(x.s) * 100) / 100, u: a.u, pid: i.pid || { a: i.a, n: i.n, c: i.c, u: i.u } };
+          const F = filas[a.id], l = F ? pedNegs_(F) : []; // que el restaurante lo tenga en su lista
+          if (F && l.length && l.indexOf(p.negocioId) < 0) actualizarCeldas_('InvArt', F, { negs: l.concat([p.negocioId]).join(',') });
+        });
+        actualizarCeldas_('OpPedidos', p, { items: JSON.stringify(its) });
+      }
+    }
+    return orig(d, u);
+  };
+  f._almCambio = true; ACCIONES.almSurtir = f;
+})();
+
+/** Insumos del restaurante (para elegir el bueno cuando uno está repetido). */
+function repoArts(d, u) {
+  const S = almSuc_(u, d.negocioId), A = invArts_(S.g);
+  return { arts: Object.keys(A).map(function (k) { return A[k]; }).filter(function (a) { return a.inv && invUsa_(a, S.n.id); }).map(function (a) { return { a: a.id, n: a.nombre, u: a.u }; }).sort(function (x, y) { return x.n.localeCompare(y.n); }) };
+}
+/** "Lo que dejó la noche": quitar un insumo de la lista de hoy, dejar de usarlo aquí, juntarlo con otro o eliminarlo. */
+function repoQuitar(d, u) {
+  const S = almSuc_(u, d.negocioId), n = S.n, g = S.g, a = String(d.a || ''), acc = String(d.accion || 'hoy'), t = ahora_();
+  const A = accesosNeg_(u).filter(function (x) { return x.n.id === n.id; })[0] || {}, jefe = !!A.dueno || (A.permisos || []).indexOf('gerente') >= 0;
+  const F = invDe_('InvArt', g).filter(function (x) { return x.id === a; })[0];
+  if (!F) throw new Error('No encontré ese insumo (recarga)');
+  if (acc === 'neg') {
+    if (!repoEsEnc_(u, n)) throw new Error('Solo el encargado, el gerente o el dueño');
+    let l = pedNegs_(F);
+    if (!l.length) l = leer_('Negocios').filter(function (x) { return invGrupo_(x) === g && x.estado !== 'eliminado'; }).map(function (x) { return x.id; });
+    l = l.filter(function (x) { return x !== n.id; });
+    if (!l.length) throw new Error('Solo se usa aquí: si está mal, elimínalo');
+    actualizarCeldas_('InvArt', F, { negs: l.join(','), actualizado: t });
+  } else if (acc === 'borrar') {
+    if (!jefe) throw new Error('Solo el dueño o el gerente eliminan insumos');
+    actualizarCeldas_('InvArt', F, { activo: 0, actualizado: t });
+  } else if (acc === 'juntar') {
+    if (!jefe) throw new Error('Solo el dueño o el gerente juntan insumos');
+    const q = String(d.queda || ''); if (!q || q === a) throw new Error('Elige el insumo bueno');
+    invJuntar_(g, q, [a], u);
+  } else if (acc !== 'hoy') throw new Error('Acción no válida');
+  // fuera de la lista pendiente
+  const hoy = repoDia_();
+  leer_('InvRepo').filter(function (x) { return x.negocioId === n.id && x.fecha < hoy && !x.enviado; }).forEach(function (x) {
+    const its = parse_(x.items) || [], l2 = its.filter(function (i) { return i.a !== a; });
+    if (l2.length !== its.length) actualizarCeldas_('InvRepo', x, { items: JSON.stringify(l2) });
+  });
+  try { almSenal_(g); } catch (e) { }
+  return repoManana(d, u);
+}

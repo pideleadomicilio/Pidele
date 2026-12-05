@@ -996,7 +996,7 @@ html.tEsf #invEsf::after{content:'';position:absolute;top:-17px;left:50%;width:1
 .repoBola{background:radial-gradient(circle at 35% 30%,#8FB4E3,#2C6FB0 55%,#1C4A7A)!important;box-shadow:0 12px 30px rgba(28,74,122,.45)!important}.repoBola::before,.repoBola::after{border-color:rgba(44,111,176,.55)!important}
 .repoPill{border-color:#2C6FB0!important}.repoPill .t1{color:#1C4A7A!important}.repoPill .go{background:#2C6FB0!important}
 .rpChips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.rpChips button{border:0;border-radius:99px;padding:7px 12px;font:inherit;font-weight:900;font-size:13px;background:var(--bg);color:var(--tx2);cursor:pointer}.rpChips button.on{background:var(--pri);color:#fff}
-.rpIt{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}.rpIt:last-child{border:0}
+.rpIt{display:grid;grid-template-columns:30px 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}.rpIt:last-child{border:0}
 .rpIt input[type=checkbox]{width:24px;height:24px;accent-color:var(--pri)}
 .rpIt b{display:block;font-size:15px}.rpIt small{font-weight:700;color:var(--tx2)}
 .rpQ{display:flex;align-items:center;gap:3px}.rpQ button{width:32px;height:32px;border-radius:10px;border:0;background:var(--bg);font-weight:900;font-size:17px;cursor:pointer}.rpQ input{width:52px;text-align:center;padding:6px 2px}
@@ -1069,7 +1069,9 @@ html.tEsf #invEsf::after{content:'';position:absolute;top:-17px;left:50%;width:1
 .masT{background:var(--card);border:0;border-radius:18px;padding:12px 6px 10px;text-align:center;box-shadow:var(--sh);font:inherit;font-weight:800;font-size:14.5px;line-height:1.2;min-height:96px;color:var(--tx);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .masT span{font-size:30px;line-height:1}.masT:active{transform:scale(.97)}
 .masT{position:relative}.masT i{position:absolute;top:7px;right:8px;background:#C8202F;color:#fff;font-style:normal;font-size:11.5px;font-weight:900;border-radius:9px;padding:1px 7px}
-.masT.reg{background:linear-gradient(135deg,#C8202F,#8E1520);color:#fff}.masT.reg i{background:#fff;color:#C8202F}
+.masT.reg{background:linear-gradient(135deg,#C8202F,#8E1520);color:#fff}
+.almCam{background:#EEF4FF;color:#1f4a9a;border-radius:10px;padding:5px 8px;font-size:12.5px;margin-top:3px}.almCamPick,.rpMenu{background:var(--card);border:1.5px solid var(--ln);border-radius:14px;padding:10px;margin:4px 0 10px;display:flex;flex-direction:column;gap:6px}.almCamOp{display:flex;justify-content:space-between;gap:8px;border:0;background:none;padding:9px 6px;border-bottom:1px solid var(--ln);font:inherit;text-align:left;cursor:pointer}.almCamOp:active{background:#E1EEDA}
+.rpMas{border:0;background:none;font-size:20px;color:var(--tx2);padding:4px 6px;cursor:pointer}.rpMenu>button:not(.btn){border:0;background:none;text-align:left;font:inherit;font-weight:800;padding:8px;border-radius:10px;cursor:pointer}.rpMenu>button small{display:block;font-weight:600;color:var(--tx2);font-size:12px}.rpMenu>button.r{color:var(--err,#b3261e)}.rpMenu>button:not(.btn):active{background:var(--bg2,#f4efe6)}.masT.reg i{background:#fff;color:#C8202F}
 .masFila{display:flex;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--ln);background:none;width:100%;font:inherit;color:var(--tx);text-decoration:none;cursor:pointer;text-align:left}.masFila:last-child{border-bottom:0}.masFila span:first-child{font-size:22px}
 .masSalir{margin:14px 0 6px;border-color:var(--err);color:var(--err)}
 /* 3.0 · visual */
@@ -1537,7 +1539,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.10';
+const APP_VER = '3.8.12';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2250,9 +2252,9 @@ async function repoMananaAbrir() {
 }
 function repoMananaPintar() {
   const M = S._rm, E = M.puedeMandar, sec = d => M.items.filter(i => (i.dest === 'comp') === (d === 'comp'));
-  const fila = i => { const x = M.sel[i.a]; return `<div class="rpIt" style="${E ? '' : 'grid-template-columns:1fr auto'}">${E ? `<input type="checkbox" ${x.on ? 'checked' : ''} onchange="S._rm.sel['${i.a}'].on=this.checked;repoMananaPintar()" aria-label="${esc(i.n)}">` : ''}
+  const fila = i => { const x = M.sel[i.a]; return `<div class="rpIt" style="${E ? '' : 'grid-template-columns:1fr auto auto'}">${E ? `<input type="checkbox" ${x.on ? 'checked' : ''} onchange="S._rm.sel['${i.a}'].on=this.checked;repoMananaPintar()" aria-label="${esc(i.n)}">` : ''}
       <div><b>${esc(i.n)}</b><small>${i.de.map(z => esc(repoAreaTxt(z.area)) + (z.auto ? ' · sin confirmar' : ' · ' + esc(z.por))).join(' + ')}</small></div>
-      ${E ? `<div class="rpQ"><button onclick="repoMQ('${i.a}',-1)">−</button><input class="i pdvNum" inputmode="decimal" value="${esc(String(x.c))}" onchange="S._rm.sel['${i.a}'].c=Number(this.value)||0"><button onclick="repoMQ('${i.a}',1)">+</button></div>` : `<b>${i.c} ${esc(i.u || '')}</b>`}</div>`; };
+      ${E ? `<div class="rpQ"><button onclick="repoMQ('${i.a}',-1)">−</button><input class="i pdvNum" inputmode="decimal" value="${esc(String(x.c))}" onchange="S._rm.sel['${i.a}'].c=Number(this.value)||0"><button onclick="repoMQ('${i.a}',1)">+</button></div>` : `<b>${i.c} ${esc(i.u || '')}</b>`}<button class="rpMas" onclick="S._rm.menu=S._rm.menu==='${i.a}'?'':'${i.a}';S._rm.junta='';repoMananaPintar()" aria-label="Más opciones de ${esc(i.n)}">⋯</button></div>${M.menu === i.a ? repoMenuHTML(i) : ''}`; };
   const A = sec('alm'), C = sec('comp'), sinConf = M.areas.filter(a => a.auto);
   const nA = A.filter(i => M.sel[i.a].on).length, nC = C.filter(i => M.sel[i.a].on).length;
   modal(`<div class="row between"><h2 style="margin:0">🌅 Lo que dejó la noche</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
@@ -2263,6 +2265,30 @@ function repoMananaPintar() {
     ${!A.length && !C.length ? '<div class="muted">Anoche no se marcó nada por reponer.</div>' : ''}
     <div class="btns" style="flex-direction:column">${E ? `<button class="btn pri pill full" onclick="act(this,repoMandarManana)">Mandar pedido${nA ? ' · ' + nA + ' al almacén' : ''}${nC ? ' · ' + nC + ' a compras' : ''}</button>`
       : M.revisado ? '<div class="aviso ok small">✓ Ya la revisaste. Le avisamos al encargado para que la mande.</div>' : `<button class="btn pri pill full" onclick="act(this,async()=>{S._rm=Object.assign(S._rm,await api('repoRevisar',{negocioId:S.negocio.id}));toast('Revisada ✓ · le pedimos al encargado que la mande');almCargar(true);repoMananaPintar()})">✓ Revisado · pedir al encargado que la mande</button>`}</div>`);
+}
+/* 3.8.12 · ⋯ en "Lo que dejó la noche": quitar de hoy, no se usa aquí, es repetido o eliminar */
+function repoMenuHTML(i) {
+  const M = S._rm, jefe = esDueno() || puedo('gerente'), nom = esc(S.negocio.nombre);
+  if (M.junta === i.a) {
+    const q = gNorm(M.jq || ''), l = (M.arts || []).filter(a => a.a !== i.a && (!q || gNorm(a.n).includes(q))).slice(0, 25);
+    return `<div class="rpMenu"><b>👯 ¿Cuál es el bueno? “${esc(i.n)}” se junta con él</b><input class="i" id="rpJQ" placeholder="🔍 Buscar insumo…" value="${esc(M.jq || '')}" oninput="S._rm.jq=this.value;clearTimeout(S._rm.t);S._rm.t=setTimeout(()=>{repoMananaPintar();const e=$('#rpJQ');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)">
+      ${l.map(a => `<button class="almCamOp" onclick="act(this,()=>repoQuitarHacer('${i.a}','juntar','${a.a}'))"><b>${esc(a.n)}</b><span class="muted">${esc(a.u || '')}</span></button>`).join('') || '<div class="small muted">No lo encontré.</div>'}
+      <div class="small muted">Se pasan sus cantidades y las recetas donde va al insumo bueno.</div><button class="btn pill sm" onclick="S._rm.junta='';repoMananaPintar()">‹ Regresar</button></div>`;
+  }
+  return `<div class="rpMenu">
+    <button onclick="act(this,()=>repoQuitarHacer('${i.a}','hoy'))">✕ Quitar de la lista de hoy<small>Solo hoy; si mañana vuelve a estar bajo, vuelve a salir</small></button>
+    ${M.puedeMandar || jefe ? `<button onclick="act(this,()=>repoQuitarHacer('${i.a}','neg'))">🏪 No se usa en ${nom}<small>Deja de salir aquí; sigue en tus otros negocios</small></button>` : ''}
+    ${jefe ? `<button onclick="act(this,async()=>{if(!S._rm.arts)S._rm.arts=(await api('repoArts',{negocioId:S.negocio.id})).arts;S._rm.junta='${i.a}';S._rm.jq='';repoMananaPintar()})">👯 Es repetido de…<small>Lo juntas con el bueno (cantidades y recetas)</small></button>
+    <button class="r" onclick="act(this,()=>repoQuitarHacer('${i.a}','borrar'))">🗑️ Eliminar insumo<small>Se quita del catálogo; no se borra el historial</small></button>` : ''}</div>`;
+}
+async function repoQuitarHacer(a, accion, queda) {
+  const M = S._rm, i = M.items.find(x => x.a === a) || { n: '' };
+  if (accion === 'borrar' && !confirm(`¿Eliminar “${i.n}”? Se quita del catálogo de insumos.`)) return;
+  if (accion === 'neg' && !confirm(`“${i.n}” dejará de salir en ${S.negocio.nombre}. ¿Seguro?`)) return;
+  const r = await api('repoQuitar', { negocioId: S.negocio.id, a, accion, queda: queda || '' });
+  if (!r.hay) { cerrarModal(); toast('Listo ✓ · ya no quedó nada en la lista'); almCargar(true); return; }
+  const sel = M.sel; Object.assign(M, r, { menu: '', junta: '' }); M.sel = {}; M.items.forEach(x => { M.sel[x.a] = sel[x.a] || { c: x.c, on: true }; });
+  toast({ hoy: 'Quitado de la lista de hoy', neg: 'Ya no sale en ' + S.negocio.nombre, juntar: 'Juntado ✓', borrar: 'Insumo eliminado' }[accion]); repoMananaPintar();
 }
 function repoMQ(a, d) { const x = S._rm.sel[a]; x.c = Math.max(0, Math.round(((Number(x.c) || 0) + d) * 100) / 100); x.on = x.c > 0; repoMananaPintar(); }
 async function repoMandarManana() {
@@ -2357,7 +2383,7 @@ async function almPedirEnviar() {
 /** 2 · El almacén surte: palomea lo que lleva y luego decide lo que no tiene. */
 function almSurtirAbrir(i) {
   const p = ((S._almAv || {}).porSurtir || [])[i]; if (!p) return;
-  S._almS = { p, i, paso: 1, ll: p.items.map(x => x.hay == null || x.hay >= x.c), s: p.items.map(x => x.hay != null && x.hay < x.c ? Math.max(0, x.hay) : x.c), x: p.items.map(() => '') };
+  S._almS = { p, i, paso: 1, ll: p.items.map(x => x.hay == null || x.hay >= x.c), s: p.items.map(x => x.hay != null && x.hay < x.c ? Math.max(0, x.hay) : x.c), x: p.items.map(() => ''), cam: {}, pick: -1, q: '' };
   almSurtirPintar();
 }
 function almSurtirPintar() {
@@ -2365,14 +2391,18 @@ function almSurtirPintar() {
   if (S2.paso === 1) {
     modal(`<div class="row between"><h2 style="margin:0">📦 Pedido de ${esc(p.negocio)}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
       <div class="small muted">${esc(p.por || '')} · ${esc(p.hora || '')}${p.nota ? ` · <b style="color:var(--warn)">“${esc(p.nota)}”</b>` : ''}</div>
-      <div class="aviso small" style="margin:8px 0">Palomea lo que sí llevas. Si llevas menos, cambia la cantidad. Lo que no palomees lo decides en el siguiente paso.</div>
-      ${p.items.map((x, k) => `<div class="almFila"><input type="checkbox" ${S2.ll[k] ? 'checked' : ''} aria-label="${esc(x.n)}" onchange="S._almS.ll[${k}]=this.checked">
-        <div><b>${esc(x.n)}</b><div class="small muted">Piden ${almCant(x.c, x.u)}${x.hay != null ? ' · en almacén ' + almCant(x.hay, x.u) : ''}</div>${x.hay != null && x.hay < x.c ? `<div class="small" style="color:${x.hay > 0 ? 'var(--warn)' : 'var(--err)'};font-weight:800">${x.hay > 0 ? 'No alcanza' : 'Sin existencia'}</div>` : ''}</div>
-        <div class="row" style="gap:4px;align-items:center"><input class="i q pdvNum" inputmode="decimal" value="${S2.s[k]}" aria-label="Cuánto llevas de ${esc(x.n)}" onchange="S._almS.s[${k}]=Number(this.value)||0"><small>${esc(x.u)}</small></div></div>`).join('')}
+      <div class="aviso small" style="margin:8px 0">Palomea lo que sí llevas. Si llevas menos, cambia la cantidad. Si pidieron algo mal o lo tienes en otra presentación, tócale <b>🔄 Cambiar</b>. Lo que no palomees lo decides en el siguiente paso.</div>
+      ${p.items.map((x, k) => { const c = S2.cam[k], y = c || x;
+        return `<div class="almFila"><input type="checkbox" ${S2.ll[k] ? 'checked' : ''} aria-label="${esc(y.n)}" onchange="S._almS.ll[${k}]=this.checked">
+        <div><b>${esc(y.n)}</b>${c ? `<div class="almCam">🔄 Pidieron <b>${esc(x.n)}</b> (${almCant(x.c, x.u)}) · <button class="lnk small" onclick="almCamQuitar(${k})">deshacer</button></div><div class="small muted">en almacén ${almCant(c.hay, c.u)}</div>`
+          : `<div class="small muted">Piden ${almCant(x.c, x.u)}${x.hay != null ? ' · en almacén ' + almCant(x.hay, x.u) : ''}</div>${x.hay != null && x.hay < x.c ? `<div class="small" style="color:${x.hay > 0 ? 'var(--warn)' : 'var(--err)'};font-weight:800">${x.hay > 0 ? 'No alcanza' : 'Sin existencia'}</div>` : ''}`}
+          ${c ? '' : `<button class="lnk small" onclick="act(this,()=>almCamAbrir(${k}))">🔄 Cambiar</button>`}</div>
+        <div class="row" style="gap:4px;align-items:center"><input class="i q pdvNum" inputmode="decimal" value="${S2.s[k]}" aria-label="Cuánto llevas de ${esc(y.n)}" onchange="S._almS.s[${k}]=Number(this.value)||0"><small>${esc(y.u)}</small></div></div>
+        ${S2.pick === k ? almCamPickHTML(k) : ''}`; }).join('')}
       <div class="btns"><button class="btn pri pill full" style="min-height:52px" onclick="act(this,almSurtirSigue)">Continuar</button></div>`);
     return;
   }
-  const falt = p.items.map((x, k) => ({ x, k, s: S2.ll[k] ? S2.s[k] : 0 })).filter(o => o.s < o.x.c);
+  const falt = p.items.map((x, k) => ({ x, k, s: S2.ll[k] ? S2.s[k] : 0 })).filter(o => !(S2.cam[o.k] && o.s > 0) && o.s < o.x.c);
   modal(`<div class="row between"><h2 style="margin:0">Lo que no llevas</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="aviso warn small" style="margin:8px 0"><b>${falt.length} insumo${falt.length === 1 ? '' : 's'} no va${falt.length === 1 ? '' : 'n'} completo${falt.length === 1 ? '' : 's'}.</b> Elige qué pasa con cada uno.</div>
     <div class="almDec small" style="font-weight:900;border-top:0"><span>Insumo</span><span style="text-align:center">Pedir a proveedor</span><span style="text-align:center">Agotado hasta nuevo aviso</span><span style="text-align:center">Va incompleto</span></div>
@@ -2384,17 +2414,39 @@ function almSurtirPintar() {
     <div class="btns"><button class="btn pill" onclick="S._almS.paso=1;almSurtirPintar()">‹ Regresar</button><button class="btn pri pill" style="flex:1;min-height:52px" onclick="act(this,almSurtirMandar)">Confirmar y mandar</button></div>`);
 }
 async function almSurtirSigue() {
-  const S2 = S._almS, falt = S2.p.items.some((x, k) => (S2.ll[k] ? S2.s[k] : 0) < x.c);
+  const S2 = S._almS, falt = S2.p.items.some((x, k) => !(S2.cam[k] && S2.ll[k] && S2.s[k] > 0) && (S2.ll[k] ? S2.s[k] : 0) < x.c);
   if (S2.ll.some((v, k) => v && !(S2.s[k] > 0))) throw new Error('Escribe cuánto llevas de lo que palomeaste (o quita la palomita)');
   if (falt) { S2.paso = 2; almSurtirPintar(); return; }
   return almSurtirMandar();
 }
 async function almSurtirMandar() {
-  const S2 = S._almS, items = S2.p.items.map((x, k) => ({ k, s: S2.ll[k] ? S2.s[k] : 0, x: S2.x[k] }));
-  const sin = items.find(o => o.s < S2.p.items[o.k].c && !o.x); if (sin) throw new Error(S2.p.items[sin.k].n + ': elige pedir a proveedor, agotado o va incompleto');
+  const S2 = S._almS, items = S2.p.items.map((x, k) => Object.assign({ k, s: S2.ll[k] ? S2.s[k] : 0, x: S2.x[k] }, S2.cam[k] && S2.ll[k] && S2.s[k] > 0 ? { cambio: S2.cam[k].a } : {}));
+  const sin = items.find(o => !o.cambio && o.s < S2.p.items[o.k].c && !o.x); if (sin) throw new Error(S2.p.items[sin.k].n + ': elige pedir a proveedor, agotado o va incompleto');
   S._almAv = await api('almSurtir', { id: S2.p.id, items }); S._almAvT = Date.now();
   cerrarModal(); toast('🚚 Listo: la sucursal ya sabe qué le llega'); almBurbuja();
 }
+/* 3.8.12 · Cambiar lo que piden por otro insumo del almacén (lo pidieron mal o hay otra presentación) */
+async function almCamAbrir(k) {
+  const S2 = S._almS;
+  if (!S2.arts) S2.arts = (await api('almCambioArts', { id: S2.p.id })).arts;
+  S2.pick = S2.pick === k ? -1 : k; S2.q = ''; almSurtirPintar();
+  setTimeout(() => { const e = $('#almCamQ'); if (e) e.focus(); }, 50);
+}
+function almCamPickHTML(k) {
+  const S2 = S._almS, x = S2.p.items[k], q = gNorm(S2.q || '');
+  const l = (S2.arts || []).filter(a => a.a !== x.a && (!q || gNorm(a.n).includes(q))).slice(0, 30);
+  return `<div class="almCamPick"><b>🔄 ¿Qué mandas en lugar de “${esc(x.n)}”?</b>
+    <input class="i" id="almCamQ" placeholder="🔍 Buscar en el almacén…" value="${esc(S2.q || '')}" oninput="S._almS.q=this.value;clearTimeout(S._almS.t);S._almS.t=setTimeout(()=>{almSurtirPintar();const e=$('#almCamQ');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)">
+    ${l.map(a => `<button class="almCamOp" onclick="almCamElegir(${k},'${a.a}')"><b>${esc(a.n)}</b><span class="${a.hay > 0 ? '' : 'muted'}">${almCant(a.hay, a.u)}</span></button>`).join('') || '<div class="small muted" style="padding:8px 0">No encontré ese insumo en el almacén.</div>'}
+    <div class="small muted">Luego escribes cuánto mandas de lo nuevo. A la sucursal le llega con la nota “pidieron… · va…”.</div>
+    <button class="btn pill sm" onclick="S._almS.pick=-1;almSurtirPintar()">Cancelar</button></div>`;
+}
+function almCamElegir(k, a) {
+  const S2 = S._almS, o = (S2.arts || []).find(z => z.a === a); if (!o) return;
+  S2.cam[k] = o; S2.pick = -1; S2.ll[k] = true; S2.s[k] = o.u === S2.p.items[k].u ? Math.min(S2.p.items[k].c, Math.max(0, o.hay) || S2.p.items[k].c) : '';
+  almSurtirPintar();
+}
+function almCamQuitar(k) { const S2 = S._almS, x = S2.p.items[k]; delete S2.cam[k]; S2.s[k] = x.hay != null && x.hay < x.c ? Math.max(0, x.hay) : x.c; S2.ll[k] = x.hay == null || x.hay >= x.c; almSurtirPintar(); }
 /** 3 · Cocina o caja: lo que llega, lo que no y lo que hay que comprar. */
 function almRecibirAbrir(i) {
   const p = ((S._almAv || {}).enCamino || [])[i]; if (!p) return;
@@ -2402,7 +2454,7 @@ function almRecibirAbrir(i) {
   modal(`<div class="row between"><h2 style="margin:0">🚚 Respuesta del almacén</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="small muted">Pedido de las ${esc(p.hora || '')} · surtió ${esc(p.psur || '')}${p.hsur ? ' a las ' + esc(p.hsur) : ''}</div>
     ${lle.length ? `<div class="card" style="border:2px solid var(--pri);margin-top:10px"><b>🚚 En camino · ${lle.length} insumo${lle.length === 1 ? '' : 's'}</b><div class="small muted">Revisa que llegue completo. Si algo llegó distinto, cambia la cantidad.</div>
-      ${p.items.map((x, k) => x.s > 0 ? `<div class="almFila" style="grid-template-columns:1fr auto"><div><b>${esc(x.n)}</b>${x.s < x.c ? `<div class="small" style="color:var(--warn)">de ${almCant(x.c, x.u)} que pidieron</div>` : ''}</div><div class="row" style="gap:4px;align-items:center"><input class="i q pdvNum almR" data-k="${k}" inputmode="decimal" value="${x.s}" aria-label="Llegó de ${esc(x.n)}"><small>${esc(x.u)}</small></div></div>` : '').join('')}
+      ${p.items.map((x, k) => x.s > 0 ? `<div class="almFila" style="grid-template-columns:1fr auto"><div><b>${esc(x.n)}</b>${x.pid ? `<div class="almCam">🔄 Pidieron ${esc(x.pid.n)} (${almCant(x.pid.c, x.pid.u)})</div>` : ''}${!x.pid && x.s < x.c ? `<div class="small" style="color:var(--warn)">de ${almCant(x.c, x.u)} que pidieron</div>` : ''}</div><div class="row" style="gap:4px;align-items:center"><input class="i q pdvNum almR" data-k="${k}" inputmode="decimal" value="${x.s}" aria-label="Llegó de ${esc(x.n)}"><small>${esc(x.u)}</small></div></div>` : '').join('')}
       <div class="btns"><button class="btn pri pill full" style="min-height:50px" onclick="act(this,()=>almRecibir('${p.id}'))">Ya llegó · marcar recibido</button></div><div class="small muted" style="text-align:center">Al marcarlo se suma a tu inventario.</div></div>` : '<div class="aviso warn" style="margin-top:10px">El almacén no pudo mandar nada de este pedido.</div>'}
     ${no.length ? `<div class="aviso err" style="margin-top:10px">🚫 <b>No va a llegar:</b> ${no.map(x => esc(x.n)).join(', ')}. Quedó agotado hasta nuevo aviso y se apagaron los productos que lo llevan.</div>` : ''}
     ${prov.length ? `<div class="aviso warn" style="margin-top:10px">🛒 <b>Pedir a proveedor:</b> ${prov.map(x => esc(x.n) + ' ' + almCant(x.c - x.s, x.u)).join(' · ')}. Quedó en tu lista “por pedir”.</div>` : ''}
@@ -11637,7 +11689,7 @@ function invCapPintar() {
   if (f && f.a) {
     const a = D.arts.find(z => z.id === f.a), hecho = D.hechos.includes(a.id);
     form = hecho ? `<div class="aviso info">Ya registraste <b>${esc(a.nombre)}</b> hoy. Busca otro.</div>` : `<div class="gLin"><b>✔️ ${esc(a.nombre)}</b> <span class="small muted">· el sistema dice ${invTxt(a, a.e)}</span>${esDueno() ? ` <button class="lnk small" onclick="invUnidadModal('${a.id}','${D.nid}',${esc(JSON.stringify({ nombre: a.nombre, u: a.u, base: a.base, factor: a.factor }))},async()=>{const nd=await api('invCapDatos',S._cap.captura?{id:S._cap.captura.id}:{negocioId:S._cap.nid});S._cap.arts=nd.arts;invCapPintar()})">✏️ Cambiar cómo se mide</button>` : ''}
-      ${invCapCantHTML(a.base, a.u, a.tara)}
+      ${invCapCantHTML(a.base, a.u, a.tara, false, a.factor)}
       <div class="row small muted" style="gap:6px;align-items:center;margin-top:6px"><span>⏳ Caduca</span><input class="i" type="date" id="cpV" style="flex:1;padding:5px 8px"><span>opcional</span></div>
       <button class="btn pri pill full" style="margin-top:8px" onclick="act(this,()=>invCapGuardar('existe'))">✅ Confirmar cuánto hay</button></div>`;
   } else if (f && f.nombre) {
@@ -11666,11 +11718,21 @@ function invCapPintar() {
     <div class="btns"><button class="btn pill full" onclick="cerrarModal()">${lib || c.hechos >= c.total ? 'Listo' : 'Hacerlo después'}</button></div>`);
 }
 /** Cantidad directa o, en lo que se mide en peso, pesando con envase (se restan 50 g o lo que pese su envase). */
-function invCapCantHTML(base, u, tara, opc) {
-  const pesar = S._cap.pesar && base === 'g';
-  return `${base === 'g' ? `<div class="pdvTipo" style="margin-top:6px"><button class="${pesar ? '' : 'on'}" onclick="S._cap.pesar=false;invCapPintar()">Contar</button><button class="${pesar ? 'on' : ''}" onclick="S._cap.pesar=true;invCapPintar()">⚖️ Pesar</button></div>` : ''}
-    ${pesar ? `<div class="row" style="gap:6px;margin-top:6px"><div class="grow"><label class="f">Peso con envase (g)</label><input class="i pdvNum" id="cpPeso" inputmode="decimal" oninput="invCapNeto()"></div><div class="grow"><label class="f">Envase (g)</label><input class="i pdvNum" id="cpTara" inputmode="decimal" value="${tara == null ? 50 : tara}" oninput="invCapNeto()"></div></div><div class="small" id="cpNeto" style="margin-top:4px"></div>`
+function invCapCantHTML(base, u, tara, opc, factor) {
+  const pzOk = invPzAbOk(base, u, factor), pzab = S._cap.pzab && pzOk, pesar = S._cap.pesar && base === 'g' && !pzab;
+  return `${base === 'g' || pzOk ? `<div class="pdvTipo" style="margin-top:6px"><button class="${pesar || pzab ? '' : 'on'}" onclick="S._cap.pesar=false;S._cap.pzab=false;invCapPintar()">Contar</button>${base === 'g' ? `<button class="${pesar ? 'on' : ''}" onclick="S._cap.pesar=true;S._cap.pzab=false;invCapPintar()">⚖️ Pesar</button>` : ''}${pzOk ? `<button class="${pzab ? 'on' : ''}" onclick="S._cap.pzab=true;S._cap.pesar=false;invCapPintar()">📦 Piezas + abierto</button>` : ''}</div>` : ''}
+    ${pzab ? `<div class="row" style="gap:6px;margin-top:6px"><div class="grow"><label class="f">Cerrad${/^(bolsa|caja|lata|botella|pieza|charola|barra|cubeta|garrafa)/i.test(u) ? 'a' : 'o'}s (${esc(u)})</label><input class="i pdvNum" id="cpPz1" inputmode="decimal" placeholder="0" oninput="invPzAbTot('cpPz1','cpAb','cpPzT',${factor},'${esc(u)}','${base}')"></div><div class="grow"><label class="f">Abierto (${base})</label><input class="i pdvNum" id="cpAb" inputmode="decimal" placeholder="0" oninput="invPzAbTot('cpPz1','cpAb','cpPzT',${factor},'${esc(u)}','${base}')"></div></div><div class="small" id="cpPzT" style="margin-top:4px">Cada ${esc(u)} trae ${pedCant(factor)} ${base}.</div>`
+    : pesar ? `<div class="row" style="gap:6px;margin-top:6px"><div class="grow"><label class="f">Peso con envase (g)</label><input class="i pdvNum" id="cpPeso" inputmode="decimal" oninput="invCapNeto()"></div><div class="grow"><label class="f">Envase (g)</label><input class="i pdvNum" id="cpTara" inputmode="decimal" value="${tara == null ? 50 : tara}" oninput="invCapNeto()"></div></div><div class="small" id="cpNeto" style="margin-top:4px"></div>`
       : `<label class="f">¿Cuánto hay? (${esc(u)})${opc ? ' <span class="small muted">· opcional</span>' : ''}</label><input class="i pdvNum" id="cpC" inputmode="decimal"${opc ? ' placeholder="Déjalo vacío si no lo contaste"' : ''}>`}`;
+}
+/* 3.8.12 · Piezas cerradas + lo abierto (en g o ml): la app suma y convierte a la unidad del insumo */
+const invPzAbOk = (base, u, factor) => (base === 'g' || base === 'ml') && Number(factor) > 1 && !['kg', 'g', 'l', 'ml', 'pza', 'oz', 'oz fl'].includes(String(u || '').toLowerCase()); // solo envases: pieza, barra, bolsa, galón…
+const invPzAbCant = (pz, ab, factor) => Math.round(((Number(pz) || 0) + (Number(ab) || 0) / Number(factor)) * 10000) / 10000;
+function invPzAbTot(idPz, idAb, idT, factor, u, base) {
+  const pz = ($('#' + idPz) || {}).value, ab = ($('#' + idAb) || {}).value, e = $('#' + idT); if (!e) return;
+  if (pz === '' && ab === '') { e.textContent = 'Cada ' + u + ' trae ' + pedCant(factor) + ' ' + base + '.'; return; }
+  const tot = (Number(pz) || 0) * factor + (Number(ab) || 0), kg = base === 'g' ? 'kg' : 'L';
+  e.innerHTML = `Total: <b>${pedCant(invPzAbCant(pz, ab, factor))} ${esc(u)}</b> = ${tot >= 1000 ? pedCant(tot / 1000) + ' ' + kg : pedCant(tot) + ' ' + base} <span class="muted">(${pedCant(Number(pz) || 0)} × ${pedCant(factor)} ${base} + ${pedCant(Number(ab) || 0)} ${base})</span>`;
 }
 function invCapNeto() {
   const p = Number(($('#cpPeso') || {}).value), t = Number(($('#cpTara') || {}).value) || 0, e = $('#cpNeto'); if (!e) return;
@@ -11679,14 +11741,15 @@ function invCapNeto() {
 function invCapBuscar(v) {
   const D = S._cap, q = String(v || '').trim(); if (!q) { D.f = null; invCapPintar(); return; }
   const a = D.arts.find(z => gNorm(z.nombre) === gNorm(q));
-  D.f = a ? { a: a.id } : { nombre: q, u: 'pza' }; D.pesar = false; invCapPintar();
-  setTimeout(() => { const el = $('#cpC') || $('#cpPeso'); if (el) el.focus(); }, 50);
+  D.f = a ? { a: a.id } : { nombre: q, u: 'pza' }; D.pesar = false; D.pzab = false; invCapPintar();
+  setTimeout(() => { const el = $('#cpC') || $('#cpPeso') || $('#cpPz1'); if (el) el.focus(); }, 50);
 }
 async function invCapGuardar(tipo) {
   const D = S._cap, f = D.f, v = id => ($('#' + id) || {}).value;
   const d = Object.assign({ tipo, caducidad: v('cpV') || '' }, D.captura ? { id: D.captura.id } : { negocioId: D.nid });
   const opc = tipo === 'nuevo' && D.libre && !D.captura; // 3.5.7: desde la burbuja, el conteo inicial es opcional
-  if (D.pesar && $('#cpPeso')) { if (!v('cpPeso')) { if (!opc) throw new Error('Escribe el peso'); } else { d.peso = Number(v('cpPeso')); d.tara = v('cpTara') === '' ? 50 : Number(v('cpTara')); } }
+  if (D.pzab && $('#cpPz1')) { const pz = v('cpPz1'), ab = v('cpAb'); if (pz === '' && ab === '') { if (!opc) throw new Error('¿Cuánto hay?'); } else d.cantidad = invPzAbCant(pz, ab, (D.arts.find(z => z.id === f.a) || {}).factor || 1); }
+  else if (D.pesar && $('#cpPeso')) { if (!v('cpPeso')) { if (!opc) throw new Error('Escribe el peso'); } else { d.peso = Number(v('cpPeso')); d.tara = v('cpTara') === '' ? 50 : Number(v('cpTara')); } }
   else { if (v('cpC') === '' || v('cpC') == null) { if (!opc) throw new Error('¿Cuánto hay?'); } else d.cantidad = Number(v('cpC')); }
   if (tipo === 'existe') d.a = f.a;
   else { const env = $('#cpPz') ? envaseLeer('cpPz') : { factor: '', base: '' }; if ($('#cpPz') && !(env.factor > 0)) throw new Error('¿Qué trae cada ' + v('cpU') + '?'); Object.assign(d, { nombre: f.nombre, u: v('cpU') || 'pza', piezas: env.factor, base: env.base }, taxLeer(f.tx || {})); }
@@ -11885,12 +11948,13 @@ function invConteoCompleto(id) {
   const arts = D.arts.filter(a => ids.includes(a.id)), areas = [...new Set(arts.map(a => a.area || 'Sin área'))];
   modal(`<div class="row between"><h2 style="margin:0">🔢 ${id ? 'Inventario semanal' : 'Contar inventario'}</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
     <div class="small muted" style="margin:4px 0 8px">Cuenta lo que hay realmente. Lo que dejes en blanco no se toca.</div>
-    <div style="max-height:58vh;overflow:auto">${areas.map(ar => `<h3 style="margin:10px 0 4px">${esc(ar)}</h3>${arts.filter(a => (a.area || 'Sin área') === ar).map(a => `<div class="row between" style="gap:6px;padding:4px 0"><span class="grow">${esc(a.nombre)}</span><input class="i pdvNum icT" data-a="${a.id}" inputmode="decimal" style="width:90px"><span class="small" style="min-width:40px">${esc(a.u)}</span></div>`).join('')}`).join('')}</div>
+    <div style="max-height:58vh;overflow:auto">${areas.map(ar => `<h3 style="margin:10px 0 4px">${esc(ar)}</h3>${arts.filter(a => (a.area || 'Sin área') === ar).map(a => `<div class="row between" style="gap:6px;padding:4px 0"><span class="grow">${esc(a.nombre)}${invPzAbOk(a.base, a.u, a.factor) ? `<br><button class="lnk small" onclick="const b=this.closest('.row').nextElementSibling;b.hidden=!b.hidden">📦 + abierto</button>` : ''}</span><input class="i pdvNum icT" id="icT_${a.id}" data-a="${a.id}" inputmode="decimal" style="width:90px" ${invPzAbOk(a.base, a.u, a.factor) ? `oninput="invPzAbTot('icT_${a.id}','icA_${a.id}','icS_${a.id}',${a.factor},'${esc(a.u)}','${a.base}')"` : ''}><span class="small" style="min-width:40px">${esc(a.u)}</span></div>${invPzAbOk(a.base, a.u, a.factor) ? `<div hidden style="padding:0 0 6px"><div class="row" style="gap:6px;justify-content:flex-end;align-items:center"><span class="small muted">Cerrados a la izquierda · abierto:</span><input class="i pdvNum icA" id="icA_${a.id}" data-a="${a.id}" data-f="${a.factor}" inputmode="decimal" style="width:90px" placeholder="0" oninput="invPzAbTot('icT_${a.id}','icA_${a.id}','icS_${a.id}',${a.factor},'${esc(a.u)}','${a.base}')"><span class="small" style="min-width:40px">${a.base}</span></div><div class="small" id="icS_${a.id}" style="text-align:right"></div></div>` : ''}`).join('')}`).join('')}</div>
     <div class="btns"><button class="btn pri pill full" onclick="act(this,()=>invConteoCompletoGuardar('${id}'))">✅ Guardar conteo</button></div>`);
 }
 async function invConteoCompletoGuardar(id) {
   const val = {}; let n = 0;
-  document.querySelectorAll('.icT').forEach(i => { val[i.dataset.a] = i.value.trim() === '' ? '' : (n++, Number(i.value)); });
+  document.querySelectorAll('.icT').forEach(i => { const ab = $('#icA_' + i.dataset.a), abV = ab && !ab.closest('[hidden]') ? ab.value.trim() : '';
+    val[i.dataset.a] = i.value.trim() === '' && abV === '' ? '' : (n++, abV !== '' ? invPzAbCant(i.value, abV, ab.dataset.f) : Number(i.value)); });
   if (!n) throw new Error('Cuenta al menos un insumo');
   const r = await api('invContar', id ? { id, valores: val } : { lugar: S._iv.lugar, valores: Object.fromEntries(Object.entries(val).filter(([, v]) => v !== '')) });
   S._iv.D = r.panel; cerrarModal();
