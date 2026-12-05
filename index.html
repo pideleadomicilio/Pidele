@@ -1166,7 +1166,7 @@ details.invCat>summary .e{font-size:20px}details.invCat>.card{margin-top:4px}.in
 .concTit{margin:0;font-size:24px;letter-spacing:.3px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .concMsg{position:relative;font-size:16px;line-height:1.5;margin:12px 4px 16px;text-align:center;color:#FDF3DA}
 .concWrap .aviso{position:relative}
-.concTab{position:relative;display:grid;gap:14px 12px;margin-top:10px;padding-top:10px}
+.concTab{position:relative;display:grid;gap:14px 12px;margin-top:10px;padding-top:10px}.concTab>*{min-width:0}.concCaja.ab .p,.concCaja.ab .n{max-width:100%;overflow-wrap:anywhere;text-align:center}@media(max-width:420px){.concTab{gap:10px 8px}.concCaja.ab .p{font-size:10.5px}}
 .concCaja{position:relative;aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:#fff;animation:concFlota 3.2s ease-in-out infinite;animation-delay:var(--d,0s);filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
 @keyframes concFlota{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-1.5deg)}}
 .concCaja .cuerpo{position:absolute;left:8%;right:8%;bottom:0;top:30%;border-radius:8px;background:var(--a);background-image:linear-gradient(90deg,transparent 43%,#F4D27A 43%,#F4D27A 57%,transparent 57%),var(--pat,none);box-shadow:inset 0 -8px 0 rgba(0,0,0,.12)}
@@ -4350,7 +4350,7 @@ function concPintar(revela) {
       : c.yaAbri ? `<div class="aviso ok" style="margin:8px 0">🎁 Tu regalo: <b>${esc(c.miPremio)}</b> (caja ${c.miCaja + 1})</div>`
       : !c.abierto ? `<div class="aviso info" style="margin:8px 0">Las cajas se abren el ${new Date(c.abre).toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' })}.</div>`
       : c.invitado ? `<p class="concMsg">${esc(c.mensaje || CONC_MSG)}</p>` : '<div class="aviso info" style="margin:8px 0">Este tablero es del equipo. Aquí ves quién ya descubrió su regalo.</div>'}
-    <div class="concTab" style="grid-template-columns:repeat(4,1fr)">${Array.from({ length: c.nCajas }, (_, i) => caja(i)).join('')}</div>
+    <div class="concTab" style="grid-template-columns:repeat(4,minmax(0,1fr))">${Array.from({ length: c.nCajas }, (_, i) => caja(i)).join('')}</div>
     ${C.r.dueno ? `<button class="btn pill full" style="margin-top:10px" onclick="act(this,concEditar)">⚙️ Ver asignaciones y avisos</button>` : ''}</div>`);
 }
 async function concElegir(i) {
