@@ -1069,7 +1069,12 @@ html.tEsf #invEsf::after{content:'';position:absolute;top:-17px;left:50%;width:1
 .masT{background:var(--card);border:0;border-radius:18px;padding:12px 6px 10px;text-align:center;box-shadow:var(--sh);font:inherit;font-weight:800;font-size:14.5px;line-height:1.2;min-height:96px;color:var(--tx);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .masT span{font-size:30px;line-height:1}.masT:active{transform:scale(.97)}
 .masT{position:relative}.masT i{position:absolute;top:7px;right:8px;background:#C8202F;color:#fff;font-style:normal;font-size:11.5px;font-weight:900;border-radius:9px;padding:1px 7px}
-.masT.reg{background:linear-gradient(135deg,#C8202F,#8E1520);color:#fff}.masT.reg i{background:#fff;color:#C8202F}
+.masT.reg{background:linear-gradient(135deg,#C8202F,#8E1520);color:#fff}
+.recChip{display:inline-block;border:0;border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:800;margin-top:4px;cursor:pointer;white-space:nowrap}.recChip.ok{background:#E1EEDA;color:#2F5E22}.recChip.w{background:#FFF0D6;color:#8a5a00}.recChip.no{background:#FBE1E1;color:#a3202c}
+.recTabs{display:flex;gap:6px;margin:8px 0;overflow-x:auto}.recTabs button{flex:1;min-width:90px;border:1.5px solid var(--ln);background:var(--card);border-radius:12px;padding:7px 4px;font:inherit;cursor:pointer}.recTabs button small{display:block;font-size:11px;opacity:.8}.recTabs button.on{background:var(--pri,#3B5E2B);border-color:var(--pri,#3B5E2B);color:#fff}
+.recCopia{background:#EEF4FF;color:#1f4a9a;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700}
+.recSec{font-weight:900;font-size:12.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px}
+.recIt{display:flex;gap:6px;align-items:center;margin-top:6px}.recIt select{flex:2;min-width:0}.recIt input{flex:0 0 74px;width:74px;text-align:right}.recIt input.ch{border-color:#E0A400;background:#FFF7E0}.recIt .small{min-width:26px}.masT.reg i{background:#fff;color:#C8202F}
 .masFila{display:flex;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--ln);background:none;width:100%;font:inherit;color:var(--tx);text-decoration:none;cursor:pointer;text-align:left}.masFila:last-child{border-bottom:0}.masFila span:first-child{font-size:22px}
 .masSalir{margin:14px 0 6px;border-color:var(--err);color:var(--err)}
 /* 3.0 · visual */
@@ -1536,7 +1541,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.7';
+const APP_VER = '3.8.8';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -2725,7 +2730,7 @@ const VISTAS = {
   ventas: () => vVentas(), admNegocio: () => vMas(), mas: () => vMas(),
   entrar: () => vLogin(), nuevaClave: vNuevaClave, inicio: vInicio, buscar: vBuscar, negocio: vNegocio, carrito: vCarrito, entrega: vEntrega, pago: vPago, listo: vListo,
   pedidos: vPedidos, pedido: vPedido, perfil: vPerfil, monedero: vMonedero, monederoAlta: vMonederoAlta, tablero: vTablero, repartidores: vRepartidores, oferta: vOferta,
-  inicioEq: () => vInicioEq(), revision: vRevision, aprende: vAprende, operacion: vOperacion, almacen: vAlmacen, inventarioCfg: vInventarioCfg, inventario: vInventario, negPedidos: vNegPedidos, cocina: vCocina, caja: vCaja, planIOS: vPlanIOS, facLink: vFacLink, cliInv: vCliInv, vender: vVender, nuevoPedido: vNuevoPedido, nomina: vNomina, facturas: vFacturas, equipo: vEquipo, seguir: vSeguir, capturaTel: vCapturaTel, menu: vMenu, promos: vPromos, miNegocio: vMiNegocio, suscripcion: vSuscripcion, elegirPlan: vElegirPlan, adminCobros: vAdminCobros,
+  inicioEq: () => vInicioEq(), recetas: () => vRecetas(), revision: vRevision, aprende: vAprende, operacion: vOperacion, almacen: vAlmacen, inventarioCfg: vInventarioCfg, inventario: vInventario, negPedidos: vNegPedidos, cocina: vCocina, caja: vCaja, planIOS: vPlanIOS, facLink: vFacLink, cliInv: vCliInv, vender: vVender, nuevoPedido: vNuevoPedido, nomina: vNomina, facturas: vFacturas, equipo: vEquipo, seguir: vSeguir, capturaTel: vCapturaTel, menu: vMenu, promos: vPromos, miNegocio: vMiNegocio, suscripcion: vSuscripcion, elegirPlan: vElegirPlan, adminCobros: vAdminCobros,
   disponibles: vDisponibles, entregas: vEntregas, historialRep: vHistorialRep, compartido: vCompartido,
   ciudades: vCiudades, admin: vAdmin, adminUsuarios: vAdminUsuarios, adminPedidos: vAdminPedidos, adminConfig: vAdminConfig, adminComisiones: vAdminComisiones, adminEstadisticas: vAdminEstadisticas, moderacion: vModeracion
 };
@@ -11162,6 +11167,9 @@ function invProdHTML() {
 function invProdLeer() { const P = S._ivProd, ri = ($('#ivRi') || {}).value; P.rinde = ri === '' ? (P.modo === 'porcionar' ? 0 : P.rinde) : Number(ri) || P.rinde; const nv = ($('#ivNiv') || {}).value; if (nv !== undefined) P.nivel = Number(nv) || 0; return { modo: P.modo, rinde: P.rinde, ult: P.ult || '', nivel: P.nivel || 0, asig: P.asig || [], usa: P.usa.filter(x => x.a && x.c > 0) }; }
 /* --- receta del producto --- */
 async function recetaCargar(p) {
+  // 3.8.8: la receta ya no se arma aquí: tiene su propia pantalla (por variante y por área)
+  if (invOpOn() && $('#recBox')) { $('#recBox').innerHTML = p.id ? `<div class="card recCard" style="box-shadow:none;border:1.5px solid var(--ln);padding:10px;margin:10px 0"><b>🧾 Receta</b> ${recChip(p, true)}<div class="small muted">Ingredientes, desechables y para llevar, con una receta por variante.</div><button class="btn sm pri pill" style="margin-top:6px" onclick="cerrarModal();act(null,()=>recAbrir('${p.id}'))">🧾 Editar receta</button></div>` : '<div class="small muted" style="margin:10px 0">🧾 Guarda el producto y después arma su receta con el botón 🧾 del menú.</div>'; }
+  S._rec = { activo: false }; return;
   S._rec = { activo: false, arts: [], r: JSON.parse(JSON.stringify(p.receta && !Array.isArray(p.receta) ? p.receta : { b: [], v: {}, x: {}, o: {} })), pid: p.id || '' };
   ['b'].forEach(k => { S._rec.r[k] = S._rec.r[k] || []; }); ['v', 'x', 'o'].forEach(k => { S._rec.r[k] = S._rec.r[k] || {}; });
   if (!invOpOn() || !$('#recBox')) return;
@@ -11202,6 +11210,114 @@ function recetaPintar() {
       ${nm.vars.map(n => sub('v', n, 'Variante <b>' + esc(n) + '</b> lleva otra receta')).join('')}
       ${nm.exs.map(n => sub('x', n, 'Extra <b>' + esc(n) + '</b> lleva')).join('')}
       ${nm.ops.map(n => sub('o', n, 'Opción <b>' + esc(n) + '</b> lleva')).join('')}</details>` : ''}</div>`;
+}
+/* ============ 3.8.8 · RECETAS: su propia pantalla, una por variante, y por área (cocina / barra) ============ */
+function recEstado(p) {
+  const r = p.receta || {}, vars = (p.variantes || []).map(v => v.nombre).filter(Boolean), tiene = l => !!(l && l.length);
+  if (!vars.length) return tiene(r.b) ? ['ok', 'Receta ✓'] : ['no', 'Sin receta'];
+  const falta = vars.filter(v => !tiene((r.v || {})[v])).length;
+  if (!falta) return ['ok', 'Receta ✓'];
+  if (falta === vars.length) return tiene(r.b) ? ['w', 'Sin separar por variante'] : ['no', 'Sin receta'];
+  return ['w', 'Falta' + (falta > 1 ? 'n ' + falta + ' variantes' : ' 1 variante')];
+}
+function recChip(p, solo) {
+  const [k, t] = recEstado(p);
+  return solo ? `<span class="recChip ${k}">🧾 ${t}</span>` : `<button class="recChip ${k}" onclick="event.stopPropagation();act(this,()=>recAbrir('${p.id}'))">🧾 ${t}</button>`;
+}
+async function recDatos(forzar) {
+  if (!forzar && S._rcs && S._rcs.nid === S.negocio.id) return S._rcs;
+  const r = await api('recetasDatos', { negocioId: S.negocio.id }); r.nid = S.negocio.id; S._rcs = r; return r;
+}
+async function vRecetas() {
+  if (!S.negocio) return ir('perfil');
+  html('<h2 style="margin:4px 0">🧾 Recetas</h2><div class="cargando">Cargando…</div>');
+  let R; try { R = await recDatos(true); } catch (e) { return html(`<h2 style="margin:4px 0">🧾 Recetas</h2><div class="aviso warn">${esc(e.message)}</div>`); }
+  recListaPintar();
+}
+function recListaPintar() {
+  const R = S._rcs; if (!R || S.vista !== 'recetas') return;
+  const f = S._rcF || '', mios = R.productos.filter(p => R.todo || p.puede);
+  const l = mios.filter(p => f !== 'falta' || recEstado(p)[0] !== 'ok'), cats = [...new Set(l.map(p => p.categoria))];
+  const quien = R.quien ? `<div class="card"><b>👩‍🍳 Quién arma las recetas</b><div class="small muted">Según el área de cada quien en 👥 Personal. Tú y el gerente pueden cambiar todas.</div>
+    ${R.quien.map(q => `<div style="margin-top:8px"><b>🏪 ${esc(q.nombre)}</b><div class="small">🍳 <b>Cocina:</b> ${q.cocina.length ? esc(q.cocina.join(', ')) : '<span class="muted">nadie</span>'}</div><div class="small">🍹 <b>Barra:</b> ${q.barra.length ? esc(q.barra.join(', ')) : '<span class="muted">nadie</span>'}</div>${q.sin.length ? `<div class="small" style="color:var(--err,#b3261e)">⚠️ <b>Sin área</b> (no pueden armar recetas): ${esc(q.sin.join(', '))}</div>` : ''}</div>`).join('')}</div>` : '';
+  const yo = R.todo ? '' : R.area ? `<div class="aviso info">Tú armas las recetas de <b>${R.area === 'barra' ? '🍹 Barra' : '🍳 Cocina'}</b>.</div>` : '<div class="aviso warn">Aún no tienes área (Cocina o Barra): pide al dueño que te la asigne para armar recetas.</div>';
+  const nF = mios.filter(p => recEstado(p)[0] !== 'ok').length;
+  html(`<div class="row between"><h2 style="margin:4px 0">🧾 Recetas</h2><button class="lnk small" onclick="act(this,vRecetas)">↻</button></div>
+    ${!R.activo ? '<div class="aviso warn">Para armar recetas hace falta el inventario activo.</div>' : ''}${quien}${yo}
+    <div class="tabChips"><button class="${f ? '' : 'on'}" onclick="S._rcF='';recListaPintar()">Todas (${mios.length})</button><button class="${f ? 'on' : ''}" onclick="S._rcF='falta';recListaPintar()">Por armar (${nF})</button></div>
+    ${cats.map(c => `<h3 style="margin:14px 0 6px">${esc(c)}${(l.find(p => p.categoria === c) || {}).barra ? ' <span class="small muted">🍹 barra</span>' : ''}</h3><div class="card">${l.filter(p => p.categoria === c).map(p => `<div class="row between" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--ln);cursor:pointer" onclick="act(null,()=>recAbrir('${p.id}'))"><span class="grow"><b>${esc(p.nombre)}</b><br><span class="small muted">${money(p.precio)}${p.variantes.length ? ' · ' + p.variantes.length + ' variante' + (p.variantes.length > 1 ? 's' : '') : ''}</span></span>${recChip(p, true)}</div>`).join('')}</div>`).join('') || '<div class="vacio"><span class="big">🧾</span>No hay productos aquí.</div>'}<div style="height:80px"></div>`);
+}
+async function recAbrir(pid) {
+  const R = await recDatos(), p = R.productos.find(x => x.id === pid);
+  if (!p) throw new Error('No encontré el producto (recarga)');
+  const vars = p.variantes.map(v => v.nombre), r = JSON.parse(JSON.stringify(p.receta || {}));
+  r.b = r.b || []; ['v', 'x', 'o'].forEach(k => r[k] = r[k] || {});
+  // desechables: con variantes, cada variante lleva los suyos
+  let de = JSON.parse(JSON.stringify(p.desech || []));
+  if (vars.length) de = [].concat(...de.map(x => x.v ? [x] : vars.map(v => Object.assign({}, x, { v }))));
+  S._re = { p, vars, tab: vars[0] || '', r, de, src: {}, copia: {} };
+  recEnsure(S._re.tab); recPintar();
+}
+/** Al entrar a una variante sin receta propia, se copia la de la anterior (o la del producto). */
+function recEnsure(tab) {
+  const E = S._re; if (!tab) return;
+  if (!(E.r.v[tab] && E.r.v[tab].length)) {
+    const i = E.vars.indexOf(tab), prev = E.vars.slice(0, i).reverse().find(v => E.r.v[v] && E.r.v[v].length);
+    const de = prev || (E.r.b.length ? '' : null);
+    if (de !== null) { E.r.v[tab] = JSON.parse(JSON.stringify(prev ? E.r.v[prev] : E.r.b)); E.copia[tab] = prev || 'la receta anterior'; E.src[tab] = JSON.parse(JSON.stringify(E.r.v[tab]));
+      if (prev && !E.de.some(x => x.v === tab)) E.de = E.de.concat(E.de.filter(x => x.v === prev).map(x => Object.assign({}, x, { v: tab }))); }
+    else E.r.v[tab] = [];
+  }
+}
+const recIng = () => { const E = S._re; return E.tab ? E.r.v[E.tab] : E.r.b; };
+const recDes = ll => S._re.de.filter(x => !!x.ll === ll && (S._re.tab ? x.v === S._re.tab : !x.v));
+function recPintar() {
+  const E = S._re, p = E.p, R = S._rcs, A = R.arts, ed = p.puede, dis = ed ? '' : 'disabled';
+  const art = id => A.find(a => a.id === id) || {}, src = E.src[E.tab] || [];
+  const opts = (sel, des) => `<option value="">Elige…</option>${A.filter(a => des ? a.des || a.id === sel : !a.des || a.id === sel).map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${a.tipo === 'prep' ? '🏭 ' : ''}${esc(a.nombre)}</option>`).join('')}${des && !A.some(a => a.des) ? A.map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('') : ''}`;
+  const filaI = (x, i) => { const a = art(x.a), s0 = src.find(y => y.a === x.a), ch = E.copia[E.tab] && (!s0 || s0.c !== x.c);
+    return `<div class="recIt"><select class="i" ${dis} onchange="recCambia('i',${i},'a',this.value)">${opts(x.a, false)}</select><input class="i pdvNum ${ch ? 'ch' : ''}" ${dis} inputmode="decimal" value="${x.c || ''}" placeholder="0" onchange="recCambia('i',${i},'c',this.value)"><span class="small muted">${a.id ? esc(invBaseU(a)) : ''}</span>${ed ? `<button class="btn sm err" onclick="recCambia('i',${i},'x')" aria-label="Quitar">✕</button>` : ''}</div>`; };
+  const filaD = (x, ll) => { const i = E.de.indexOf(x);
+    return `<div class="recIt"><select class="i" ${dis} onchange="recCambia('d',${i},'a',this.value)">${opts(x.a, true)}</select><input class="i pdvNum" ${dis} inputmode="decimal" value="${x.c || ''}" placeholder="1" onchange="recCambia('d',${i},'c',this.value)"><span class="small muted">pza</span>${ed ? `<button class="btn sm err" onclick="recCambia('d',${i},'x')" aria-label="Quitar">✕</button>` : ''}</div>`; };
+  const ing = recIng(), dS = recDes(false), dL = recDes(true);
+  const pv = E.tab ? (p.variantes.find(v => v.nombre === E.tab) || {}).precio || p.precio : p.precio;
+  const costo = ing.concat(dS).reduce((s, x) => s + (Number(x.c) || 0) * (art(x.a).cb || 0), 0), cL = dL.reduce((s, x) => s + (Number(x.c) || 0) * (art(x.a).cb || 0), 0);
+  const listo = v => !!(E.r.v[v] && E.r.v[v].length), sig = E.vars[E.vars.indexOf(E.tab) + 1];
+  const exops = p.exs.map(n => ['x', n, 'Extra']).concat(p.ops.map(n => ['o', n, 'Opción']));
+  modal(`<div class="row between"><h2 style="margin:0">🧾 ${esc(p.nombre)}</h2><button class="redondo" onclick="cerrarModal();if(S.vista==='recetas')recListaPintar()" aria-label="Cerrar">✕</button></div>
+    ${ed ? '' : `<div class="aviso info" style="margin:6px 0">Solo consulta: esta receta la arma ${p.barra ? 'la 🍹 barra' : 'la 🍳 cocina'}.</div>`}
+    ${E.vars.length ? `<div class="recTabs">${E.vars.map(v => `<button class="${v === E.tab ? 'on' : ''}" onclick="recTab(${esc(JSON.stringify(v)).replace(/"/g, '&quot;')})"><b>${esc(v)}</b><small>${v === E.tab ? 'editando' : listo(v) ? '✓ lista' : 'falta'}</small></button>`).join('')}</div>` : ''}
+    ${E.copia[E.tab] ? `<div class="recCopia">📋 Copiada de <b>${esc(E.copia[E.tab])}</b>: solo cambia lo que sea distinto</div>` : ''}
+    <div class="card recCard" style="box-shadow:none;border:1.5px solid var(--ln);padding:10px;margin:8px 0">
+      <div class="recSec">🥕 Ingredientes</div>${ing.map(filaI).join('')}${ed ? `<button class="lnk small" onclick="recCambia('i',-1,'+')">➕ Ingrediente</button>` : ''}
+      <div class="recSec">🥤 Desechables (siempre)</div>${dS.map(x => filaD(x, false)).join('')}${ed ? `<button class="lnk small" onclick="recCambia('d',-1,'+',0)">➕ Desechable</button>` : ''}
+      <div class="recSec">🛍️ Solo para llevar</div>${dL.map(x => filaD(x, true)).join('')}${ed ? `<button class="lnk small" onclick="recCambia('d',-1,'+',1)">➕ Para llevar</button>` : ''}
+      <div class="recCosto row between"><span>Costo <b>${money(costo)}</b>${cL ? ` <span class="small muted">(+${money(cL)} para llevar)</span>` : ''} · precio ${money(pv)}</span>${pv ? `<b style="color:${costo / pv > 0.4 ? 'var(--err,#b3261e)' : 'var(--ok,#2F7D46)'}">margen ${Math.round((1 - costo / pv) * 100)}%</b>` : ''}</div>
+    </div>
+    ${exops.length ? `<details class="invCat"><summary><b class="grow">➕ Extras y opciones</b><span class="small muted">lo que agregan</span></summary>${exops.map(([k, n, t]) => `<div style="margin:8px 0"><div class="small"><b>${t}: ${esc(n)}</b> lleva además</div>${(E.r[k][n] || []).map((x, i) => `<div class="recIt"><select class="i" ${dis} onchange="recCambiaX('${k}',${esc(JSON.stringify(n)).replace(/"/g, '&quot;')},${i},'a',this.value)">${opts(x.a, false)}</select><input class="i pdvNum" ${dis} inputmode="decimal" value="${x.c || ''}" onchange="recCambiaX('${k}',${esc(JSON.stringify(n)).replace(/"/g, '&quot;')},${i},'c',this.value)"><span class="small muted">${art(x.a).id ? esc(invBaseU(art(x.a))) : ''}</span>${ed ? `<button class="btn sm err" onclick="recCambiaX('${k}',${esc(JSON.stringify(n)).replace(/"/g, '&quot;')},${i},'x')">✕</button>` : ''}</div>`).join('')}${ed ? `<button class="lnk small" onclick="recCambiaX('${k}',${esc(JSON.stringify(n)).replace(/"/g, '&quot;')},-1,'+')">➕ Insumo</button>` : ''}</div>`).join('')}</details>` : ''}
+    ${ed ? `<button class="btn pri pill full" style="margin-top:8px" onclick="act(this,()=>recGuardar(${sig ? esc(JSON.stringify(sig)).replace(/"/g, '&quot;') : 'null'}))">${sig ? `Guardar y seguir con "${esc(sig)}" ›` : 'Guardar receta'}</button>` : ''}`);
+}
+function recTab(v) { S._re.tab = v; recEnsure(v); recPintar(); }
+function recCambia(t, i, f, v) {
+  const E = S._re;
+  if (t === 'i') { const l = recIng(); if (f === '+') l.push({ a: '', c: 0 }); else if (f === 'x') l.splice(i, 1); else if (f === 'a') l[i].a = v; else l[i].c = Number(v) || 0; }
+  else { if (f === '+') E.de.push(Object.assign({ a: '', c: 1, ll: !!v }, E.tab ? { v: E.tab } : {})); else if (f === 'x') E.de.splice(i, 1); else if (f === 'a') E.de[i].a = v; else E.de[i].c = Number(v) || 0; }
+  setTimeout(recPintar, 0);
+}
+function recCambiaX(k, n, i, f, v) {
+  const l = S._re.r[k][n] = S._re.r[k][n] || [];
+  if (f === '+') l.push({ a: '', c: 0 }); else if (f === 'x') l.splice(i, 1); else if (f === 'a') l[i].a = v; else l[i].c = Number(v) || 0;
+  setTimeout(recPintar, 0);
+}
+async function recGuardar(sig) {
+  const E = S._re, r = JSON.parse(JSON.stringify(E.r));
+  if (E.vars.length) { Object.keys(r.v).forEach(v => { if (!E.vars.includes(v)) delete r.v[v]; }); const pri = E.vars.find(v => r.v[v] && r.v[v].length); r.b = pri ? r.v[pri].slice() : r.b; }
+  const x = await api('recetaGuardar', { negocioId: S.negocio.id, productoId: E.p.id, receta: r, desech: E.de });
+  E.p.receta = x.receta; E.p.desech = x.desech; E.src = {}; E.copia = {};
+  try { (S._prods || []).forEach(q => { if (q.id === E.p.id) q.receta = x.receta; }); } catch (e) { }
+  toast('🧾 Receta guardada ✓');
+  if (sig) { recTab(sig); return; }
+  cerrarModal(); if (S.vista === 'recetas') recListaPintar(); else if (S.vista === 'menu') vMenu();
 }
 /*
  * 3.5.9 · Empaques: charola chica, charola grande y bolsa de papel (sin costo para el cliente).
@@ -16529,6 +16645,7 @@ function vInicioEq() {
       funOn('personal', 'asistencia') ? t('🕒', 'Checar', 'asisMenu') : '',
       opDisponible() ? t('✅', 'Mis tareas', "()=>ir('operacion')") : '',
       inv ? t('📦', 'Inventario', '()=>invEsfAbrir()', '', inv.pend ? `<i>${inv.pend}</i>` : '') : '',
+      invOpOn() ? t('🧾', 'Recetas', "()=>ir('recetas')") : '',
       caja && pdvPuede('dc') && funOn('caja', 'gastos') ? t('💸', 'Registrar gasto', "async()=>{await ir('caja');PDV.tab='gastos';PDV.cuentaId='';pintarCaja()}") : ''])}
     ${sec('Para mí', [
       temporada || S._concPend ? t('🎁', 'Mi regalo', `()=>concAbrir('${n.id}')`, 'reg', `<i id="ieRegB" style="${S._concPend ? '' : 'display:none'}">¡Nuevo!</i>`) : '',
@@ -21300,12 +21417,13 @@ async function vMenu() {
   lista.forEach(p => (grupos[p.categoria] = grupos[p.categoria] || []).push(p));
   html(`${pendienteAviso()}<div class="row between"><h2 style="white-space:nowrap">${ed ? 'Mi menú' : disp ? 'Disponibilidad' : 'Fotos del menú'}</h2>${ed ? `<button class="lnk small" onclick="modificarMenu()">✏️ Cambios en bloque</button>` : ''}</div>
     ${ed ? `<button class="btn pri pill full" style="min-height:52px;font-size:17px;margin-bottom:12px" onclick="formProducto()">${ico('mas', 's')} Agregar producto</button>` : ''}
+    ${invOpOn() ? `<button class="btn pill full" style="margin:-4px 0 12px" onclick="ir('recetas')">🧾 Recetas${esDueno() ? ' y quién las arma' : ''}</button>` : ''}
     ${ed && l.length && !lsG('menuTip') ? '<div class="muted" style="text-align:center;margin:-4px 0 10px;font-weight:700">👆 Toca un producto para cambiar su nombre, precio o foto</div>' : ''}
     ${!ed && disp ? '<div class="aviso info">Marca con el interruptor lo que se acabó; vuelve a encenderlo cuando lo tengas otra vez.</div>' : ''}${!ed && fot ? '<div class="aviso info">📷 Toca la foto de un producto para subirla o cambiarla.</div>' : ''}
     ${sinFoto ? `<div class="aviso ${S._soloSinFoto ? 'info' : 'warn'} row between" style="gap:8px"><span>📷 <b>${sinFoto} producto${sinFoto > 1 ? 's' : ''} sin foto</b><br><span class="small">Con foto se venden más. Toca 📷 en cada uno para tomarla.</span></span><button class="btn sm pill" onclick="S._soloSinFoto=!S._soloSinFoto;pintar(true)">${S._soloSinFoto ? 'Ver todos' : 'Ver solo esos'}</button></div>` : ''}
     ${Object.keys(grupos).map(g => `<h3>${esc(g)}</h3><div class="card">${grupos[g].slice().sort((a, b) => (a.subcategoria || '').localeCompare(b.subcategoria || '')).map(p => `<div class="prod">
       ${p.foto ? (!ed && fot ? `<label style="cursor:pointer;flex:none"><img class="fotoP" src="${esc(p.foto)}" alt="" loading="lazy"><input type="file" accept="image/*" hidden onchange="fotoRapida('${p.id}',this)"></label>` : `<img class="fotoP" src="${esc(p.foto)}" alt="" loading="lazy">`) : !fot ? '<span class="fotoP"></span>' : `<label class="fotoP fotoFalta" style="background:${colCat(p.categoria)}" title="Tomar o subir la foto"><span>${emoProd(p)}</span><i>📷</i><input type="file" accept="image/*" hidden onchange="fotoRapida('${p.id}',this)"></label>`}
-      <div class="grow" ${ed ? `onclick="lsG('menuTip','1');formProducto('${p.id}')" style="cursor:pointer"` : ''}><b>${esc(p.nombre)}</b><div class="b">${precioTxt(p)}</div>
+      <div class="grow" ${ed ? `onclick="lsG('menuTip','1');formProducto('${p.id}')" style="cursor:pointer"` : ''}><b>${esc(p.nombre)}</b><div class="b">${precioTxt(p)}</div>${invOpOn() ? recChip(p) : ''}
         <div class="muted small">${[p.subcategoria ? '🗂️ ' + esc(p.subcategoria) : '', (p.tambien || []).length ? '➕ También en ' + esc(p.tambien.join(', ')) : '', p.variantes.length ? p.variantes.length + ' variantes' : '', gruposDe(p, S._grupos).length ? '🧩 ' + gruposDe(p, S._grupos).map(g => esc(g.nombre)).join(', ') : '', p.extras.length ? p.extras.length + ' extras' : '', p.quitar.length ? p.quitar.length + ' “sin”' : ''].filter(Boolean).join(' · ')}</div>${p.disponible === 'si' ? '' : '<span class="tag t-err">Hoy no aparece</span>'}${disp && p.variantes.length ? varChipsHTML(p) : ''}</div>
       ${disp ? `<div class="swWrap"><label class="sw" title="Disponible"><input type="checkbox" ${p.disponible === 'si' ? 'checked' : ''} onchange="(s=>{s.textContent=this.checked?'Disponible':'Agotado';s.className=this.checked?'ok':'err'})(this.closest('.swWrap').querySelector('small'));act(null,()=>dispProducto('${p.id}',this))"><i></i></label><small class="${p.disponible === 'si' ? 'ok' : 'err'}">${p.disponible === 'si' ? 'Disponible' : 'Agotado'}</small></div>` : ''}</div>`).join('')}</div>`).join('')}
     ${!l.length ? `<div class="vacio"><span class="big">🍽️</span>Agrega tus productos uno por uno o sube tu menú completo con la plantilla de Excel.${ed ? '<div class="btns" style="justify-content:center"><button class="btn sm" onclick="descargarPlantilla()">⬇ Plantilla de Excel</button><label class="btn sm pri">⬆ Subir Excel<input type="file" accept=".xlsx,.xls,.csv" hidden onchange="importarExcel(this)"></label></div>' : ''}</div>` : ''}`);
