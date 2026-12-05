@@ -982,6 +982,12 @@ body:has(.invCapFab) #burAlm{bottom:calc(208px + env(safe-area-inset-bottom))}
 #invEsf i{position:absolute;top:-6px;right:-6px;min-width:26px;height:26px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:var(--err,#B8432A);color:#fff;font-style:normal;font-weight:900;font-size:14px;line-height:20px;border:3px solid var(--card,#fff)}
 #invEsf small{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;font-size:10.5px;font-weight:800;background:var(--card);color:var(--tx);border-radius:99px;padding:1px 7px;box-shadow:0 1px 4px rgba(0,0,0,.15);white-space:nowrap}
 #invEsf.late{animation:invLate 1.1s ease-in-out infinite}
+body.pendUno #invEsf,body.pendUno #burAlmS,body.pendUno #burRepo,body.pendUno #invCapFab,body.pendUno #burAdel,body.pendUno #concBur,body.pendUno #aprFab{display:none!important}
+#pendBur{position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:62;width:62px;height:62px;border-radius:50%;border:3px solid var(--card,#fff);padding:0;cursor:pointer;color:#fff;font:inherit;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#ff6b6b,#C8202F 70%);box-shadow:0 8px 20px rgba(200,32,47,.4)}
+#pendBur span{font-size:34px;font-weight:900;line-height:1}#pendBur.chica{width:46px;height:46px;background:radial-gradient(circle at 35% 30%,#9aa58f,#5d6b52 70%);box-shadow:0 4px 12px rgba(0,0,0,.25)}#pendBur.chica span{font-size:24px}
+#pendBur i{position:absolute;top:-6px;right:-6px;min-width:26px;height:26px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#fff;color:#C8202F;font-style:normal;font-weight:900;font-size:14px;line-height:20px;border:3px solid #C8202F}
+#pendBur.late{animation:invLate 1.1s ease-in-out infinite}
+.pendSec{font-weight:900;font-size:12.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em;margin:12px 2px 4px}
 @keyframes invLate{0%,100%{transform:scale(1);box-shadow:0 8px 20px rgba(80,45,15,.4),0 0 0 0 rgba(242,193,78,.85)}50%{transform:scale(1.08);box-shadow:0 8px 20px rgba(80,45,15,.4),0 0 0 14px rgba(242,193,78,0),0 0 22px 6px rgba(255,214,102,.9)}}
 @media (prefers-reduced-motion:reduce){#invEsf.late{animation:none;box-shadow:0 0 0 4px #F2C14E}}
 html.tEsf #invEsf::before{content:'';position:absolute;top:-9px;left:50%;width:24px;height:12px;margin-left:-12px;border-radius:4px 4px 2px 2px;background:linear-gradient(#FBE59A,#D9A93A 55%,#A9781E);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
@@ -3462,6 +3468,75 @@ setInterval(() => { // vibra mientras haya pendientes (el teléfono solo vibra s
 }, 30000);
 
 function invCapFab() { invEsfera(); }
+/* ============ 3.8.14 · UNA SOLA BURBUJA "!" CON TODO LO PENDIENTE ============
+ * Junta inventario, pedido por surtir, lo que dejó la noche, regalo, adelantos, insumos apagados, agregar insumo y Aprende.
+ * Las de antes siguen calculándose (de ahí salen los datos) pero ya no se ven. Aparte quedan: pedidos de la app,
+ * efectivo por entregar en caja y el reloj para checar. */
+function pendDatos() {
+  if (!S.user || rolActual() !== 'negocio' || !S.negocio || S.modoCliente || ['entrar', 'rolDia', 'planIOS'].includes(S.vista)) return null;
+  const A = S._almAv || {}, R = A.repo, it = { ahora: [], rec: [], siempre: [] }; let n = 0;
+  const fila = (e, bg, t, sub, fn, k) => `<button class="invOp" onclick="cerrarModal();${fn}"><span class="e" style="background:${bg}">${e}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${k ? `<span class="nn">${k}</span>` : '<span class="fl">›</span>'}</button>`;
+  const sur = A.porSurtir || [];
+  if (sur.length) { n += sur.length; it.ahora.push(fila('📦', '#D6EEEF', sur.length > 1 ? 'Pedidos por surtir' : 'Pedido por surtir', sur.map(x => esc(x.negocio) + ' · ' + x.items.length + ' insumo' + (x.items.length === 1 ? '' : 's')).join(' · '), 'almSurtirAbrir(0)', sur.length)); }
+  const noche = R && R.abierta && R.miArea != null && !R.mandada && R.n > 0, manana = R && R.manana && (R.enc || !R.revisado);
+  if (noche) { n++; it.ahora.push(fila('📋', '#FFF0D6', 'Reposición para mañana', esc(repoAreaTxt(R.miArea)) + ' · ' + R.n + ' insumo' + (R.n === 1 ? '' : 's') + ' en 0 o bajo el mínimo', 'act(null,()=>repoAbrir())', R.n)); }
+  else if (manana) { n++; it.ahora.push(fila('🌅', '#FFF0D6', 'Lo que dejó la noche', R.enc ? 'Revisa la lista y manda el pedido' : 'Revisa la lista del turno de la noche', 'act(null,repoMananaAbrir)', 1)); }
+  let inv = null; try { inv = invEsfDatos(); } catch (e) { }
+  if (inv) { n += inv.pend; }
+  const cl = S._concL || []; if (cl.length) { n++; it.ahora.push(fila('🎁', '#FBE1E1', '¡Tienes un regalo!', 'Elige tu caja y descúbrelo', `act(null,()=>concAbrir('${cl[0].negocioId}'))`, 1)); }
+  const ap = (S._apag && S._apag.nid === S.negocio.id && S._apag.l) || [];
+  if (ap.length) { n += ap.length; it.rec.push(fila('🚫', '#FBE1E1', 'Insumo' + (ap.length > 1 ? 's' : '') + ' apagado' + (ap.length > 1 ? 's' : ''), ap.slice(0, 3).map(x => esc(x.n)).join(' · ') + (ap.length > 3 ? ' y ' + (ap.length - 3) + ' más' : '') + ' · sus productos no se venden', 'pendApagados()', ap.length)); }
+  const ad = S._adelD || []; if (ad.length) { n += ad.length; it.rec.push(fila('💵', '#EDE4F7', 'Adelanto' + (ad.length > 1 ? 's' : '') + ' por pagar', ad.slice(0, 2).map(a => esc(a.nombre.split(' ')[0]) + ' ' + money(a.monto)).join(' · '), `adelBurAbrir('${ad[0].id}')`, ad.length)); }
+  let apr = 0; try { apr = !window.PIDELE_DEMO && enInicio() ? aprPendientes() : 0; } catch (e) { }
+  if (apr) it.siempre.push(fila('📚', '#E8E1D3', 'Aprende', apr + ' función' + (apr === 1 ? '' : 'es') + ' por conocer', "ir('aprende')", 0));
+  if (!inv && !it.ahora.length && !it.rec.length && !it.siempre.length) return null;
+  return { n, it, inv };
+}
+function pendBur() {
+  let b = $('#pendBur'); const D = pendDatos();
+  document.body.classList.toggle('pendUno', !!(S.user && rolActual() === 'negocio'));
+  if (!D) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'pendBur'; b.setAttribute('aria-label', 'Pendientes'); b.onclick = () => pendAbrir(); document.body.appendChild(b); }
+  const firma = D.n + '|' + S.vista; if (b._firma !== firma) { b._firma = firma; b.innerHTML = `<span>!</span>${D.n ? `<i>${D.n}</i>` : ''}`; }
+  b.classList.toggle('late', D.n > 0); b.classList.toggle('chica', !D.n);
+  const cocina = S.vista === 'cocina', caja = document.body.classList.contains('cajaFacil');
+  const y = cocina ? 18 : caja ? ($('.barra') ? 170 : 92) : 96; b.style.bottom = `calc(${y}px + env(safe-area-inset-bottom))`;
+  if ($('#modal .pendHoja')) pendPintar();
+}
+function pendAbrir() { pendPintar(true); }
+function pendPintar(abrir) {
+  const D = pendDatos(); if (!D) { if (!abrir) cerrarModal(); return; }
+  const sec = (t, l) => l.length ? `<div class="pendSec">${t}</div>${l.join('')}` : '';
+  const inv = D.inv, opInv = inv ? inv.op : [];
+  const siempre = opInv.filter(h => /Agregar insumo|Ir al inventario/.test(h)), recInv = opInv.filter(h => /Compras pendientes|Pedidos por recibir/.test(h)), ahoraInv = opInv.filter(h => !siempre.includes(h) && !recInv.includes(h));
+  modal(`<div class="pendHoja"><div class="row between"><h2 style="margin:0">❗ Pendientes</h2><button class="redondo" onclick="cerrarModal()" aria-label="Cerrar">✕</button></div>
+    <div class="small muted" style="margin:2px 0 8px">${D.n ? D.n + ' pendiente' + (D.n === 1 ? '' : 's') : 'Sin pendientes por ahora'} · ${esc(S.negocio.nombre)}</div>
+    ${sec('Ahora', D.it.ahora.concat(ahoraInv))}${inv && inv.bar ? `<div class="invHoja">${inv.bar}</div>` : ''}
+    ${sec('Recordatorios', D.it.rec.concat(recInv))}${sec('Siempre aquí', siempre.concat(D.it.siempre))}</div>`);
+}
+async function pendApagadosCargar(forzar) {
+  if (!S.user || rolActual() !== 'negocio' || !S.negocio || S.modoCliente || !invOpOn()) { S._apag = null; return; }
+  if (!forzar && S._apag && S._apag.nid === S.negocio.id && Date.now() - S._apag.t < 10 * 60e3) return;
+  try { const r = await api('invApagados', { negocioId: S.negocio.id }); S._apag = { nid: S.negocio.id, t: Date.now(), l: r.l || [] }; } catch (e) { }
+  pendBur();
+}
+function pendApagados() {
+  const l = (S._apag && S._apag.l) || [];
+  modal(`<div class="row between"><h2 style="margin:0">🚫 Insumos apagados</h2><button class="redondo" onclick="pendAbrir()" aria-label="Regresar">‹</button></div>
+    <div class="small muted" style="margin:2px 0 8px">Alguien confirmó que se acabaron y se apagaron los productos que los llevan. Cuando vuelva a haber, escribe cuánto llegó y se encienden solos.</div>
+    ${l.map(x => `<div class="card" style="padding:10px 12px;margin:6px 0"><div class="row between" style="gap:8px;align-items:center"><span class="grow"><b>${esc(x.n)}</b><br><span class="small muted">desde ${new Date(x.ts).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${x.por ? ' · ' + esc(x.por.split(' ')[0]) : ''}</span>${x.prods.length ? `<br><span class="small">Apagados: ${esc(x.prods.join(', '))}</span>` : ''}</span>
+      <div class="row" style="gap:4px;align-items:center"><input class="i pdvNum" id="apH_${x.a}" inputmode="decimal" style="width:70px" placeholder="0"><small>${esc(x.u)}</small></div></div>
+      <button class="btn pri pill sm" style="margin-top:6px" onclick="act(this,()=>pendYaHay('${x.a}'))">✅ Ya hay</button></div>`).join('') || '<div class="muted">No hay insumos apagados.</div>'}`);
+}
+async function pendYaHay(a) {
+  const c = Number(String(($('#apH_' + a) || {}).value || '').replace(',', '.'));
+  if (!(c > 0)) throw new Error('Escribe cuánto hay');
+  const r = await api('invAgotado', { negocioId: S.negocio.id, art: a, accion: 'hay', cantidad: c }); if (r.mia) ls('asisMia', r.mia);
+  toast('✅ Listo: se volvieron a encender sus productos'); await pendApagadosCargar(true); pendApagados();
+}
+setInterval(() => { try { pendBur(); } catch (e) { } }, 2500);
+setInterval(() => { try { if (S.token) pendApagadosCargar(); } catch (e) { } }, 60000);
+setTimeout(() => { try { if (S.token) pendApagadosCargar(true); } catch (e) { } }, 9000);
 function invCapFabViejo() {
   let b = document.getElementById('invCapFab'); if (b) b.remove();
   if (!enInicio()) return;
@@ -4385,7 +4460,7 @@ async function concBuscar() {
 }
 function concBur(l) {
   let b = document.getElementById('concBur');
-  S._concPend = l.length; { const e = document.getElementById('ieRegB'); if (e) e.style.display = l.length ? '' : 'none'; } // 3.8.6
+  S._concPend = l.length; S._concL = l; { const e = document.getElementById('ieRegB'); if (e) e.style.display = l.length ? '' : 'none'; } // 3.8.6
   if (!l.length) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('button'); b.id = 'concBur'; b.className = 'concBur'; document.body.appendChild(b); }
   b.innerHTML = '<span class="g">🎁</span><span class="t">¡Tienes un regalo!</span>';
