@@ -1,5 +1,5 @@
 /* Pídele · Service worker: guarda la app para abrir rápido y muestra las notificaciones con la app cerrada. */
-const VERSION = 'pidele-v3.8.13';
+const VERSION = 'pidele-v3.8.14';
 const LIBS = 'pidele-libs-1'; // 2.86: librerías y letra en su propia caché: no se vuelven a bajar con cada versión
 const COMPARTIDO = 'pidele-compartido'; // comprobante que llega desde "Compartir" de otra app
 const BASE = ['./', './index.html', './manifest.json', './firebase-config.js', './icons/icon-192.png', './icons/icon-512.png'];
@@ -89,11 +89,17 @@ self.addEventListener('fetch', e => {
   // 3.7.46: Safari no abre una página si la respuesta viene de una redirección; se entrega "limpia"
   const limpia = r => r && r.redirected ? r.blob().then(b => new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })) : r;
   if (e.request.mode === 'navigate') {
-    // la página se pide primero al sitio (así una corrección llega en la primera apertura); si no responde en 4 s o no hay red, se usa la copia
+    // 3.8.14: si ya hay copia guardada, se espera a la red máximo 2.5 s CONTANDO la descarga completa de la página
+    // (antes bastaba con que el sitio empezara a contestar: con datos lentos se quedaba la pantalla negra mientras bajaba).
+    // Sin copia (primera vez) se espera a la red. La versión nueva queda guardada para la siguiente apertura.
     const copia = () => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')).then(limpia);
-    e.respondWith(new Promise(ok => {
-      let listo = false; const t = setTimeout(() => copia().then(r => { if (!listo && r) { listo = true; ok(r); } }), 4000);
-      red.then(limpia).then(r => { if (!listo) { listo = true; clearTimeout(t); ok(r); } }).catch(() => copia().then(r => { if (!listo) { listo = true; clearTimeout(t); ok(r || Response.error()); } }));
+    const completa = red.then(r => r && r.ok ? r.blob().then(b => new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })) : limpia(r));
+    e.respondWith(copia().then(c => {
+      if (!c) return completa.catch(() => Response.error());
+      return new Promise(ok => {
+        let listo = false; const t = setTimeout(() => { if (!listo) { listo = true; ok(c); } }, 2500);
+        completa.then(r => { if (!listo) { listo = true; clearTimeout(t); ok(r && r.ok ? r : c); } }).catch(() => { if (!listo) { listo = true; clearTimeout(t); ok(c); } });
+      });
     }));
     e.waitUntil(red.catch(() => { }));
     return;
