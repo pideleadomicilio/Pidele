@@ -1546,7 +1546,7 @@ function avisoEnlaceOtroPueblo() {
     <div class="muted" style="margin:6px 0 12px">Tu app te muestra los negocios de ${esc(PUEBLO.nombre)}, donde estás. Si viajas a ${esc(pb.nombre)}, la app cambia sola al abrirla allá.</div>
     <button class="btn pri pill full" onclick="cerrarModal()">Entendido</button>`);
 }
-const APP_VER = '3.8.14';
+const APP_VER = '3.8.15';
 try { const l = localStorage.getItem('pe_letra'); if (l === 'g' || l === 'j') document.documentElement.dataset.letra = l; } catch (e) { }
 function ponLetra(l) { lsG('letra', l || null); if (l) document.documentElement.dataset.letra = l; else delete document.documentElement.dataset.letra; document.querySelectorAll('.letraOps button').forEach(b => b.classList.toggle('on', (b.dataset.l || '') === (l || '')));
   setTimeout(() => { const c = document.querySelector('.letraOps'); if (c) c.scrollIntoView({ block: 'center' }); }, 60);
@@ -4428,6 +4428,7 @@ function abrirDesdeUrl(url) {
     mpConectarFin(q.get('code'), q.get('state')); return true;
   }
   if (q.get('ir') && S.token) { irDestino(q).catch(e => { console.warn(e); toast(e.message || 'No se pudo abrir', 'err'); if (!S.vista) ir(inicioRol(), null); }); return true; }
+  if (v === 'misfacturas' && S.token && S.user) { ir('perfil'); setTimeout(() => act(null, facAbrir), 700); return true; } // 3.8.15: link desde el WhatsApp de Pídele
   if (!S.token || (!ped && !v)) return false;
   if (v === 'disponibles' && esAdminU()) { modoRepartidor(true); return true; } // aviso de un pedido de muestra
   if (ped && rolActual() === 'negocio' && conPdvPedidos() && pdvTieneAcceso()) { pdvIrPedido(ped); return true; }
