@@ -41,6 +41,7 @@ Publicación diaria: 11:00 pm (America/Mazatlan). Urgentes: al momento.
 ## Pendiente sin publicar (espera visto bueno)
 14. ⏳ Concurso: si dos personas ya tenían la misma caja (de tableros distintos), se quedan las dos en ella (Concurso.gs local).
 
-## 5 dic · 3.8.12 (aprobado · sale a las 11 pm; versión lista sobre main en scratchpad/m3812)
+## 5 dic · 3.8.12 (aprobado y publicado al momento)
 15. ✅ Inventario: "📦 Piezas + abierto" en la captura de existencia (burbuja) y "📦 + abierto" en Contar inventario, para insumos que vienen en envase con gramos o ml (pieza, barra, bolsa…): cerradas + lo abierto, la app suma y convierte. No cambia nada más.
 (recetas pasa a 3.8.13)
+16. ✅ Almacén: "🔄 Cambiar" al surtir (manda otro insumo en lugar del pedido; nota "pidieron… · va…"; al recibir entra lo que llegó). "Lo que dejó la noche": ⋯ por insumo con Quitar de hoy · No se usa aquí · Es repetido de… · Eliminar. Servidor: Almacen.gs 1.1 (reemplaza al anterior).
